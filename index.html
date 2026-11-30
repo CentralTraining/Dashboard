@@ -2827,6 +2827,15 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 #centerHrBox .center-hr-reuse{margin:8px 0 14px;color:var(--green-dark);font-weight:600;}
 
 </style>
+<style id="pg-build-capture-20261130-style">
+#tab-pgbuild .pgb-capture-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:16px 0 6px;}
+#tab-pgbuild .pgb-capture-tools small{font-size:12px;color:var(--pgb-muted);}
+#tab-pgbuild .pgb-capture-tools button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;white-space:nowrap;}
+#tab-pgbuild .pgb-capture-tools svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;}
+.pgb-capture-notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:13px 18px;background:#153d3b;color:#fff;box-shadow:0 7px 26px #16333c30;border-radius:12px;z-index:2147483647;font:14px/1.5 Arial,sans-serif;}
+.pgb-capture-notice.error{background:#a83035;}
+@media(max-width:600px){#tab-pgbuild .pgb-capture-tools{justify-content:space-between;}#tab-pgbuild .pgb-capture-tools small{max-width:55%;line-height:1.5;}}
+</style>
 </head>
 <body>
 
@@ -3601,17 +3610,20 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
     <div class="pgb-progress-caption"><span class="pgb-period-chip" id="pgBuildProgressRange"></span><span id="pgBuildObservedNote"></span></div>
   </div>
   <div id="pgBuildAllocation" role="tabpanel">
+    <div class="pgb-capture-tools"><small>Thẻ số liệu & bảng chỉ số · PNG</small><button type="button" class="secondary" id="pgBuildCaptureAllocation" data-pgb-capture="allocation" disabled title="Tải ảnh PNG gồm thẻ số liệu và bảng phân bổ theo bộ lọc đang xem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Chụp ảnh</span></button></div>
     <div class="pgb-cards" id="pgBuildAllocationCards"></div>
     <div class="pgb-stage-line"><strong>Giai đoạn mục tiêu</strong><select id="pgBuildStage"><option value="__month__">Theo tháng đang xem</option></select><span class="pgb-period-chip" id="pgBuildPeriod"></span></div>
     <section class="pgb-section"><div class="pgb-section-head"><div><h3>Phân bổ đội ngũ</h3><p>Độ phủ và hiệu quả kênh theo khu vực, Trainer hoặc Sale.</p></div><div class="pgb-group-modes" id="pgBuildGroupModes"><button type="button" data-pgb-group="region" class="active">Khu vực</button><button type="button" data-pgb-group="trainer">Trainer</button><button type="button" data-pgb-group="sale">Sale</button></div></div><p class="pgb-group-count" id="pgBuildGroupCount"></p><div class="pgb-scroll" data-mobile-scroll tabindex="0"><div id="pgBuildGroups"></div></div><div class="pagination-bar" id="pgBuildGroupPagination"></div></section>
     <details id="pgBuildSettings" class="pgb-section pgb-stage-settings" hidden><summary>Mục tiêu theo giai đoạn · Admin lưu và sửa</summary><form id="pgBuildStageForm"><input id="pgBuildStageId" type="hidden"><div class="pgb-phase-form"><label class="pgb-label wide">Tên giai đoạn<input id="pgBuildStageName" maxlength="80" required placeholder="Tên giai đoạn xây kênh"></label><label class="pgb-label">Từ ngày<input id="pgBuildStageFrom" type="date" required></label><label class="pgb-label">Đến ngày<input id="pgBuildStageTo" type="date" required></label><label class="pgb-label">Mục tiêu video / PG<input id="pgBuildStageTarget" type="number" min="1" max="5000" step="1" required placeholder="Anh tự nhập"></label><label class="pgb-label wide">Hashtag tính tiến độ · tùy chọn<input id="pgBuildStageTags" placeholder="Để trống để tính mọi video công khai"></label></div><div class="pgb-phase-actions"><button type="submit" class="primary" id="pgBuildSaveStage">Lưu giai đoạn</button><button type="button" class="secondary" id="pgBuildEditStage">Sửa giai đoạn</button><button type="button" class="secondary" id="pgBuildNewStage">Tạo giai đoạn mới</button></div></form><div class="pgb-phase-actions"><label><input type="checkbox" id="pgBuildAutoScan"> Tự quét lúc 06:00 giờ Việt Nam</label><button type="button" class="secondary" id="pgBuildSaveAuto">Lưu lịch quét</button></div><p class="pgb-help">Mục tiêu áp dụng cho toàn bộ giai đoạn. Video vượt chỉ tiêu của một PG không bù cho PG khác.</p></details>
   </div>
   <div id="pgBuildProgress" role="tabpanel" hidden>
+    <div class="pgb-capture-tools"><small>Thẻ số liệu & bảng chỉ số · PNG</small><button type="button" class="secondary" id="pgBuildCaptureProgress" data-pgb-capture="progress" disabled title="Tải ảnh PNG gồm thẻ số liệu và bảng tiến độ theo bộ lọc đang xem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Chụp ảnh</span></button></div>
     <div class="pgb-cards pgb-metrics" id="pgBuildProgressCards"></div>
     <section class="pgb-section pgb-growth-section" id="pgBuildGrowthSection" aria-labelledby="pgBuildGrowthTitle"><div class="pgb-section-head"><div><h3 id="pgBuildGrowthTitle">Tăng trưởng so với tháng trước</h3><p id="pgBuildGrowthPeriod"></p></div><span class="pgb-growth-label">VIDEO &amp; TƯƠNG TÁC</span></div><div id="pgBuildGrowthCharts" class="pgb-growth-charts"></div><p id="pgBuildGrowthNote" class="pgb-growth-note"></p></section>
     <section class="pgb-section"><div class="pgb-section-head"><div><h3>Nhịp đăng video</h3><p>Số video ghi nhận theo ngày đăng trong khoảng đang xem.</p></div></div><div id="pgBuildTimeline"></div></section>
   </div>
   <div id="pgBuildRanking" role="tabpanel" hidden>
+    <div class="pgb-capture-tools"><small>Đủ Khu vực / Trainer · Top 20 Sale, PGs & Video</small><button type="button" class="secondary" id="pgBuildCaptureRanking" data-pgb-capture="ranking" disabled title="Tải ảnh PNG gồm thẻ số liệu và bảng xếp hạng theo bộ lọc đang xem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Chụp ảnh</span></button></div>
     <div class="pgb-ranking-intro"><div><span class="pgb-board-kicker">THE LEADERBOARD</span><h3>Bảng Xếp Hạng</h3><p id="pgBuildRankingCaption"></p></div><div class="pgb-ranking-formula"><span>LIKE + SHARE + COMMENT</span><strong>Sức lan tỏa từ tương tác</strong></div></div>
     <div id="pgBuildRankingBoards" class="pgb-leaderboards"></div>
     <p class="pgb-ranking-footnote">Các bảng tính theo dữ liệu đã ghi nhận. Cùng tổng tương tác: ưu tiên tỷ lệ tương tác/View, rồi View. “Một phần” nghĩa là còn thiếu số liệu; dấu — chưa được xếp hạng.</p>
@@ -15532,6 +15544,7 @@ const pgBuildQueryKey_=()=>JSON.stringify([pgBuildContext_(),pgBuildState_.tab,p
 function pgBuildButtons_(){
   const st=pgBuildState_,allowed=pgBuildAllowed_(),ready=allowed&&st.context===pgBuildContext_()&&st.report&&st.reportKey===pgBuildQueryKey_();
   for(const id of ['pgBuildRefresh','pgBuildScan'])pgb_(id).disabled=!allowed||st.busy;
+  for(const b of document.querySelectorAll('[data-pgb-capture]'))b.disabled=!ready||st.busy||st.mutating||b.dataset.captureBusy==='1';
   pgb_('pgBuildExport').disabled=!ready||st.busy;pgb_('pgBuildApplyTime').disabled=!allowed||st.mutating;pgb_('pgBuildSettings').hidden=!isAdmin();
   for(const id of ['pgBuildSaveStage','pgBuildEditStage','pgBuildNewStage','pgBuildSaveAuto'])pgb_(id).disabled=!isAdmin()||st.busy||!ready;
   document.querySelectorAll('[data-pg-build-tab]').forEach(b=>b.disabled=st.mutating);
@@ -23803,6 +23816,146 @@ root.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{state.group=b.da
 root.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{state.unit=b.dataset.unit;root.querySelectorAll('[data-unit]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderChart(getPair());});
 $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.history.state!=='ready'||!events.length)return;const rows=events.map(e=>({'Mã NV':String(e.person.displayCode||e.person.code),'Tên PGs':e.person.name,'Khu vực':e.person.region,'Trainer':e.person.trainerName,'Tháng':state.month,'Ngày lên sao':e.date,'Từ sao':e.from===null?'Chưa xác định':e.from,'Lên sao':e.to,'Sao tháng đang xem':e.person.now===null?'Chưa xác định':e.person.now,'Điểm hiện tại':e.person.points===null?'':e.person.points}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'PGs_len_sao');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Tháng theo dõi',state.month],['Nguồn','LÊN SAO · tháng '+state.payload.history.sourceMonth],['Phạm vi',scopeName()],['Ghi chú','Chỉ xuất các lượt đã đối soát theo bộ lọc. Sao trước chưa xác định được ghi rõ.']]),'Thong_tin');XLSX.writeFile(wb,'PGs_LEN_SAO_'+state.month+'.xlsx');};
 
+})();
+</script>
+<script id="pg-build-capture-20261130-script">
+/* XAY KENH image reports · 2026-11-30. Render only the already authorized,
+   filtered report. No API calls, tracking scans or business-data writes. */
+(()=>{
+ 'use strict';
+ const root=document.getElementById('tab-pgbuild');if(!root)return;
+ const titles={allocation:'Phân bổ',progress:'Tiến độ',ranking:'Bảng xếp hạng'};
+ const slugs={allocation:'Phan-bo',progress:'Tien-do',ranking:'Bang-xep-hang'};
+ const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
+ const get=id=>document.getElementById(id);
+ let busy=false,noticeTimer;
+ function notice(message,error=false){
+  document.getElementById('pgBuildCaptureNotice')?.remove();clearTimeout(noticeTimer);
+  const node=document.createElement('div');node.id='pgBuildCaptureNotice';node.className='pgb-capture-notice'+(error?' error':'');node.setAttribute('role',error?'alert':'status');node.textContent=message;document.body.append(node);
+  noticeTimer=setTimeout(()=>node.remove(),9000);
+ }
+ function ready(tab){
+  const s=pgBuildState_;return pgBuildAllowed_()&&s.tab===tab&&!s.busy&&!s.mutating&&s.context===pgBuildContext_()&&s.report&&s.reportKey===pgBuildQueryKey_();
+ }
+ function signature(){
+  const s=pgBuildState_;return JSON.stringify([pgBuildContext_(),pgBuildQueryKey_(),pgBuildFilters_(),s.tab,s.group,s.pages,s.kinds]);
+ }
+ const css=`
+ :root{--bg:#fff;--text:#18343b;--muted:#6c7c83;--line:#e3eaed;--green-dark:#075e38;--red:#bd3a43}
+ *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#18343b;font:14px/1.5 Arial,sans-serif;zoom:1!important}
+ #tab-pgbuild{display:block!important;padding:32px;background:#f5fafb;width:1440px;min-height:100px;}
+ .pgb-shot-brand{font-size:12px;letter-spacing:1.8px;font-weight:700;color:#60828a;}
+ .pgb-shot-heading{padding:0 0 22px;border-bottom:3px solid #42ced0;position:relative;}
+ .pgb-shot-heading h1{font-size:31px;line-height:1.3;margin:8px 0 12px;letter-spacing:-.6px;}
+ .pgb-shot-heading h1 span{color:#df3e72;}
+ .pgb-shot-meta{display:flex;gap:8px 22px;flex-wrap:wrap;color:#55747d;font-size:14px;margin-top:8px;}
+ .pgb-shot-scope{padding:11px 14px;background:#fff;border:1px solid #e3eaed;border-radius:10px;margin-top:14px;line-height:1.7;overflow-wrap:anywhere;}
+ .pgb-shot-footer{padding-top:18px;color:#5d777d;font-size:12px;line-height:1.7;overflow-wrap:anywhere;}
+ #tab-pgbuild .pgb-section{margin-top:20px;padding:22px;background:#fff;border:1px solid #e3eaed;border-radius:16px;}
+ #tab-pgbuild h3{margin:0 0 5px;font-size:21px;}#tab-pgbuild p{margin:6px 0;color:#6c7c83;line-height:1.6;}
+ #tab-pgbuild .pgb-cards{margin:22px 0;gap:14px;}#tab-pgbuild .pgb-card{padding:19px;}
+ #tab-pgbuild .pgb-card .value{font-size:32px;}#tab-pgbuild .pgb-card small{font-size:13px;}
+ #tab-pgbuild .pgb-scroll,#tab-pgbuild .pgb-people-scroll,#tab-pgbuild .pgb-board-list,#tab-pgbuild .pgb-viral-list{overflow:visible!important;max-height:none!important;height:auto!important;}
+ #tab-pgbuild .pgb-grid{width:100%;min-width:0;border-collapse:collapse;font-size:14px;table-layout:fixed;}
+ #tab-pgbuild .pgb-grid th,#tab-pgbuild .pgb-grid td{white-space:normal;overflow-wrap:anywhere;padding:13px 14px;}
+ #tab-pgbuild .pgb-person{grid-template-columns:minmax(270px,2fr) 112px 112px 95px 95px 95px 160px;gap:16px;min-width:0;}
+ #tab-pgbuild .pgb-person.allocation{grid-template-columns:minmax(270px,1.3fr) minmax(240px,1.1fr) minmax(240px,1.1fr) minmax(230px,1fr);min-width:0;}
+ #tab-pgbuild .pgb-person-head{padding:12px 0;}#tab-pgbuild .pgb-person a{overflow-wrap:anywhere;}
+ #tab-pgbuild .pgb-person>div:last-child{padding-right:12px;}
+ #tab-pgbuild .pgb-leaderboards{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+ #tab-pgbuild .pgb-leader-row{padding:12px 0;}#tab-pgbuild .pgb-leader-owner>span{font-weight:700;overflow-wrap:anywhere;}
+ #tab-pgbuild .pgb-shot-rank-note{font-size:12px;margin:0;padding:12px 18px;background:#f6fafb;}
+ #tab-pgbuild .pgb-viral-card{break-inside:avoid;}#tab-pgbuild .pgb-viral-list{padding-bottom:8px;}
+ #tab-pgbuild .pgb-section-head{gap:12px;align-items:flex-start;}#tab-pgbuild .pgb-shot-selection{font-size:13px;color:#577680;font-weight:600;text-align:right;}
+ #tab-pgbuild .pgb-shot-page{margin-top:14px;font-size:12px;color:#5d777d;}
+ `;
+ function copy(source,doc){
+  if(!source)throw Error('Chưa có bảng chỉ số. Anh đợi tải dữ liệu rồi chụp lại.');
+  const node=source.cloneNode(true);node.removeAttribute('hidden');
+  for(const el of node.querySelectorAll('script,style,iframe,object,embed,img,video,audio,form,.pgb-capture-tools,#pgBuildSettings,.pgb-board-footer,.pgb-group-modes'))el.remove();
+  for(const row of node.querySelectorAll('.pgb-person'))row.lastElementChild?.remove();
+  for(const el of node.querySelectorAll('select,input,textarea,button')){
+   const span=doc.createElement('span');span.textContent=el.tagName==='SELECT'?clean(el.selectedOptions?.[0]?.textContent):el.tagName==='BUTTON'?el.textContent:el.value;
+   if(el.matches('#pgBuildPeopleState')||el.closest('.pagination-bar'))el.remove();else el.replaceWith(span);
+  }
+  // Row action cells were already removed above; keep all data cells intact.
+  for(const el of [node,...node.querySelectorAll('*')]){
+   for(const attr of [...el.attributes])if(/^on/i.test(attr.name)||['src','srcset','href','target','tabindex','autofocus'].includes(attr.name))el.removeAttribute(attr.name);
+   el.removeAttribute('contenteditable');
+  }
+  return doc.importNode(node,true);
+ }
+ function pageNote(doc,boxId,report){
+  const source=get(boxId),label=source?.querySelector('span');if(source?.hidden||!label)return;
+  const line=doc.createElement('div');line.className='pgb-shot-page';line.textContent=clean(label.textContent);report.append(line);
+ }
+ function makeReport(tab){
+  const frame=document.createElement('iframe');frame.title='Chuẩn bị ảnh Xây Kênh';frame.setAttribute('aria-hidden','true');frame.setAttribute('sandbox','allow-same-origin');frame.style.cssText='position:fixed;left:-100000px;top:0;width:1440px;height:1000px;border:0;pointer-events:none;';document.body.append(frame);
+  try{
+   const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Ảnh Xây Kênh</title></head><body></body></html>');doc.close();
+   const style=doc.createElement('style');style.textContent=(get('pg-build-style')?.textContent||'')+'\n'+css;doc.head.append(style);
+   const report=doc.createElement('main');report.id='tab-pgbuild';report.className='pgb-shot';doc.body.append(report);
+   const add=(tag,text,cls,parent=report)=>{const el=doc.createElement(tag);el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;};
+   const s=pgBuildState_,data=s.report,header=add('header','','pgb-shot-heading');add('div','OPPO · TEAM TRAINER MIỀN TRUNG','pgb-shot-brand',header);add('h1','XÂY KÊNH · '+titles[tab],'',header);
+   const range=tab==='allocation'?get('pgBuildPeriod'):get('pgBuildProgressRange');
+   add('div','Kỳ nhân sự: '+data.month.split('-').reverse().join('/')+' · '+clean(range?.textContent),'pgb-shot-meta',header);
+   const selection=[['Khu vực','pgBuildRegion'],['Trainer','pgBuildTrainer'],['Sale','pgBuildSale']].map(([label,id])=>label+': '+clean(get(id)?.selectedOptions?.[0]?.textContent));
+   const search=clean(get('pgBuildSearch').value);if(search)selection.push('Tìm: '+search);
+   if(tab!=='ranking')selection.push('PGs: '+clean(get('pgBuildPeopleState').selectedOptions?.[0]?.textContent));
+   add('div',selection.join(' · '),'pgb-shot-scope',header);
+   if(tab==='ranking'){
+    report.append(copy(get('pgBuildProgressCards'),doc));
+    const ranking=copy(get('pgBuildRanking'),doc);
+    for(const board of ranking.querySelectorAll('[data-pgb-board]')){
+     const kind=board.dataset.pgbBoard;if(!['region','trainer','sale','pg'].includes(kind))continue;
+     const rows=[...board.querySelectorAll('.pgb-leader-row')],limit=['region','trainer'].includes(kind)?rows.length:20;
+     rows.slice(limit).forEach(row=>row.remove());
+     if(rows.length>limit)add('p','Top '+limit+' / '+rows.length+' '+(kind==='sale'?'Sale':'PGs')+' theo tương tác.','pgb-shot-rank-note',board);
+    }
+    report.append(ranking);
+   }else{
+    const panel=copy(get(tab==='allocation'?'pgBuildAllocation':'pgBuildProgress'),doc);
+    for(const pagination of panel.querySelectorAll('.pagination-bar'))pagination.remove();
+    if(tab==='allocation'){
+     panel.querySelector('.pgb-stage-line')?.remove();
+     const heading=panel.querySelector('.pgb-section-head');if(heading)add('div','Xem theo '+({region:'Khu vực',trainer:'Trainer',sale:'Sale'}[s.group]),'pgb-shot-selection',heading);
+    }
+    report.append(panel);if(tab==='allocation')pageNote(doc,'pgBuildGroupPagination',panel);
+    const people=copy(get('pgBuildPeopleSection'),doc);people.querySelector('.pagination-bar')?.remove();pageNote(doc,'pgBuildPagination',people);report.append(people);
+   }
+   const footer=add('footer','','pgb-shot-footer');add('div',clean(get('pgBuildFooter')?.textContent),'',footer);
+   add('div','Chụp lúc '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' · giờ Việt Nam.','',footer);
+   return {frame,report};
+  }catch(error){frame.remove();throw error;}
+ }
+ async function capture(tab,button){
+  if(busy)return;if(!ready(tab)){notice('Dữ liệu đang thay đổi. Anh đợi tải xong rồi chụp lại.',true);return;}
+  busy=true;const original=button.innerHTML,owner=signature(),source=pgBuildState_.report;let shot,canvas,url;
+  try{
+   for(const b of root.querySelectorAll('[data-pgb-capture]')){b.dataset.captureBusy='1';b.disabled=true;}
+   button.setAttribute('aria-busy','true');button.lastElementChild.textContent='Đang chụp…';
+   shot=makeReport(tab);await shot.frame.contentDocument.fonts.ready;
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const width=1440,height=Math.ceil(shot.report.getBoundingClientRect().height);
+   if(height>24000||height*width>30000000)throw Error('Bảng quá dài để chụp một ảnh. Anh lọc theo Khu vực, Trainer hoặc Sale rồi chụp lại.');
+   shot.frame.style.height=height+'px';
+   if(typeof window.html2canvas!=='function')throw Error('Chưa sẵn sàng công cụ chụp ảnh. Anh tải lại trang rồi thử lại.');
+   const scale=Math.min(1.5,Math.sqrt(24000000/(width*height)));
+   canvas=await window.html2canvas(shot.report,{scale,backgroundColor:'#f5fafb',logging:false,useCORS:false,allowTaint:false,imageTimeout:0,width,height,windowWidth:width,windowHeight:height,scrollX:0,scrollY:0});
+   if(!ready(tab)||signature()!==owner||pgBuildState_.report!==source)throw Error('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.');
+   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được file PNG. Anh thử lại.')),'image/png'));
+   if(!ready(tab)||signature()!==owner||pgBuildState_.report!==source)throw Error('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.');
+   const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(/[^0-9]/g,'');
+   url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Xay-kenh-'+slugs[tab]+'-'+source.month+'-'+stamp+'.png';document.body.append(link);link.click();link.remove();
+   const release=url;setTimeout(()=>URL.revokeObjectURL(release),60000);url=null;notice('Đã tạo ảnh '+titles[tab]+'. File PNG đang được tải về máy.');
+  }catch(error){notice(error?.message||'Chưa tạo được ảnh. Anh thử lại.',true);}
+  finally{
+   if(url)URL.revokeObjectURL(url);shot?.frame.remove();if(canvas){canvas.width=0;canvas.height=0;}
+   busy=false;button.innerHTML=original;button.removeAttribute('aria-busy');for(const b of root.querySelectorAll('[data-pgb-capture]'))delete b.dataset.captureBusy;pgBuildButtons_();
+  }
+ }
+ root.addEventListener('click',event=>{const button=event.target.closest('[data-pgb-capture]');if(button&&root.contains(button))capture(button.dataset.pgbCapture,button);});
+ pgBuildButtons_();
 })();
 </script>
 </body>
