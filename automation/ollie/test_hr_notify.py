@@ -88,4 +88,20 @@ class NoticeTests(unittest.TestCase):
    s.send.assert_not_called()
  def test_unknown_five_source_notice_is_never_resent(self):
   s=self.sender();s.send.side_effect=DeliveryError('unknown',ambiguous=True);r=h.run(CONFIG,True,Api(REPORT),s);self.assertEqual(r['unknown'],1);self.assertEqual(s.send.call_count,1)
+ def test_blocked_schedule_reports_specific_reason_without_success(self):
+  for reason,expected in [('SCHEDULE_DISABLED','đang tắt'),('SOURCE_MISSING','Chưa có link nguồn'),('VERIFY_REQUIRED','chưa được xác nhận kiểm tra'),('CRON_AUTH_MISSING','kết nối máy chủ')]:
+   notice={**REPORT,'runStatus':'failed','coreVerified':False,'historyVerified':False,'historyRecords':None,'verifiedSources':[],'blockReason':reason}
+   text=h.message(notice);self.assertIn('Lịch cập nhật Data HR chưa chạy',text);self.assertIn(expected,text);self.assertNotIn('thành công',text)
+   s=self.sender();self.assertEqual(h.run(CONFIG,True,Api(notice),s)['accepted'],1);self.assertEqual(s.send.call_args.args[:2],('dm','SYNTHETIC_LEADER'))
+ def test_blocked_reason_cannot_override_verified_or_uncertain_results(self):
+  for notice in [REPORT,{**REPORT,'runStatus':'uncertain','coreVerified':False,'historyVerified':False,'historyRecords':None,'verifiedSources':[]}]:
+   with self.assertRaises(h.NoticeError):h.message({**notice,'blockReason':'SCHEDULE_DISABLED'})
+ def test_unknown_or_non_string_block_reason_never_sends(self):
+  for reason in ['SYNTHETIC_PRIVATE_TEXT',[],{},True]:
+   s=self.sender();notice={**REPORT,'runStatus':'failed','coreVerified':False,'historyVerified':False,'historyRecords':None,'verifiedSources':[],'blockReason':reason}
+   with self.assertRaises(h.NoticeError):h.run(CONFIG,True,Api(notice),s)
+   s.send.assert_not_called()
+ def test_null_block_reason_preserves_existing_reports(self):
+  self.assertEqual(h.message(REPORT),h.message({**REPORT,'blockReason':None}))
 if __name__=='__main__':unittest.main()
+

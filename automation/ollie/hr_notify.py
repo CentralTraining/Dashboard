@@ -110,6 +110,20 @@ def sync_result(notice):
         raise ValueError()
     if not history and count is not None:
         raise ValueError()
+    reason = notice.get('blockReason')
+    blocked = {
+        'SCHEDULE_DISABLED': 'Lịch tự động của kỳ này đang tắt.',
+        'SOURCE_MISSING': 'Chưa có link nguồn cho kỳ dữ liệu hiện tại.',
+        'VERIFY_REQUIRED': 'Nguồn hoặc kết nối đã thay đổi và chưa được xác nhận kiểm tra.',
+        'CRON_AUTH_MISSING': 'Lịch chưa khởi động được kết nối máy chủ.',
+    }
+    if reason is not None:
+        if (not isinstance(reason, str) or reason not in blocked
+                or status != 'failed' or core or history):
+            raise ValueError()
+        return ('Lịch cập nhật Data HR chưa chạy.',
+                blocked[reason] + '\nChưa có dữ liệu mới được xác nhận. '
+                'Vui lòng kiểm tra tại Data → Nhân sự → Nội bộ.')
     if status == 'succeeded' and core:
         if history:
             return ('Đã cập nhật Data HR mới thành công!',
@@ -211,4 +225,5 @@ def main():
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
 
