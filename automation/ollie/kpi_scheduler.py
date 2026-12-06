@@ -8,6 +8,7 @@ from pathlib import Path
 
 from kpi import SupabaseKpiSource, KpiSourceError, format_trainer_report, format_team_report
 from tracker import VIETNAM
+from campaign_deadlines import attach_campaign_deadlines
 
 
 class KpiBridge:
@@ -61,6 +62,7 @@ class KpiBridge:
             if len(set(targets)) != len(targets): raise KpiSourceError('duplicate_trainer_account')
             if any(channel not in ('dm', 'dm_open') or not target for channel, target in targets):
                 raise KpiSourceError('invalid_trainer_account')
+            await asyncio.to_thread(attach_campaign_deadlines, source, snapshot, reports, local)
             dashboard_url = config['dashboard_url']
             team_text = format_team_report(reports, dashboard_url)
             # KPI details go privately to Trainers and the leader.
@@ -82,3 +84,4 @@ class KpiBridge:
         except KpiSourceError as exc:
             self.health(enabled=True, status='waiting', error_code=str(exc), day=day)
             raise
+

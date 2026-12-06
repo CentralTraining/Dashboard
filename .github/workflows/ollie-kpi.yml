@@ -3,7 +3,7 @@ name: Ollie KPI daily
 on:
   push:
     branches: [main]
-    paths: ['automation/ollie/kpi-trigger.json']
+    paths: ['automation/ollie/kpi-trigger.json', 'automation/ollie/campaign-preview-trigger.json']
   schedule:
     # Start early; the Python runner waits until 08:00 Vietnam before sending.
     - cron: '55 0 * * *'
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   kpi:
     # State commits must not trigger the daily workflow.
-    if: github.ref_name != 'ollie-kpi-state'
+    if: github.ref_name != 'ollie-kpi-state' && !startsWith(github.event.head_commit.message, 'Preview Ollie campaign deadline for leader')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,7 +42,7 @@ jobs:
         run: python -m pip install -r automation/ollie/requirements-github.txt
       - name: Check KPI calculations and delivery protection
         working-directory: automation/ollie
-        run: python -m unittest test_tracker test_announcements test_kpi test_kpi_scheduler test_github_daily test_deadlines test_dashboard_publish test_group_capture
+        run: python -m unittest test_tracker test_announcements test_kpi test_kpi_scheduler test_github_daily test_deadlines test_dashboard_publish test_group_capture test_campaign_preview
       - name: Read new group notices before the morning digest
         id: group_capture
         continue-on-error: true
@@ -76,4 +76,29 @@ jobs:
       - name: Check group capture result
         if: always() && steps.group_capture.outcome == 'failure'
         run: exit 1
+
+  campaign-preview:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Preview Ollie campaign deadline for leader')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install report dependencies
+        run: python -m pip install -r automation/ollie/requirements-github.txt
+      - name: Check leader-only preview protections
+        working-directory: automation/ollie
+        run: python -m unittest test_campaign_preview test_kpi test_kpi_scheduler
+      - name: Send one requested deadline preview to leader
+        working-directory: automation/ollie
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OLLIE_KPI_CONFIG_JSON: ${{ secrets.OLLIE_KPI_CONFIG_JSON }}
+        run: python campaign_preview.py
+
 

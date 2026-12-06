@@ -1,5 +1,8 @@
 import copy
 import unittest
+from datetime import datetime
+from campaign_deadlines import campaign_range, attach_campaign_deadlines
+from tracker import VIETNAM
 from unittest.mock import Mock, patch
 
 from kpi import KpiSnapshot, KpiSourceError, SupabaseKpiSource, average, metric, format_trainer_report, format_team_report, numeric_cluster, short_name
@@ -46,6 +49,40 @@ def fixture():
 class KpiChecks(unittest.TestCase):
     def setUp(self):
         self.data = fixture(); self.s = KpiSnapshot(rows(self.data), '2026-10'); self.a = self.s.trainers[0]
+
+    def test_campaign_name_dates_and_invalid_dates(self):
+        for name, start, end in [('PGS DEV (1-31/12)', '2026-12-01', '2026-12-31'), ('FTF (17.12-6.1/2027)', '2026-12-17', '2027-01-06'), ('KICK OFF 8.12.2026', '2026-12-08', '2026-12-08'), ('AI (5-16.12)', '2026-12-05', '2026-12-16')]:
+            result = campaign_range({'month': '2026-12', 'name': name})
+            self.assertEqual(tuple(d.isoformat() for d in result), (start, end))
+        for name in ('RENO17', 'WATCH5', 'MASTER (1-31/11)', 'LEAP (29/2/2026)', 'REVERSE (30-2/12)'):
+            self.assertIsNone(campaign_range({'month': '2026-12', 'name': name}))
+
+    def test_cross_year_deadline_reads_original_campaign_month_once(self):
+        old = {k.replace('2026-10', '2026-12'): copy.deepcopy(v) for k, v in fixture().items()}
+        for c in old['campaigns']: c['month'] = '2026-12'
+        campaign = next(c for c in old['campaigns'] if c['id'] == 'nb')
+        campaign['name'] = 'Video (17.12-6.1/2027)'; old['mediaTargets:nb']['a'] = 10
+        current = KpiSnapshot(rows({'config': old['config'], 'campaigns': old['campaigns'], 'records:2027-01': {}}), '2027-01')
+        source = Mock(); source.snapshot.return_value = KpiSnapshot(rows(old), '2026-12')
+        reports = current.reports()
+        attach_campaign_deadlines(source, current, reports, datetime(2027, 1, 3, 8, tzinfo=VIETNAM))
+        source.snapshot.assert_called_once_with('2026-12')
+        self.assertEqual(reports[0]['campaign_deadlines'][0]['pct'], 30)
+        self.assertEqual(reports[0]['campaign_deadlines'][0]['end'], '2027-01-06')
+        source.reset_mock()
+        attach_campaign_deadlines(source, current, reports, datetime(2027, 1, 2, 8, tzinfo=VIETNAM))
+        source.snapshot.assert_not_called(); self.assertEqual(reports[0]['campaign_deadlines'], [])
+
+    def test_campaign_reminder_avoids_ambiguous_workshop_and_skips_completed(self):
+        data = fixture()
+        data['campaigns'].extend([{'id': 'kick', 'month': '2026-10', 'name': 'KICK OFF 14.10.2026', 'group': 'noibo', 'subtype': 'workshop'}, {'id': 'done', 'month': '2026-10', 'name': 'DONE (1-14/10)', 'group': 'noibo', 'subtype': 'workshop', 'completed': True}])
+        data['records:2026-10']['a'].update({'wsNbBuoiTarget': 99, 'wsNbBuoiActual': 98})
+        snap = KpiSnapshot(rows(data), '2026-10'); reports = snap.reports(); source = Mock()
+        attach_campaign_deadlines(source, snap, reports, datetime(2026, 10, 12, 8, tzinfo=VIETNAM))
+        self.assertEqual(len(reports[0]['campaign_deadlines']), 1)
+        item = reports[0]['campaign_deadlines'][0]
+        self.assertIsNone(item['pct']); self.assertIn('riêng', item['reason'])
+        self.assertEqual(item['campaign_id'], 'kick'); source.snapshot.assert_not_called()
 
     def test_coaching_uses_live_survey_roster_and_before_day_25(self):
         new, pg01 = self.s.coaching(self.a)
@@ -227,4 +264,5 @@ class TargetRosterChecks(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
 
