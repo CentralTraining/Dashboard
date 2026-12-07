@@ -129,10 +129,19 @@ def format_deadline_digest(name, tasks, now, group=False):
     lines = [f'Xin chào {name}!' if not group else 'Xin chào cả Team!',
              '🌟 ' + WISHES[(local.date().toordinal() - 1) % len(WISHES)], '',
              '📌 Việc cần hoàn thành:']
-    for index, (_, content, deadline, _) in enumerate(tasks, 1):
-        due = datetime.fromtimestamp(deadline, ZoneInfo('Asia/Ho_Chi_Minh'))
+    seen_items = set()
+    for _, content, deadline, _ in tasks:
         action, notes, destinations = concise_task_details(content)
-        lines.extend(['', f'{index}. {action}',
+        # Different notice records can describe the same work for this recipient.
+        # Keep deadlines, access codes and complete link destinations distinct.
+        item = (deadline, unicodedata.normalize('NFC', action),
+                tuple(unicodedata.normalize('NFC', note) for note in notes),
+                tuple(destinations))
+        if item in seen_items:
+            continue
+        seen_items.add(item)
+        due = datetime.fromtimestamp(deadline, ZoneInfo('Asia/Ho_Chi_Minh'))
+        lines.extend(['', f'{len(seen_items)}. {action}',
                       '⏰ Hạn: ' + due.strftime('%H:%M · %d/%m/%Y')])
         if notes: lines.append('📝 Lưu ý: ' + '; '.join(notes))
         if destinations: lines.append(link_labels(destinations))

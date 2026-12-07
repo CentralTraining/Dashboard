@@ -89,6 +89,48 @@ class DeadlineChecks(unittest.TestCase):
         self.assertEqual(deliver_jobs(self.tracker, sender, Mock(), now)['accepted'], 0)
         self.assertEqual(sender.send.call_count, 3)
 
+    def test_repeated_notice_with_same_links_appears_once_in_private_digest(self):
+        form = 'https://example.invalid/form?id=training'
+        guide = 'https://example.invalid/guide'
+        due = stamp(20, 15)
+        original = f'Cập nhật chương trình\n{form}\n{guide}\nLưu ý: Nộp 2 mục'
+        copy = f'📌 **Cập nhật   chương trình**\n[Link 1]({form})\n[Link 2]({guide})\nLưu ý: Nộp 2 mục'
+        incoming = SimpleNamespace(sender_staff_id='leader', original_text='Synthetic notice')
+        recipients = ['do', 'cam', 'leader']
+        self.tracker.save_task(original, due, incoming, 'notice-first', stamp(12, 10), recipients)
+        self.tracker.save_task(copy, due, incoming, 'notice-copy', stamp(12, 11), recipients)
+        self.tracker.save_task('Nộp báo cáo tuần', stamp(20, 17), incoming, 'notice-other', stamp(12, 12), recipients)
+
+        now = stamp(13, 8)
+        self.tracker.prepare_jobs(now)
+        jobs = self.tracker.next_jobs(now)
+        self.assertEqual(len(jobs), len(recipients))
+        for job in jobs:
+            self.assertEqual(job[3], 'dm')
+            message = self.tracker.job_content(job, now)
+            self.assertEqual(message.count('Cập nhật chương trình'), 1)
+            self.assertEqual(message.count(form), 1)
+            self.assertEqual(message.count(guide), 1)
+            self.assertIn('2. Nộp báo cáo tuần', message)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM tasks').fetchone()[0], 3)
+
+    def test_same_title_keeps_different_deadlines_links_and_notes(self):
+        form = 'https://example.invalid/form?id=first'
+        other_form = 'https://example.invalid/form?id=second'
+        content = 'Điền biểu mẫu'
+        first = f'{content}\n{form}\nLưu ý: Mã Ab1'
+        tasks = [
+            (1, first, stamp(20, 15), ['do']),
+            (2, f'{content}\n{other_form}\nLưu ý: Mã Ab1', stamp(20, 15), ['do']),
+            (3, f'{content}\n{form}\nLưu ý: Mã ab1', stamp(20, 15), ['do']),
+            (4, first, stamp(20, 16), ['do']),
+        ]
+        message = format_deadline_digest('Trainer', tasks, stamp(13, 8))
+        self.assertEqual(message.count(content), 4)
+        self.assertIn(other_form, message)
+        self.assertIn('Mã ab1', message)
+        self.assertIn('16:00 · 20/10/2026', message)
+
     def test_digest_keeps_work_notes_deadline_and_complete_form_link(self):
         url = 'https://example.test/forms/report?entry=2&token=abc%2B123#section'
         content = ('📢 THÔNG BÁO\nDear anh em Trainer,\n'
