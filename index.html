@@ -2115,8 +2115,19 @@ html body :is(nav.tabs,.subnav,.so-stats-pages,.mobile-home-chart-tabs)>button:f
 @media print{.progress-capture-tools,#progressCaptureNotice{display:none!important;}}
 
 </style>
+<style id="pg-build-audiences-style">
+#tab-pgbuild .pgb-workspaces{display:flex;gap:6px;width:max-content;max-width:100%;padding:4px;margin:0 0 12px;border:1px solid #d5e5e8;border-radius:12px;background:#edf4f5}
+#tab-pgbuild .pgb-workspaces button{min-width:110px;min-height:40px;padding:7px 15px;border:0;border-radius:8px;background:transparent;color:#254753;font-weight:800}
+#tab-pgbuild .pgb-workspaces button.active{background:#113e47;color:#fff}
+#tab-pgbuild .pgb-workspaces button:focus-visible{outline:2px solid #187d87;outline-offset:2px}
+#pgBuildPGs[hidden],#pgBuildTrainers[hidden]{display:none!important}
+#pgBuildTrainers [data-trainer-public-edit]{margin:2px 4px;padding:4px 8px}
+#pgBuildTrainers .trainer-mobile-handle{display:none}
+.mobile-layout #pgBuildTrainers .trainer-mobile-handle{display:block;overflow:hidden;text-overflow:ellipsis;font-size:8px;color:#8cf0e9}
+@media(max-width:600px){#tab-pgbuild .pgb-workspaces{width:100%;margin-bottom:8px}#tab-pgbuild .pgb-workspaces button{flex:1;min-width:0}}
+</style>
 <style id="trainer-channel-20261024">
-#tab-extensions{min-width:0;max-width:100%;--channel-teal:#168881;--channel-blue:#4e77b8;}
+:is(#tab-extensions,#pgBuildTrainers){min-width:0;max-width:100%;--channel-teal:#168881;--channel-blue:#4e77b8;}
 .channel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;}
 .channel-heading h2{margin:0 0 5px;}.channel-heading p{margin:0;color:var(--muted);font-size:13px;}
 .channel-toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0;}
@@ -2156,15 +2167,15 @@ html body :is(nav.tabs,.subnav,.so-stats-pages,.mobile-home-chart-tabs)>button:f
 .channel-dialog{width:min(760px,100%);max-height:86vh;overflow:auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 15px 70px #07391f2b;}.channel-dialog h3{margin:0 0 14px;color:#075e38;}.channel-dialog .channel-close{float:right;border:1px solid var(--line);background:#fff;padding:3px 9px;border-radius:5px;cursor:pointer;}
 .channel-dialog label{display:grid;gap:6px;margin:12px 0;font-size:12px;font-weight:700;}.channel-dialog input,.channel-dialog select{width:100%;font-size:13px;}.channel-dialog ol{padding-left:20px;font-size:13px;line-height:1.8;}.channel-dialog code{overflow-wrap:anywhere;font-size:11px;white-space:normal;}.channel-dialog button{margin-right:5px;}.channel-video{padding:11px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.6;}.channel-video a{color:#075e38;}.channel-video small{display:block;color:var(--muted);}
 .channel-empty{padding:25px 15px;text-align:center;color:var(--muted);font-size:12px;}.channel-note{font-size:10px;color:var(--muted);line-height:1.6;margin:12px 0;}
-.mobile-layout #tab-extensions .channel-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:7px;}.mobile-layout #tab-extensions .channel-toolbar label{min-width:0;font-size:9px;}.mobile-layout #tab-extensions .channel-toolbar :is(input,select){font-size:10px;min-height:29px;padding:4px;}.mobile-layout .channel-modes{grid-column:1/-1;justify-content:stretch;}.mobile-layout .channel-modes button{flex:1;padding:6px;font-size:10px;}
+.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:7px;}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar label{min-width:0;font-size:9px;}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar :is(input,select){font-size:10px;min-height:29px;padding:4px;}.mobile-layout .channel-modes{grid-column:1/-1;justify-content:stretch;}.mobile-layout .channel-modes button{flex:1;padding:6px;font-size:10px;}
 .mobile-layout .channel-heading{gap:7px;align-items:start;}.mobile-layout .channel-heading h2{font-size:19px;}.mobile-layout .channel-heading p{font-size:10px;}.mobile-layout .channel-heading button{font-size:10px;padding:6px;}
 .mobile-layout .channel-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}.mobile-layout .channel-stat{padding:9px;}.mobile-layout .channel-stat strong{font-size:22px;margin:1px 0;}.mobile-layout .channel-stat>span{font-size:9px;}.mobile-layout .channel-stat small{font-size:9px;}
 .mobile-layout .channel-grid{grid-template-columns:minmax(0,1fr);gap:8px;}.mobile-layout .channel-card{padding:11px;}.mobile-layout .channel-card h3{font-size:14px;}.mobile-layout .channel-card p{font-size:10px;margin-bottom:7px;}.mobile-layout .channel-chart-row{grid-template-columns:minmax(76px,1fr) minmax(72px,1.5fr) 68px;gap:6px;padding:7px 0;}.mobile-layout .channel-chart-name{font-size:10px;}.mobile-layout .channel-chart-name small,.mobile-layout .channel-chart-value small{font-size:9px;}.mobile-layout .channel-chart-value{font-size:10px;}.mobile-layout .channel-track{height:9px;}
 .mobile-layout .channel-banner{font-size:10px;padding:9px;}.mobile-layout .channel-banner button{font-size:10px;padding:4px 6px;}.mobile-layout .channel-timeline{height:125px;}.mobile-layout .channel-day>small{font-size:7px;}
 .mobile-layout .channel-detail-table th,.mobile-layout .channel-detail-table td{padding:7px 4px;font-size:9px;}.mobile-layout .channel-detail-table small{font-size:8px;}.mobile-layout .channel-detail-table th:nth-child(2),.mobile-layout .channel-detail-table td:nth-child(2){display:none;}.mobile-layout .channel-detail-table th:first-child{width:31%;}.mobile-layout .channel-detail-table th:last-child{width:24%;}.mobile-layout .channel-detail-table button{font-size:8px;padding:3px 4px;}.mobile-layout .channel-dialog{padding:14px;}.mobile-layout .channel-dialog :is(input,select){min-width:0;font-size:12px;}
-.mobile-layout #tab-extensions .channel-detail-table{min-width:0!important;width:100%!important;max-width:100%!important;table-layout:fixed;}
-.mobile-layout #tab-extensions .table-scroll:has(.channel-detail-table){overflow:visible!important;border:0;max-width:100%;}
-.mobile-layout #tab-extensions .table-scroll:has(.channel-detail-table):before{display:none!important;}
+.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table{min-width:0!important;width:100%!important;max-width:100%!important;table-layout:fixed;}
+.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .table-scroll:has(.channel-detail-table){overflow:visible!important;border:0;max-width:100%;}
+.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .table-scroll:has(.channel-detail-table):before{display:none!important;}
 .mobile-layout .channel-detail-table :is(button,.channel-tag){max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:8px;}
 .channel-followers-card{margin:14px 0}.channel-followers-card .channel-heading{margin-bottom:10px}.channel-follow-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 0 16px;border-bottom:1px solid var(--line)}.channel-follow-summary>div{min-width:0}.channel-follow-summary span,.channel-follow-summary small{display:block;font-size:10px;color:var(--muted);line-height:1.5}.channel-follow-summary strong{display:block;font-size:25px;line-height:1.5;color:var(--green-dark)}.channel-follow-summary .down strong,.channel-follower-change.down,.channel-chart-value.down{color:#b33d3d}.channel-follow-summary .up strong,.channel-follower-change.up,.channel-chart-value.up{color:#0b7547}.channel-follow-summary .unknown strong{color:var(--muted)}
 .channel-follow-warning{padding:9px 11px;background:#fff4df;color:#815509!important;border-radius:6px;margin:9px 0!important}
@@ -2175,11 +2186,11 @@ html body :is(nav.tabs,.subnav,.so-stats-pages,.mobile-home-chart-tabs)>button:f
 .mobile-layout .channel-metrics-row{grid-template-columns:minmax(60px,1.2fr) repeat(3,minmax(0,1fr));gap:6px;padding:8px 2px}.mobile-layout .channel-metrics-head{font-size:9px}.mobile-layout .channel-metrics-head small{font-size:7px}.mobile-layout .channel-metric-trainer strong{font-size:10px}.mobile-layout .channel-metric-trainer small{display:none}.mobile-layout .channel-metric-number{font-size:11px}.mobile-layout .channel-metric-cell>small{font-size:8px;line-height:1.25}.mobile-layout .channel-metric-track{height:5px}.mobile-layout .channel-count-full{display:none}.mobile-layout .channel-count-compact{display:inline;white-space:nowrap}.mobile-layout .channel-follow-actions{gap:4px}.mobile-layout .channel-follow-actions button{font-size:9px;padding:5px}.mobile-layout .channel-follow-summary strong{overflow-wrap:anywhere}
 .channel-follow-history table{min-width:0!important;table-layout:fixed}.channel-follow-history th:first-child{width:75%}.channel-follow-history th:last-child{width:25%}.mobile-layout .channel-follow-trend text{font-size:22px}.mobile-layout .channel-follow-history .table-scroll{overflow:visible!important}.mobile-layout .channel-follow-history .table-scroll:before{display:none!important}
 .channel-follow-track{height:12px;position:relative;border-radius:4px;background:#f0f5f2;overflow:hidden}.channel-follow-track:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #b2c4b9}.channel-follow-track>i{position:absolute;top:0;bottom:0;background:#21845d;min-width:0}.channel-follow-track.down>i{background:#c75b59}.channel-follow-track.unknown{background:repeating-linear-gradient(135deg,#f0f3f1,#f0f3f1 4px,#e1e7e3 4px,#e1e7e3 5px)}.channel-follow-name,.channel-follow-detail{border:0;background:none;color:inherit;cursor:pointer;font:inherit;padding:0;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.channel-follow-name{text-decoration:underline;text-decoration-color:#bed5c7;text-underline-offset:3px}.channel-follow-detail{font-weight:700}.channel-follow-trend{margin-top:12px}.channel-follow-trend svg{display:block;width:100%;max-width:100%;height:auto;max-height:230px;overflow:visible}.channel-follow-trend text{fill:var(--muted);font-size:12px}.channel-follow-axis{stroke:#cbdcd1;stroke-width:1}.channel-follow-line{fill:none;stroke:#198365;stroke-width:2.5;stroke-linejoin:round}.channel-follow-trend circle{fill:#198365;stroke:white;stroke-width:1.5}.channel-follow-trend circle:focus,.channel-follow-trend circle:hover{fill:#075434;r:6}.channel-follow-observed{font-size:11px;color:var(--muted);margin:5px 0;line-height:1.6}.channel-follow-footnote{font-size:10px!important;line-height:1.65!important;margin:12px 0 0!important}.channel-follow-upgrade{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}.channel-follow-upgrade button{font-size:11px;padding:6px 9px}.channel-follow-upgrade details{font-size:11px;width:100%}.channel-follow-upgrade details>div{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px}.channel-follow-upgrade summary{cursor:pointer;color:#08673d}.channel-follow-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}.channel-follow-history{max-height:330px;overflow:auto}.channel-follow-history table{width:100%;border-collapse:collapse;font-size:12px}.channel-follow-history th,.channel-follow-history td{padding:9px 6px;text-align:left;border-bottom:1px solid var(--line)}.channel-follow-history th{position:sticky;top:0;background:white;color:#075e38}.channel-follow-history th:last-child,.channel-follow-history td:last-child{text-align:right}
-#tab-extensions .channel-detail-table th:nth-child(1){width:18%}#tab-extensions .channel-detail-table th:nth-child(2){width:17%}#tab-extensions .channel-detail-table th:nth-child(3){width:13%}#tab-extensions .channel-detail-table th:nth-child(4),#tab-extensions .channel-detail-table th:nth-child(5){width:7%}#tab-extensions .channel-detail-table th:nth-child(6){width:11%}#tab-extensions .channel-detail-table th:nth-child(7){width:12%}#tab-extensions .channel-detail-table th:nth-child(8){width:15%}#tab-extensions .channel-detail-table .channel-follow-detail{border:0;padding:0;background:transparent;white-space:nowrap}
-.mobile-layout .channel-follow-summary{gap:7px;padding:9px 0}.mobile-layout .channel-follow-summary strong{font-size:20px}.mobile-layout .channel-follow-summary span,.mobile-layout .channel-follow-summary small{font-size:8px}.mobile-layout .channel-followers-card .channel-heading h3{font-size:14px}.mobile-layout .channel-followers-card .channel-follow-help{font-size:9px;padding:4px 6px}.mobile-layout .channel-follow-observed{font-size:9px}.mobile-layout .channel-follow-upgrade button{font-size:9px;padding:5px 7px}.mobile-layout .channel-follow-footnote{font-size:9px!important}.mobile-layout .channel-follow-comparison .channel-chart-row{grid-template-columns:minmax(62px,1fr) minmax(50px,1.5fr) 68px}.mobile-layout #tab-extensions .channel-detail-table th:nth-child(4),.mobile-layout #tab-extensions .channel-detail-table th:nth-child(5),.mobile-layout #tab-extensions .channel-detail-table td:nth-child(4),.mobile-layout #tab-extensions .channel-detail-table td:nth-child(5){display:none}.mobile-layout #tab-extensions .channel-detail-table th:nth-child(1){width:27%}.mobile-layout #tab-extensions .channel-detail-table th:nth-child(3){width:17%}.mobile-layout #tab-extensions .channel-detail-table th:nth-child(6){width:15%}.mobile-layout #tab-extensions .channel-detail-table th:nth-child(7){width:17%}.mobile-layout #tab-extensions .channel-detail-table th:nth-child(8){width:24%}.mobile-layout #tab-extensions .channel-detail-table .channel-follow-detail{font-size:9px}.mobile-layout .channel-follow-history th,.mobile-layout .channel-follow-history td{font-size:10px;padding:8px 4px}
-#tab-extensions #channelTool{--channel-row:29px}.channel-grid-compact{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:stretch;margin:10px 0}.channel-grid-compact>.channel-card{margin:0;padding:13px 14px}.channel-grid-compact .channel-card h3{font-size:14px;margin:0}.channel-grid-compact .channel-panel-title{display:flex;justify-content:space-between;gap:8px;align-items:center;height:21px}.channel-grid-compact .channel-panel-caption{font-size:9px;line-height:1.5;margin:1px 0 8px;min-height:14px;color:var(--muted)}.channel-chart-help,.channel-stat-info{padding:0!important;border:0!important;background:none!important;color:#658173!important;font-size:12px;cursor:pointer;line-height:1}.channel-compact-heading{margin-bottom:8px;gap:8px}.channel-compact-heading h2{font-size:22px!important;line-height:1.2;margin:0!important}.channel-compact-heading p{font-size:10px;margin-top:3px}.channel-heading-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}.channel-heading-actions button{font-size:11px;padding:7px 9px}.channel-toolbar{padding:8px 10px;gap:8px;margin:9px 0}.channel-toolbar label{font-size:10px;gap:3px}.channel-toolbar :is(input,select){min-height:30px;font-size:11px;padding:5px 7px}.channel-modes button{font-size:11px;padding:6px 9px}.channel-status{margin:6px 0;font-size:10px;min-height:14px}.channel-summary-compact{margin:8px 0;gap:9px}.channel-summary-compact .channel-stat{padding:8px 11px;border-radius:10px}.channel-summary-compact .channel-stat>span{font-size:9px}.channel-summary-compact .channel-stat strong{font-size:23px;line-height:1.25;margin:3px 0}.channel-summary-compact .channel-stat strong em{font-size:12px;font-style:normal;font-weight:500;color:var(--muted)}.channel-summary-compact .channel-stat small{font-size:9px;line-height:1.35}.channel-summary-compact .channel-stat strong span{font:inherit}.channel-posts-head{display:grid;grid-template-columns:minmax(100px,1fr) minmax(90px,2.1fr) 88px;gap:10px;background:#ecf5ef;color:#0b5e36;font-size:10px;font-weight:650;align-items:center;height:29px;padding:0 4px;border-radius:5px}.channel-posts-head span:last-child{text-align:right}.channel-grid-compact .channel-chart-row{min-height:var(--channel-row);height:var(--channel-row);padding:3px 4px;gap:10px}.channel-grid-compact .channel-chart-name{font-size:10px;line-height:1.15}.channel-grid-compact .channel-chart-name small{font-size:8px;margin-top:2px}.channel-grid-compact .channel-chart-value{font-size:10px;line-height:1.2}.channel-grid-compact .channel-chart-value small{font-size:8px;line-height:1.15}.channel-grid-compact .channel-track{height:8px;border-radius:3px}.channel-interaction-panel .channel-metrics-row{grid-template-columns:minmax(73px,1.05fr) repeat(3,minmax(0,1fr));gap:7px;min-height:var(--channel-row);height:var(--channel-row);padding:3px 4px}.channel-interaction-panel .channel-metrics-head{border-radius:5px;font-size:9px;padding-top:0;padding-bottom:0}.channel-interaction-panel .channel-metric-trainer strong{font-size:9px;line-height:1.2}.channel-interaction-panel .channel-metric-trainer small{font-size:8px;margin-top:1px;line-height:1.1}.channel-interaction-panel .channel-metric-number{font-size:10px;line-height:1.2;display:flex;justify-content:flex-end;gap:3px;align-items:baseline;white-space:nowrap}.channel-inline-pct{font-size:7px!important;color:var(--muted);font-weight:400}.channel-interaction-panel .channel-metric-track{height:4px;margin-top:4px}.channel-interaction-panel .channel-follow-detail{font-size:inherit}.channel-interaction-panel .channel-metric-cell{overflow:hidden}.channel-mobile-posts{display:none}.channel-metric-note{font-size:9px;color:var(--muted);margin-top:7px}.channel-metric-note summary{cursor:pointer}.channel-metric-note p{margin:7px 0 0!important;font-size:10px!important;line-height:1.55!important}.channel-rhythm-panel{padding:13px 14px;margin-top:10px}.channel-rhythm-panel h3{font-size:14px;margin-bottom:3px}.channel-rhythm-panel>p{font-size:9px;margin-bottom:3px}.channel-rhythm-panel .channel-timeline{height:138px}.channel-management{margin-top:10px;border:1px solid var(--line);background:white;border-radius:10px}.channel-management>summary{cursor:pointer;list-style:none;padding:10px 13px;display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:650;color:var(--green-dark)}.channel-management>summary::-webkit-details-marker{display:none}.channel-management>summary:after{content:'＋';font-size:13px}.channel-management[open]>summary:after{content:'−'}.channel-management-body{padding:0 12px 12px}.channel-management-body>.channel-card{padding:10px;border-radius:8px}.channel-management-tools{display:flex;gap:7px;align-items:center;justify-content:flex-end;margin-bottom:8px}.channel-management-tools button{font-size:10px;padding:5px 8px}.channel-management-body .channel-note{margin-bottom:0}.channel-detail-table [data-channel-follow-connect]{margin-top:3px;font-size:9px;padding:3px 5px}.channel-management .channel-follow-help{font-size:10px}
-body:has(#tab-extensions.active) #monthStatusBar{display:none!important}.channel-grid-compact .channel-chart-name{font-size:11px}.channel-grid-compact .channel-chart-value{font-size:11px}.channel-interaction-panel .channel-metric-trainer strong{font-size:11px}.channel-interaction-panel .channel-metric-number{font-size:12px}.channel-interaction-panel .channel-metrics-head{font-size:10px}
-.mobile-layout #tab-extensions>.subnav:has(>button:only-child){display:none!important}.mobile-layout #tab-extensions #channelTool{--channel-row:28px}.mobile-layout .channel-compact-heading h2{font-size:17px!important}.mobile-layout .channel-compact-heading p{font-size:9px}.mobile-layout .channel-heading-actions{gap:4px}.mobile-layout .channel-heading-actions button{font-size:8px;padding:6px}.mobile-layout .channel-compact-heading{align-items:center}.mobile-layout #tab-extensions .channel-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px;margin:7px 0}.mobile-layout #tab-extensions .channel-toolbar:has(#channelFrom){grid-template-columns:repeat(2,minmax(0,1fr))}.mobile-layout .channel-modes{grid-column:1/-1}.mobile-layout .channel-modes button{font-size:9px;padding:5px}.mobile-layout #tab-extensions .channel-toolbar label{font-size:8px;gap:3px}.mobile-layout #tab-extensions .channel-toolbar :is(input,select){font-size:9px;min-height:27px;padding:3px}.mobile-layout .channel-summary-compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:7px 0}.mobile-layout .channel-summary-compact .channel-stat{padding:7px 5px;min-width:0}.mobile-layout .channel-summary-compact .channel-stat>span{font-size:7px;letter-spacing:0;white-space:nowrap}.mobile-layout .channel-summary-compact .channel-stat strong{font-size:17px;line-height:1.2}.mobile-layout .channel-summary-compact .channel-stat strong span{font:inherit}.mobile-layout .channel-summary-compact .channel-stat strong em{font-size:9px}.mobile-layout .channel-summary-compact .channel-stat small{font-size:7px;line-height:1.3}.mobile-layout .channel-summary-compact .channel-stat-info{font-size:9px}.mobile-layout .channel-grid-compact{grid-template-columns:minmax(0,1fr);gap:0;margin:8px 0}.mobile-layout .channel-posts-panel{display:none}.mobile-layout .channel-grid-compact>.channel-card{padding:10px}.mobile-layout .channel-grid-compact .channel-card h3{font-size:13px}.mobile-layout .channel-grid-compact .channel-panel-caption{font-size:8px;margin-bottom:5px}.mobile-layout .channel-interaction-panel .channel-metrics-row{grid-template-columns:minmax(60px,1.45fr) repeat(4,minmax(0,1fr));gap:5px;min-height:var(--channel-row);height:var(--channel-row);padding:2px}.mobile-layout .channel-mobile-posts{display:block;text-align:right}.mobile-layout .channel-mobile-post-value{font-size:9px;font-weight:650;white-space:nowrap}.mobile-layout .channel-interaction-panel .channel-metrics-head{font-size:8px}.mobile-layout .channel-interaction-panel .channel-metric-number{font-size:10px}.mobile-layout .channel-interaction-panel .channel-metric-trainer strong{font-size:9px}.mobile-layout .channel-interaction-panel .channel-metric-trainer small{display:none}.mobile-layout .channel-inline-pct{display:none}.mobile-layout .channel-interaction-panel .channel-metric-track{height:3px;margin-top:3px}.mobile-layout .channel-metric-note{font-size:8px;margin-top:5px}.mobile-layout .channel-rhythm-panel{padding:10px;margin-top:8px}.mobile-layout .channel-rhythm-panel .channel-timeline{height:125px}.mobile-layout .channel-rhythm-panel h3{font-size:13px}.mobile-layout .channel-management>summary{padding:9px 10px;font-size:10px}.mobile-layout .channel-management-body{padding:0 7px 9px}.mobile-layout .channel-management-tools{gap:4px}.mobile-layout .channel-management-tools button{font-size:9px;padding:4px 6px}
+:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(1){width:18%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(2){width:17%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(3){width:13%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(4),:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(5){width:7%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(6){width:11%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(7){width:12%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(8){width:15%}:is(#tab-extensions,#pgBuildTrainers) .channel-detail-table .channel-follow-detail{border:0;padding:0;background:transparent;white-space:nowrap}
+.mobile-layout .channel-follow-summary{gap:7px;padding:9px 0}.mobile-layout .channel-follow-summary strong{font-size:20px}.mobile-layout .channel-follow-summary span,.mobile-layout .channel-follow-summary small{font-size:8px}.mobile-layout .channel-followers-card .channel-heading h3{font-size:14px}.mobile-layout .channel-followers-card .channel-follow-help{font-size:9px;padding:4px 6px}.mobile-layout .channel-follow-observed{font-size:9px}.mobile-layout .channel-follow-upgrade button{font-size:9px;padding:5px 7px}.mobile-layout .channel-follow-footnote{font-size:9px!important}.mobile-layout .channel-follow-comparison .channel-chart-row{grid-template-columns:minmax(62px,1fr) minmax(50px,1.5fr) 68px}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(4),.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(5),.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table td:nth-child(4),.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table td:nth-child(5){display:none}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(1){width:27%}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(3){width:17%}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(6){width:15%}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(7){width:17%}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table th:nth-child(8){width:24%}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-detail-table .channel-follow-detail{font-size:9px}.mobile-layout .channel-follow-history th,.mobile-layout .channel-follow-history td{font-size:10px;padding:8px 4px}
+:is(#tab-extensions,#pgBuildTrainers) #channelTool{--channel-row:29px}.channel-grid-compact{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:stretch;margin:10px 0}.channel-grid-compact>.channel-card{margin:0;padding:13px 14px}.channel-grid-compact .channel-card h3{font-size:14px;margin:0}.channel-grid-compact .channel-panel-title{display:flex;justify-content:space-between;gap:8px;align-items:center;height:21px}.channel-grid-compact .channel-panel-caption{font-size:9px;line-height:1.5;margin:1px 0 8px;min-height:14px;color:var(--muted)}.channel-chart-help,.channel-stat-info{padding:0!important;border:0!important;background:none!important;color:#658173!important;font-size:12px;cursor:pointer;line-height:1}.channel-compact-heading{margin-bottom:8px;gap:8px}.channel-compact-heading h2{font-size:22px!important;line-height:1.2;margin:0!important}.channel-compact-heading p{font-size:10px;margin-top:3px}.channel-heading-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}.channel-heading-actions button{font-size:11px;padding:7px 9px}.channel-toolbar{padding:8px 10px;gap:8px;margin:9px 0}.channel-toolbar label{font-size:10px;gap:3px}.channel-toolbar :is(input,select){min-height:30px;font-size:11px;padding:5px 7px}.channel-modes button{font-size:11px;padding:6px 9px}.channel-status{margin:6px 0;font-size:10px;min-height:14px}.channel-summary-compact{margin:8px 0;gap:9px}.channel-summary-compact .channel-stat{padding:8px 11px;border-radius:10px}.channel-summary-compact .channel-stat>span{font-size:9px}.channel-summary-compact .channel-stat strong{font-size:23px;line-height:1.25;margin:3px 0}.channel-summary-compact .channel-stat strong em{font-size:12px;font-style:normal;font-weight:500;color:var(--muted)}.channel-summary-compact .channel-stat small{font-size:9px;line-height:1.35}.channel-summary-compact .channel-stat strong span{font:inherit}.channel-posts-head{display:grid;grid-template-columns:minmax(100px,1fr) minmax(90px,2.1fr) 88px;gap:10px;background:#ecf5ef;color:#0b5e36;font-size:10px;font-weight:650;align-items:center;height:29px;padding:0 4px;border-radius:5px}.channel-posts-head span:last-child{text-align:right}.channel-grid-compact .channel-chart-row{min-height:var(--channel-row);height:var(--channel-row);padding:3px 4px;gap:10px}.channel-grid-compact .channel-chart-name{font-size:10px;line-height:1.15}.channel-grid-compact .channel-chart-name small{font-size:8px;margin-top:2px}.channel-grid-compact .channel-chart-value{font-size:10px;line-height:1.2}.channel-grid-compact .channel-chart-value small{font-size:8px;line-height:1.15}.channel-grid-compact .channel-track{height:8px;border-radius:3px}.channel-interaction-panel .channel-metrics-row{grid-template-columns:minmax(73px,1.05fr) repeat(3,minmax(0,1fr));gap:7px;min-height:var(--channel-row);height:var(--channel-row);padding:3px 4px}.channel-interaction-panel .channel-metrics-head{border-radius:5px;font-size:9px;padding-top:0;padding-bottom:0}.channel-interaction-panel .channel-metric-trainer strong{font-size:9px;line-height:1.2}.channel-interaction-panel .channel-metric-trainer small{font-size:8px;margin-top:1px;line-height:1.1}.channel-interaction-panel .channel-metric-number{font-size:10px;line-height:1.2;display:flex;justify-content:flex-end;gap:3px;align-items:baseline;white-space:nowrap}.channel-inline-pct{font-size:7px!important;color:var(--muted);font-weight:400}.channel-interaction-panel .channel-metric-track{height:4px;margin-top:4px}.channel-interaction-panel .channel-follow-detail{font-size:inherit}.channel-interaction-panel .channel-metric-cell{overflow:hidden}.channel-mobile-posts{display:none}.channel-metric-note{font-size:9px;color:var(--muted);margin-top:7px}.channel-metric-note summary{cursor:pointer}.channel-metric-note p{margin:7px 0 0!important;font-size:10px!important;line-height:1.55!important}.channel-rhythm-panel{padding:13px 14px;margin-top:10px}.channel-rhythm-panel h3{font-size:14px;margin-bottom:3px}.channel-rhythm-panel>p{font-size:9px;margin-bottom:3px}.channel-rhythm-panel .channel-timeline{height:138px}.channel-management{margin-top:10px;border:1px solid var(--line);background:white;border-radius:10px}.channel-management>summary{cursor:pointer;list-style:none;padding:10px 13px;display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:650;color:var(--green-dark)}.channel-management>summary::-webkit-details-marker{display:none}.channel-management>summary:after{content:'＋';font-size:13px}.channel-management[open]>summary:after{content:'−'}.channel-management-body{padding:0 12px 12px}.channel-management-body>.channel-card{padding:10px;border-radius:8px}.channel-management-tools{display:flex;gap:7px;align-items:center;justify-content:flex-end;margin-bottom:8px}.channel-management-tools button{font-size:10px;padding:5px 8px}.channel-management-body .channel-note{margin-bottom:0}.channel-detail-table [data-channel-follow-connect]{margin-top:3px;font-size:9px;padding:3px 5px}.channel-management .channel-follow-help{font-size:10px}
+body:has(:is(#tab-extensions,#pgBuildTrainers).active) #monthStatusBar{display:none!important}.channel-grid-compact .channel-chart-name{font-size:11px}.channel-grid-compact .channel-chart-value{font-size:11px}.channel-interaction-panel .channel-metric-trainer strong{font-size:11px}.channel-interaction-panel .channel-metric-number{font-size:12px}.channel-interaction-panel .channel-metrics-head{font-size:10px}
+.mobile-layout :is(#tab-extensions,#pgBuildTrainers)>.subnav:has(>button:only-child){display:none!important}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) #channelTool{--channel-row:28px}.mobile-layout .channel-compact-heading h2{font-size:17px!important}.mobile-layout .channel-compact-heading p{font-size:9px}.mobile-layout .channel-heading-actions{gap:4px}.mobile-layout .channel-heading-actions button{font-size:8px;padding:6px}.mobile-layout .channel-compact-heading{align-items:center}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px;margin:7px 0}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar:has(#channelFrom){grid-template-columns:repeat(2,minmax(0,1fr))}.mobile-layout .channel-modes{grid-column:1/-1}.mobile-layout .channel-modes button{font-size:9px;padding:5px}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar label{font-size:8px;gap:3px}.mobile-layout :is(#tab-extensions,#pgBuildTrainers) .channel-toolbar :is(input,select){font-size:9px;min-height:27px;padding:3px}.mobile-layout .channel-summary-compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:7px 0}.mobile-layout .channel-summary-compact .channel-stat{padding:7px 5px;min-width:0}.mobile-layout .channel-summary-compact .channel-stat>span{font-size:7px;letter-spacing:0;white-space:nowrap}.mobile-layout .channel-summary-compact .channel-stat strong{font-size:17px;line-height:1.2}.mobile-layout .channel-summary-compact .channel-stat strong span{font:inherit}.mobile-layout .channel-summary-compact .channel-stat strong em{font-size:9px}.mobile-layout .channel-summary-compact .channel-stat small{font-size:7px;line-height:1.3}.mobile-layout .channel-summary-compact .channel-stat-info{font-size:9px}.mobile-layout .channel-grid-compact{grid-template-columns:minmax(0,1fr);gap:0;margin:8px 0}.mobile-layout .channel-posts-panel{display:none}.mobile-layout .channel-grid-compact>.channel-card{padding:10px}.mobile-layout .channel-grid-compact .channel-card h3{font-size:13px}.mobile-layout .channel-grid-compact .channel-panel-caption{font-size:8px;margin-bottom:5px}.mobile-layout .channel-interaction-panel .channel-metrics-row{grid-template-columns:minmax(60px,1.45fr) repeat(4,minmax(0,1fr));gap:5px;min-height:var(--channel-row);height:var(--channel-row);padding:2px}.mobile-layout .channel-mobile-posts{display:block;text-align:right}.mobile-layout .channel-mobile-post-value{font-size:9px;font-weight:650;white-space:nowrap}.mobile-layout .channel-interaction-panel .channel-metrics-head{font-size:8px}.mobile-layout .channel-interaction-panel .channel-metric-number{font-size:10px}.mobile-layout .channel-interaction-panel .channel-metric-trainer strong{font-size:9px}.mobile-layout .channel-interaction-panel .channel-metric-trainer small{display:none}.mobile-layout .channel-inline-pct{display:none}.mobile-layout .channel-interaction-panel .channel-metric-track{height:3px;margin-top:3px}.mobile-layout .channel-metric-note{font-size:8px;margin-top:5px}.mobile-layout .channel-rhythm-panel{padding:10px;margin-top:8px}.mobile-layout .channel-rhythm-panel .channel-timeline{height:125px}.mobile-layout .channel-rhythm-panel h3{font-size:13px}.mobile-layout .channel-management>summary{padding:9px 10px;font-size:10px}.mobile-layout .channel-management-body{padding:0 7px 9px}.mobile-layout .channel-management-tools{gap:4px}.mobile-layout .channel-management-tools button{font-size:9px;padding:4px 6px}
 /* Fit every desktop navigation item and account details inside the viewport.
    The measured height accounts for the dashboard's existing desktop zoom. */
 html:not(.ui-force-mobile):not(.mobile-layout) body .sidebar-col .sidebar-inner{
@@ -2456,238 +2467,238 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 </style>
 <style id="tiktok-visual-theme-20261027">
 /* TikTok visual theme: scoped to the Extensions workspace and its dialogs. */
-#channelTool,.channel-overlay{
+#channelTool:where(:not(.channel-trainer-light)),.channel-overlay:where(:not(.channel-trainer-light)){
   --text:#f3f5fb;--muted:#a3a9b8;--line:#2a2e3a;--bg:#12141c;
   --green:#25f4ee;--green-dark:#f3f5fb;--green-ok:#69dfb6;--green-ok-bg:#14352e;
   --amber:#ffd18a;--amber-bg:#3c2d1b;--red:#ff8298;--red-bg:#3b1e2b;
   --channel-cyan:#25f4ee;--channel-pink:#fe2c55;--channel-teal:#25f4ee;--channel-blue:#829bff;
   color:var(--text);color-scheme:dark;
 }
-#tab-extensions #channelTool{
+:is(#tab-extensions,#pgBuildTrainers) #channelTool:where(:not(.channel-trainer-light)){
   position:relative;isolation:isolate;padding:18px;border-radius:18px;border:1px solid #272c38;
   background:radial-gradient(ellipse at 2% 0%,#25f4ee0c,transparent 36%),radial-gradient(ellipse at 98% 0%,#fe2c550c,transparent 32%),#0d0f15;
   box-shadow:0 12px 34px #0a0e1812;--channel-row:31px;
 }
-#channelTool .channel-heading.channel-compact-heading{margin-bottom:13px;gap:12px;}
-#channelTool .channel-compact-heading h2{
+#channelTool:where(:not(.channel-trainer-light)) .channel-heading.channel-compact-heading{margin-bottom:13px;gap:12px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-compact-heading h2{
   display:flex;align-items:center;gap:10px;color:#fff;font-size:23px;line-height:1.25;letter-spacing:-.65px;
 }
-#channelTool .channel-compact-heading h2:before{
+#channelTool:where(:not(.channel-trainer-light)) .channel-compact-heading h2:before{
   content:'';display:block;flex:0 0 35px;width:35px;height:35px;border-radius:10px;
   border:1px solid #363b48;background-color:#11131b;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3Cpath id='n' d='M20 6h4c.3 2.5 1.7 4.3 4.2 4.9v4.3a10.5 10.5 0 0 1-4.2-1.5v9.5a7.1 7.1 0 1 1-7.4-7.1v4.2a3 3 0 1 0 3.4 3V6Z'/%3E%3C/defs%3E%3Cuse href='%23n' fill='%2325f4ee' transform='translate(-1.2 1.2)'/%3E%3Cuse href='%23n' fill='%23fe2c55' transform='translate(1.2 -1.2)'/%3E%3Cuse href='%23n' fill='white'/%3E%3C/svg%3E");
   background-size:30px;background-repeat:no-repeat;background-position:center;
 }
-#channelTool .channel-compact-heading p{margin-left:45px;color:#9fa8b9;font-size:10px;}
-#channelTool .channel-heading-actions{gap:7px;}
-#channelTool button.secondary,.channel-dialog button.secondary{
+#channelTool:where(:not(.channel-trainer-light)) .channel-compact-heading p{margin-left:45px;color:#9fa8b9;font-size:10px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-heading-actions{gap:7px;}
+#channelTool:where(:not(.channel-trainer-light)) button.secondary,.channel-dialog button.secondary{
   border:1px solid #3a404e;background:#1a1e28;color:#e9edf6;border-radius:8px;
   box-shadow:none;transition:background .15s,border-color .15s;
 }
-#channelTool button.secondary:hover,.channel-dialog button.secondary:hover{background:#252a37;border-color:#6a758b;}
-#channelTool #channelSync{
+#channelTool:where(:not(.channel-trainer-light)) button.secondary:hover,.channel-dialog button.secondary:hover{background:#252a37;border-color:#6a758b;}
+#channelTool:where(:not(.channel-trainer-light)) #channelSync{
   background:#fe2c55;border-color:#fe2c55;color:#fff;font-weight:700;
   box-shadow:0 3px 12px #fe2c551c;
 }
-#channelTool #channelSync:hover:not(:disabled){background:#e9234a;border-color:#e9234a;}
-#channelTool button:disabled,.channel-dialog button:disabled{opacity:.45;cursor:not-allowed;}
-#channelTool :is(button,input,select,summary):focus-visible,.channel-dialog :is(button,input,select,summary,a):focus-visible{
+#channelTool:where(:not(.channel-trainer-light)) #channelSync:hover:not(:disabled){background:#e9234a;border-color:#e9234a;}
+#channelTool:where(:not(.channel-trainer-light)) button:disabled,.channel-dialog button:disabled{opacity:.45;cursor:not-allowed;}
+#channelTool:where(:not(.channel-trainer-light)) :is(button,input,select,summary):focus-visible,.channel-dialog :is(button,input,select,summary,a):focus-visible{
   outline:2px solid #25f4ee;outline-offset:3px;
 }
-#channelTool .channel-toolbar.scope-filters{
+#channelTool:where(:not(.channel-trainer-light)) .channel-toolbar.scope-filters{
   background:#171a23;border:1px solid #2a2f3c;border-radius:12px;padding:12px 13px;
   box-shadow:none;margin:12px 0 8px;
 }
-#channelTool .channel-filter-field>.scope-label{color:#a6afc1;font-size:10px;letter-spacing:.15px;}
-#channelTool .channel-toolbar .channel-filter-fields :is(input,select){
+#channelTool:where(:not(.channel-trainer-light)) .channel-filter-field>.scope-label{color:#a6afc1;font-size:10px;letter-spacing:.15px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-toolbar .channel-filter-fields :is(input,select){
   color:#f2f5fc;background:#10131c;border:1px solid #343b4b;border-radius:8px;
   font-size:11px;color-scheme:dark;
 }
-#channelTool .channel-toolbar .channel-filter-fields :is(input,select):hover{border-color:#566477;}
-#channelTool .channel-toolbar .channel-filter-fields :is(input,select):focus-visible{border-color:#25f4ee;box-shadow:0 0 0 2px #25f4ee14;}
-#channelTool .channel-modes{background:#0e1119;border:1px solid #343b4b;border-radius:8px;}
-#channelTool .channel-modes button{background:transparent;color:#9ea8bd;border-radius:5px;}
-#channelTool .channel-modes button:hover{color:#f4f7fc;background:#202633;}
-#channelTool .channel-modes button[aria-pressed=true]{color:#051718;background:#25f4ee;box-shadow:none;font-weight:800;}
-#channelTool .channel-status{color:#9fa9bd;font-size:10px;margin:9px 1px;}
-#channelTool .channel-status:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#25f4ee;margin-right:7px;vertical-align:1px;}
-#channelTool .channel-status[data-error=true]{color:#ff8298;}
-#channelTool .channel-status[data-error=true]:before{background:#fe2c55;}
-#channelTool .channel-summary-compact{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 13px;}
-#channelTool .channel-stat{
+#channelTool:where(:not(.channel-trainer-light)) .channel-toolbar .channel-filter-fields :is(input,select):hover{border-color:#566477;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-toolbar .channel-filter-fields :is(input,select):focus-visible{border-color:#25f4ee;box-shadow:0 0 0 2px #25f4ee14;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-modes{background:#0e1119;border:1px solid #343b4b;border-radius:8px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-modes button{background:transparent;color:#9ea8bd;border-radius:5px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-modes button:hover{color:#f4f7fc;background:#202633;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-modes button[aria-pressed=true]{color:#051718;background:#25f4ee;box-shadow:none;font-weight:800;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-status{color:#9fa9bd;font-size:10px;margin:9px 1px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-status:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#25f4ee;margin-right:7px;vertical-align:1px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-status[data-error=true]{color:#ff8298;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-status[data-error=true]:before{background:#fe2c55;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 13px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat{
   position:relative;overflow:hidden;padding:13px 14px;background:#181b25;border:1px solid #2c3140;
   border-radius:12px;box-shadow:none;
 }
-#channelTool .channel-stat:after{
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat:after{
   content:'';position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:7px;
   display:block;background-color:#25f4ee12;background-size:15px;background-position:center;background-repeat:no-repeat;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2325f4ee' d='M7 4v16l13-8Z'/%3E%3C/svg%3E");
 }
-#channelTool .channel-stat:nth-child(2):after{background-color:#fe2c5518;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ff7290' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m4 17 6-6 4 3 6-8m-6 0h6v6'/%3E%3C/svg%3E");}
-#channelTool .channel-like-stat:after{background-color:#fe2c5518;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff7290' d='M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8Z'/%3E%3C/svg%3E");}
-#channelTool .channel-share-stat:after{background-color:#af98ff17;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23c0adff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 19c0-8 5-10 11-10V4l6 7-6 7v-5c-5 0-8 1-11 6Z'/%3E%3C/svg%3E");}
-#channelTool .channel-view-stat:after{background-color:#81aeff18;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2381aeff' stroke-width='2' d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='%2381aeff' stroke-width='2'/%3E%3C/svg%3E");}
-#channelTool .channel-stat>span{color:#a4aec1;font-size:9px;font-weight:650;letter-spacing:.5px;padding-right:28px;}
-#channelTool .channel-stat strong{color:#fff;font-size:29px;letter-spacing:-.9px;font-weight:800;margin:5px 0 3px;}
-#channelTool .channel-stat:first-child strong{color:#25f4ee;}
-#channelTool .channel-follow-stat>strong{color:#ff6c89;}
-#channelTool .channel-view-stat>strong{color:#81aeff;}
-#channelTool .channel-stat strong em{color:#8691a7;font-size:12px;letter-spacing:0;}
-#channelTool .channel-stat small{color:#9ba5b9;font-size:9px;}
-#channelTool .channel-team-average b{color:#f0f4fc;}
-#channelTool .channel-summary-compact .channel-follow-coverage{color:#8490a5;}
-#channelTool .channel-stat-info,#channelTool .channel-chart-help{color:#a2aec2;background:transparent;border-color:transparent;}
-#channelTool .channel-trainer-label{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:bottom;line-height:1.2;}
-#channelTool .channel-trainer-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-#channelTool .channel-awards{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;}
-#channelTool .channel-award{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:16px;height:16px;box-sizing:border-box;padding:2px;border:1px solid;border-radius:5px;vertical-align:middle;}
-#channelTool .channel-award svg{width:100%;height:100%;display:block;}
-#channelTool .channel-award-growth{color:#f6ce76;background:#f6ce7612;border-color:#f6ce7638;}
-#channelTool .channel-award-viral{color:#ff718d;background:#fe2c5517;border-color:#fe2c5540;}
-#channelTool .channel-rank-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;margin:8px 1px 0;color:#9eabc0;}
-#channelTool .channel-rank-keys{display:flex;gap:12px;flex-wrap:wrap;}
-#channelTool .channel-rank-keys>span{display:inline-flex;align-items:center;gap:5px;font-size:9px;line-height:1.5;}
-#channelTool .channel-rank-note>p{margin:0;color:#8996ad;font-size:9px;line-height:1.5;}
-.mobile-layout #channelTool .channel-trainer-label{gap:2px;}
-.mobile-layout #channelTool .channel-awards{gap:2px;}
-.mobile-layout #channelTool .channel-award{width:12px;height:12px;padding:1px;border-radius:4px;}
-.mobile-layout #channelTool .channel-rank-keys>span,.mobile-layout #channelTool .channel-rank-note>p{font-size:8px;}
-.mobile-layout #channelTool .channel-rank-note{margin-top:7px;gap:4px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat:nth-child(2):after{background-color:#fe2c5518;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ff7290' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m4 17 6-6 4 3 6-8m-6 0h6v6'/%3E%3C/svg%3E");}
+#channelTool:where(:not(.channel-trainer-light)) .channel-like-stat:after{background-color:#fe2c5518;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff7290' d='M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8Z'/%3E%3C/svg%3E");}
+#channelTool:where(:not(.channel-trainer-light)) .channel-share-stat:after{background-color:#af98ff17;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23c0adff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 19c0-8 5-10 11-10V4l6 7-6 7v-5c-5 0-8 1-11 6Z'/%3E%3C/svg%3E");}
+#channelTool:where(:not(.channel-trainer-light)) .channel-view-stat:after{background-color:#81aeff18;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2381aeff' stroke-width='2' d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='%2381aeff' stroke-width='2'/%3E%3C/svg%3E");}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat>span{color:#a4aec1;font-size:9px;font-weight:650;letter-spacing:.5px;padding-right:28px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat strong{color:#fff;font-size:29px;letter-spacing:-.9px;font-weight:800;margin:5px 0 3px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat:first-child strong{color:#25f4ee;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-stat>strong{color:#ff6c89;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-view-stat>strong{color:#81aeff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat strong em{color:#8691a7;font-size:12px;letter-spacing:0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat small{color:#9ba5b9;font-size:9px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-team-average b{color:#f0f4fc;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact .channel-follow-coverage{color:#8490a5;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-stat-info,#channelTool:where(:not(.channel-trainer-light)) .channel-chart-help{color:#a2aec2;background:transparent;border-color:transparent;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-trainer-label{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:bottom;line-height:1.2;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-trainer-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-awards{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-award{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:16px;height:16px;box-sizing:border-box;padding:2px;border:1px solid;border-radius:5px;vertical-align:middle;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-award svg{width:100%;height:100%;display:block;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-award-growth{color:#f6ce76;background:#f6ce7612;border-color:#f6ce7638;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-award-viral{color:#ff718d;background:#fe2c5517;border-color:#fe2c5540;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-rank-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;margin:8px 1px 0;color:#9eabc0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-rank-keys{display:flex;gap:12px;flex-wrap:wrap;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-rank-keys>span{display:inline-flex;align-items:center;gap:5px;font-size:9px;line-height:1.5;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-rank-note>p{margin:0;color:#8996ad;font-size:9px;line-height:1.5;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-trainer-label{gap:2px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-awards{gap:2px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-award{width:12px;height:12px;padding:1px;border-radius:4px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-rank-keys>span,.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-rank-note>p{font-size:8px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-rank-note{margin-top:7px;gap:4px;}
 
-#channelTool .channel-grid-compact{gap:12px;margin:12px 0;}
-#channelTool .channel-card{background:#151820;border:1px solid #2a303d;border-radius:12px;box-shadow:none;padding:14px;}
-#channelTool .channel-card h3{color:#f5f7fc;font-size:14px;font-weight:750;letter-spacing:-.25px;}
-#channelTool .channel-panel-title h3:before{content:'';display:inline-block;width:3px;height:13px;background:#25f4ee;border-radius:3px;margin-right:7px;vertical-align:-1px;}
-#channelTool .channel-interaction-panel .channel-panel-title h3:before{background:#fe2c55;}
-#channelTool .channel-card p,#channelTool .channel-panel-caption{color:#909db2;font-size:9px;}
-#channelTool .channel-posts-head,#channelTool .channel-metrics-head{
+#channelTool:where(:not(.channel-trainer-light)) .channel-grid-compact{gap:12px;margin:12px 0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-card{background:#151820;border:1px solid #2a303d;border-radius:12px;box-shadow:none;padding:14px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-card h3{color:#f5f7fc;font-size:14px;font-weight:750;letter-spacing:-.25px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-panel-title h3:before{content:'';display:inline-block;width:3px;height:13px;background:#25f4ee;border-radius:3px;margin-right:7px;vertical-align:-1px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-interaction-panel .channel-panel-title h3:before{background:#fe2c55;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-card p,#channelTool:where(:not(.channel-trainer-light)) .channel-panel-caption{color:#909db2;font-size:9px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-posts-head,#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-head{
   color:#b6c0d3;background:#202532;border-radius:6px;font-size:9px;font-weight:650;height:30px;
 }
-#channelTool .channel-chart-row,#channelTool .channel-metrics-row{border-bottom:1px solid #252b37;}
-#channelTool .channel-chart-row:hover,#channelTool .channel-metrics-row:not(.channel-metrics-head):hover{background:#ffffff04;}
-#channelTool .channel-chart-name,#channelTool .channel-metric-trainer strong{color:#eef3fc;font-size:11px;font-weight:650;}
-#channelTool .channel-chart-name small,#channelTool .channel-metric-trainer small{color:#8c98ad;font-size:8px;}
-#channelTool .channel-chart-value,#channelTool .channel-metric-number{color:#edf4ff;font-variant-numeric:tabular-nums;}
-#channelTool .channel-chart-value small{color:#919db2;}
-#channelTool .channel-track{height:7px;background:#252d3a;border:0;}
-#channelTool .channel-track>i{background:linear-gradient(90deg,#17a6b1,#25f4ee);border-radius:4px;}
-#channelTool .channel-track.unknown,#channelTool .channel-metric-track.unknown{background:repeating-linear-gradient(135deg,#242a35,#242a35 4px,#303846 4px,#303846 5px);}
-#channelTool .channel-metric-track{background:#252c39;height:3px;border-radius:3px;}
-#channelTool .channel-metric-track.follow:before{background:#626f83;}
-#channelTool .channel-metric-track.follow i{background:#25f4ee;}
-#channelTool .channel-metric-track.view i{background:#829bff;}
-#channelTool .channel-metric-track.like i{background:#ff6c89;}
-#channelTool .channel-metric-track.share i{background:#ba9cff;}
-#channelTool .channel-follow-detail{background:transparent;border:0;color:#eaf4ff;}
-#channelTool .channel-follow-now{color:#f4f8ff;}
-#channelTool .channel-follow-gain.up{color:#25f4ee;}
-#channelTool .channel-follow-gain.down{color:#ff708d;}
-#channelTool .channel-follow-gain.flat,#channelTool .channel-follow-gain.unknown{color:#8996aa;}
-#channelTool .channel-follow-gain:before{color:#68768c;}
-#channelTool .channel-metrics-head>[role=columnheader]:nth-child(3){color:#83f3ec;}
-#channelTool .channel-metrics-head>[role=columnheader]:nth-child(4){color:#a8b8ff;}
-#channelTool .channel-metrics-head>[role=columnheader]:nth-child(5){color:#ff8ca4;}
-#channelTool .channel-metrics-head>[role=columnheader]:nth-child(6){color:#c5b2ff;}
-#channelTool .channel-metric-note{color:#8e9cb3;}
-#channelTool .channel-metric-note summary{font-size:9px;color:#a4b2ca;}
-#channelTool .channel-rhythm-panel{margin-top:12px;}
-#channelTool .channel-timeline{border-bottom:1px solid #343c4d;background:repeating-linear-gradient(0deg,transparent,transparent 34px,#2a324033 34px,#2a324033 35px);}
-#channelTool .channel-day-bar{background:linear-gradient(180deg,#25f4ee,#188fa4);border-radius:4px 4px 0 0;}
-#channelTool .channel-day-bar span{color:#b4fcf9;font-size:9px;}
-#channelTool .channel-day>small{color:#8c9bb2;}
-#channelTool .channel-management{background:#141720;border-color:#2c3341;border-radius:12px;}
-#channelTool .channel-management>summary{color:#d7e1f2;font-size:10px;}
-#channelTool .channel-management>summary:after{color:#25f4ee;}
-#channelTool .channel-management-body .channel-card{background:#171c26;}
-#channelTool .channel-detail-table th{background:#222a38;color:#bdcbe0;}
-#channelTool .channel-detail-table td{color:#e7f0ff;border-color:#2d3544;}
-#channelTool .channel-detail-table a{color:#70ede6;}
-#channelTool .channel-tag{background:#2a303d;color:#b7c3d7;}
-#channelTool .channel-tag.good{background:#143b34;color:#7de5c3;}
-#channelTool .channel-tag.wait{background:#3b2e25;color:#f1c28e;}
-#channelTool .channel-banner{color:#e1eafa;background:#1d2633;border-color:#3e536d;}
-#channelTool .channel-note,#channelTool .channel-empty{color:#95a3b8;}
-.channel-overlay{background:#050712b8;backdrop-filter:blur(6px);}
-.channel-overlay .channel-dialog{color:#edf3ff;background:#171c27;border:1px solid #3b4559;border-radius:16px;box-shadow:0 24px 90px #0009;}
-.channel-overlay .channel-dialog h3{color:#f8faff;}
-.channel-overlay .channel-dialog .channel-close{color:#e5edfc;background:#242d3e;border-color:#424e63;}
-.channel-overlay .channel-dialog :is(input,select){color:#eff5ff;background:#101621;border-color:#43506a;color-scheme:dark;}
-.channel-overlay .channel-dialog :is(p,li,small){color:#b2c0d5;}
-.channel-overlay .channel-dialog a{color:#71eee6;}
-.channel-overlay .channel-dialog :is(th,td){border-color:#354158;color:#dce8fc;background:transparent;}
-.channel-overlay .channel-dialog th{background:#222d3e;color:#bccfe9;}
-.channel-overlay .channel-dialog svg{background:#111721;border-color:#334058;}
-.channel-overlay .channel-dialog svg text{fill:#adbed7;}
-.channel-overlay .channel-dialog svg polyline{stroke:#25f4ee;}
-.channel-overlay .channel-video{border-color:#354158;}
-@media(prefers-reduced-motion:reduce){#channelTool *,.channel-overlay *{transition:none!important;scroll-behavior:auto!important;}}
-.mobile-layout #tab-extensions #channelTool{padding:10px 8px;border-radius:13px;--channel-row:30px;}
-.mobile-layout #channelTool .channel-heading.channel-compact-heading{align-items:flex-start;gap:7px;margin-bottom:10px;}
-.mobile-layout #channelTool .channel-compact-heading h2{font-size:17px!important;gap:7px;letter-spacing:-.5px;}
-.mobile-layout #channelTool .channel-compact-heading h2:before{width:27px;height:27px;flex-basis:27px;background-size:24px;border-radius:8px;}
-.mobile-layout #channelTool .channel-compact-heading p{margin-left:34px;font-size:8px;line-height:1.45;max-width:170px;}
-.mobile-layout #channelTool .channel-heading-actions{gap:4px;}
-.mobile-layout #channelTool .channel-heading-actions button{font-size:8px;padding:6px;border-radius:6px;white-space:nowrap;}
-.mobile-layout #channelTool .channel-toolbar.scope-filters{padding:7px!important;gap:6px!important;border-radius:10px;}
-.mobile-layout #channelTool .channel-filter-field>.scope-label{font-size:8px;}
-.mobile-layout #channelTool .channel-modes{border-radius:7px;}
-.mobile-layout #channelTool .channel-summary-compact{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0;}
-.mobile-layout #channelTool .channel-summary-compact>.channel-stat{grid-column:span 2;}
-.mobile-layout #channelTool .channel-summary-compact>:is(.channel-like-stat,.channel-share-stat){grid-column:span 3;}
-.mobile-layout #channelTool .channel-stat{padding:8px 6px;border-radius:9px;}
-.mobile-layout #channelTool .channel-stat:after{display:none;}
-.mobile-layout #channelTool .channel-stat>span{font-size:7px;padding-right:0;letter-spacing:0;}
-.mobile-layout #channelTool .channel-stat strong{font-size:19px;letter-spacing:-.6px;}
-.mobile-layout #channelTool .channel-stat strong em{font-size:8px;}
-.mobile-layout #channelTool .channel-stat small{font-size:7px;}
-.mobile-layout #channelTool .channel-summary-compact .channel-team-average{font-size:6.5px;}
-.mobile-layout #channelTool .channel-summary-compact .channel-follow-coverage{font-size:6px;}
-.mobile-layout #channelTool .channel-card{padding:10px 7px;border-radius:10px;}
-.mobile-layout #channelTool .channel-card h3{font-size:12px;}
-.mobile-layout #channelTool .channel-card p{font-size:8px;}
-.mobile-layout #channelTool .channel-posts-head,.mobile-layout #channelTool .channel-metrics-head{font-size:7px;height:28px;}
-.mobile-layout #channelTool .channel-chart-name,.mobile-layout #channelTool .channel-metric-trainer strong{font-size:9px;}
-.mobile-layout #channelTool .channel-metric-number{font-size:9px;}
-.mobile-layout #channelTool .channel-grid-compact{gap:0;margin:9px 0;}
-.mobile-layout #channelTool .channel-timeline{height:118px;}
-.mobile-layout #channelTool .channel-status{font-size:8px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-chart-row,#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-row{border-bottom:1px solid #252b37;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-chart-row:hover,#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-row:not(.channel-metrics-head):hover{background:#ffffff04;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-chart-name,#channelTool:where(:not(.channel-trainer-light)) .channel-metric-trainer strong{color:#eef3fc;font-size:11px;font-weight:650;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-chart-name small,#channelTool:where(:not(.channel-trainer-light)) .channel-metric-trainer small{color:#8c98ad;font-size:8px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-chart-value,#channelTool:where(:not(.channel-trainer-light)) .channel-metric-number{color:#edf4ff;font-variant-numeric:tabular-nums;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-chart-value small{color:#919db2;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-track{height:7px;background:#252d3a;border:0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-track>i{background:linear-gradient(90deg,#17a6b1,#25f4ee);border-radius:4px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-track.unknown,#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track.unknown{background:repeating-linear-gradient(135deg,#242a35,#242a35 4px,#303846 4px,#303846 5px);}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track{background:#252c39;height:3px;border-radius:3px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track.follow:before{background:#626f83;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track.follow i{background:#25f4ee;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track.view i{background:#829bff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track.like i{background:#ff6c89;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-track.share i{background:#ba9cff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-detail{background:transparent;border:0;color:#eaf4ff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-now{color:#f4f8ff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-gain.up{color:#25f4ee;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-gain.down{color:#ff708d;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-gain.flat,#channelTool:where(:not(.channel-trainer-light)) .channel-follow-gain.unknown{color:#8996aa;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-follow-gain:before{color:#68768c;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-head>[role=columnheader]:nth-child(3){color:#83f3ec;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-head>[role=columnheader]:nth-child(4){color:#a8b8ff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-head>[role=columnheader]:nth-child(5){color:#ff8ca4;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metrics-head>[role=columnheader]:nth-child(6){color:#c5b2ff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-note{color:#8e9cb3;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-metric-note summary{font-size:9px;color:#a4b2ca;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-rhythm-panel{margin-top:12px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-timeline{border-bottom:1px solid #343c4d;background:repeating-linear-gradient(0deg,transparent,transparent 34px,#2a324033 34px,#2a324033 35px);}
+#channelTool:where(:not(.channel-trainer-light)) .channel-day-bar{background:linear-gradient(180deg,#25f4ee,#188fa4);border-radius:4px 4px 0 0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-day-bar span{color:#b4fcf9;font-size:9px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-day>small{color:#8c9bb2;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-management{background:#141720;border-color:#2c3341;border-radius:12px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-management>summary{color:#d7e1f2;font-size:10px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-management>summary:after{color:#25f4ee;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-management-body .channel-card{background:#171c26;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table th{background:#222a38;color:#bdcbe0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table td{color:#e7f0ff;border-color:#2d3544;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table a{color:#70ede6;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-tag{background:#2a303d;color:#b7c3d7;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-tag.good{background:#143b34;color:#7de5c3;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-tag.wait{background:#3b2e25;color:#f1c28e;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-banner{color:#e1eafa;background:#1d2633;border-color:#3e536d;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-note,#channelTool:where(:not(.channel-trainer-light)) .channel-empty{color:#95a3b8;}
+.channel-overlay:where(:not(.channel-trainer-light)){background:#050712b8;backdrop-filter:blur(6px);}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog{color:#edf3ff;background:#171c27;border:1px solid #3b4559;border-radius:16px;box-shadow:0 24px 90px #0009;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog h3{color:#f8faff;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog .channel-close{color:#e5edfc;background:#242d3e;border-color:#424e63;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog :is(input,select){color:#eff5ff;background:#101621;border-color:#43506a;color-scheme:dark;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog :is(p,li,small){color:#b2c0d5;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog a{color:#71eee6;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog :is(th,td){border-color:#354158;color:#dce8fc;background:transparent;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog th{background:#222d3e;color:#bccfe9;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog svg{background:#111721;border-color:#334058;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog svg text{fill:#adbed7;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog svg polyline{stroke:#25f4ee;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-video{border-color:#354158;}
+@media(prefers-reduced-motion:reduce){#channelTool:where(:not(.channel-trainer-light)) *,.channel-overlay:where(:not(.channel-trainer-light)) *{transition:none!important;scroll-behavior:auto!important;}}
+.mobile-layout :is(#tab-extensions,#pgBuildTrainers) #channelTool:where(:not(.channel-trainer-light)){padding:10px 8px;border-radius:13px;--channel-row:30px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-heading.channel-compact-heading{align-items:flex-start;gap:7px;margin-bottom:10px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-compact-heading h2{font-size:17px!important;gap:7px;letter-spacing:-.5px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-compact-heading h2:before{width:27px;height:27px;flex-basis:27px;background-size:24px;border-radius:8px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-compact-heading p{margin-left:34px;font-size:8px;line-height:1.45;max-width:170px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-heading-actions{gap:4px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-heading-actions button{font-size:8px;padding:6px;border-radius:6px;white-space:nowrap;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-toolbar.scope-filters{padding:7px!important;gap:6px!important;border-radius:10px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-filter-field>.scope-label{font-size:8px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-modes{border-radius:7px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact>.channel-stat{grid-column:span 2;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact>:is(.channel-like-stat,.channel-share-stat){grid-column:span 3;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat{padding:8px 6px;border-radius:9px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat:after{display:none;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat>span{font-size:7px;padding-right:0;letter-spacing:0;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat strong{font-size:19px;letter-spacing:-.6px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat strong em{font-size:8px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat small{font-size:7px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact .channel-team-average{font-size:6.5px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-summary-compact .channel-follow-coverage{font-size:6px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-card{padding:10px 7px;border-radius:10px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-card h3{font-size:12px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-card p{font-size:8px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-posts-head,.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-metrics-head{font-size:7px;height:28px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-chart-name,.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-metric-trainer strong{font-size:9px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-metric-number{font-size:9px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-grid-compact{gap:0;margin:9px 0;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-timeline{height:118px;}
+.mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-status{font-size:8px;}
 @media(max-width:370px){
- .mobile-layout #channelTool .channel-heading.channel-compact-heading{flex-wrap:wrap;}
- .mobile-layout #channelTool .channel-heading-actions{margin-left:34px;}
- .mobile-layout #channelTool .channel-stat strong{font-size:16px;}
- .mobile-layout #channelTool .channel-stat>span{font-size:6px;}
- .mobile-layout #channelTool .channel-metric-number{font-size:8px;}
- .mobile-layout #channelTool .channel-metric-trainer strong{font-size:8px;}
+ .mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-heading.channel-compact-heading{flex-wrap:wrap;}
+ .mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-heading-actions{margin-left:34px;}
+ .mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat strong{font-size:16px;}
+ .mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-stat>span{font-size:6px;}
+ .mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-metric-number{font-size:8px;}
+ .mobile-layout #channelTool:where(:not(.channel-trainer-light)) .channel-metric-trainer strong{font-size:8px;}
 }
 
 /* The dashboard tab selector stays on its original light/green theme. */
 /* Explicit row backgrounds prevent inherited global white table/zebra surfaces. */
-#channelTool .channel-detail-table{
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table{
   background:#181f2d;border:1px solid #354158;border-radius:12px;overflow:hidden;
 }
-#channelTool .table-scroll,.channel-overlay .table-scroll{
+#channelTool:where(:not(.channel-trainer-light)) .table-scroll,.channel-overlay:where(:not(.channel-trainer-light)) .table-scroll{
   background:#181f2d;border-color:#354158;color-scheme:dark;scrollbar-color:#53627a #141b27;
 }
-#channelTool .table-scroll::-webkit-scrollbar,.channel-overlay .table-scroll::-webkit-scrollbar{width:8px;height:8px;}
-#channelTool .table-scroll::-webkit-scrollbar-track,.channel-overlay .table-scroll::-webkit-scrollbar-track{background:#141b27;}
-#channelTool .table-scroll::-webkit-scrollbar-thumb,.channel-overlay .table-scroll::-webkit-scrollbar-thumb{background:#53627a;border-radius:8px;}
-#channelTool .channel-detail-table :is(thead,tbody){background:transparent;}
-#channelTool .channel-detail-table tbody tr{background:#181f2d;}
-#channelTool .channel-detail-table tbody tr:nth-child(even){background:#1d2636;}
-#channelTool .channel-detail-table tbody tr:hover{background:#26364c;}
-#channelTool .channel-detail-table td{background:transparent;color:#e7f0ff;}
-#channelTool .channel-detail-table small{color:#a7b8d0;}
-#channelTool .channel-detail-table a{color:#70ede6;}
-#channelTool .channel-detail-table .channel-follower-change.up .channel-follow-detail{color:#25f4ee;}
-#channelTool .channel-detail-table .channel-follower-change.down .channel-follow-detail{color:#ff8298;}
-#channelTool .channel-detail-table .channel-follower-change.flat .channel-follow-detail,
-#channelTool .channel-detail-table .channel-follower-change.unknown .channel-follow-detail{color:#a7b8d0;}
-.channel-overlay .channel-dialog table{background:#182131;border:1px solid #3b4961;}
-.channel-overlay .channel-dialog table :is(thead,tbody){background:transparent;}
-.channel-overlay .channel-dialog table tbody tr{background:#182131;}
-.channel-overlay .channel-dialog table tbody tr:nth-child(even){background:#202c40;}
-.channel-overlay .channel-dialog table tbody tr:hover{background:#293b54;}
-.channel-overlay .channel-dialog table td{background:transparent;}
+#channelTool:where(:not(.channel-trainer-light)) .table-scroll::-webkit-scrollbar,.channel-overlay:where(:not(.channel-trainer-light)) .table-scroll::-webkit-scrollbar{width:8px;height:8px;}
+#channelTool:where(:not(.channel-trainer-light)) .table-scroll::-webkit-scrollbar-track,.channel-overlay:where(:not(.channel-trainer-light)) .table-scroll::-webkit-scrollbar-track{background:#141b27;}
+#channelTool:where(:not(.channel-trainer-light)) .table-scroll::-webkit-scrollbar-thumb,.channel-overlay:where(:not(.channel-trainer-light)) .table-scroll::-webkit-scrollbar-thumb{background:#53627a;border-radius:8px;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table :is(thead,tbody){background:transparent;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table tbody tr{background:#181f2d;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table tbody tr:nth-child(even){background:#1d2636;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table tbody tr:hover{background:#26364c;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table td{background:transparent;color:#e7f0ff;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table small{color:#a7b8d0;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table a{color:#70ede6;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table .channel-follower-change.up .channel-follow-detail{color:#25f4ee;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table .channel-follower-change.down .channel-follow-detail{color:#ff8298;}
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table .channel-follower-change.flat .channel-follow-detail,
+#channelTool:where(:not(.channel-trainer-light)) .channel-detail-table .channel-follower-change.unknown .channel-follow-detail{color:#a7b8d0;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog table{background:#182131;border:1px solid #3b4961;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog table :is(thead,tbody){background:transparent;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog table tbody tr{background:#182131;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog table tbody tr:nth-child(even){background:#202c40;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog table tbody tr:hover{background:#293b54;}
+.channel-overlay:where(:not(.channel-trainer-light)) .channel-dialog table td{background:transparent;}
 </style>
 <style id="channel-hashtag-style-20261027">
 #channelTool .channel-hashtag-panel{margin:12px 0;scroll-margin-top:20px;}
@@ -2775,6 +2786,191 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 .mobile-layout #channelTool .channel-hashtag-panel .channel-hashtag-note{font-size:8px;}
 .mobile-layout #channelTool .channel-hashtag-pagination{font-size:8px;gap:6px;}
 
+</style>
+<style id="trainer-performance-light">
+
+#channelTool.channel-trainer-light .channel-hashtag-panel{margin:12px 0;scroll-margin-top:20px;}
+#channelTool.channel-trainer-light .channel-hashtag-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;}
+#channelTool.channel-trainer-light .channel-hashtag-heading h3{display:flex;align-items:center;gap:8px;font-size:16px;}
+#channelTool.channel-trainer-light .channel-hashtag-heading h3>span{display:grid;place-items:center;width:26px;height:26px;background:#e1f5f3;border:1px solid #a2d5d5;color:#097b82;border-radius:8px;font-size:18px;}
+#channelTool.channel-trainer-light .channel-hashtag-heading p{margin:5px 0 0;max-width:600px;}
+#channelTool.channel-trainer-light .channel-hashtag-heading>button{white-space:nowrap;font-size:10px;}
+#channelTool.channel-trainer-light .channel-hashtag-panel .channel-hashtag-period{padding:8px 10px;background:#f0f6f6;border:1px solid #dce8ea;border-radius:8px;color:#223b46;font-size:10px;margin:0 0 12px;line-height:1.5;}
+#channelTool.channel-trainer-light .channel-hashtag-period strong{color:#223b46;}
+#channelTool.channel-trainer-light .channel-hashtag-form{padding:11px 12px;border:1px solid #dce8ea;border-radius:10px;background:#fff;margin:0 0 10px;}
+#channelTool.channel-trainer-light .channel-hashtag-form>label{display:block;font-size:10px;color:#4b6772;font-weight:700;margin-bottom:6px;}
+#channelTool.channel-trainer-light .channel-hashtag-form>div{display:flex;gap:8px;}
+#channelTool.channel-trainer-light #channelHashtagInput{flex:1;min-width:0;border:1px solid #dce8ea;border-radius:8px;background:#fff;color:#223b46;font-family:inherit;font-size:11px;padding:8px 10px;}
+#channelTool.channel-trainer-light #channelHashtagInput::placeholder{color:#4b6772;}
+#channelTool.channel-trainer-light .channel-hashtag-form button{font-size:10px;white-space:nowrap;}
+#channelTool.channel-trainer-light .channel-hashtag-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px;}
+#channelTool.channel-trainer-light .channel-hashtag-tags>span{display:inline-flex;max-width:100%;}
+#channelTool.channel-trainer-light .channel-hashtag-tags button{color:#223b46;background:#f0f6f6;border:1px solid #dce8ea;border-radius:8px;padding:6px 9px;font-family:inherit;font-weight:600;font-size:10px;line-height:1.4;cursor:pointer;overflow-wrap:anywhere;}
+#channelTool.channel-trainer-light .channel-hashtag-tags>span>button:first-child{border-radius:8px 0 0 8px;}
+#channelTool.channel-trainer-light .channel-hashtag-tags button[aria-pressed=true]{background:#e1f5f3;color:#097b82;border-color:#a2d5d5;}
+#channelTool.channel-trainer-light .channel-hashtag-tags button small{padding-left:5px;opacity:.8;}
+#channelTool.channel-trainer-light .channel-hashtag-tags button.channel-hashtag-remove{border-left:0;border-radius:0 8px 8px 0;color:#4b6772;padding:4px 7px;font-size:14px;}
+#channelTool.channel-trainer-light .channel-hashtag-tags button.channel-hashtag-remove:hover{background:#f8e7ed;color:#9d2b50;}
+#channelTool.channel-trainer-light .channel-hashtag-status{display:grid;gap:3px;color:#4b6772;font-size:10px;line-height:1.5;margin:8px 0;}
+#channelTool.channel-trainer-light .channel-hashtag-status small{color:#4b6772;font-size:9px;}
+#channelTool.channel-trainer-light .channel-hashtag-error{color:#9d2b50;background:#f8e7ed;border:1px solid #edbace;padding:9px 10px;font-size:11px;border-radius:8px;margin:8px 0;}
+#channelTool.channel-trainer-light .channel-hashtag-error button{margin-left:10px;font-size:10px;}
+#channelTool.channel-trainer-light .channel-hashtag-errors{font-size:10px;color:#865716;background:#fff6e6;border:1px solid #ebd8aa;border-radius:8px;padding:8px 10px;margin:9px 0;}
+#channelTool.channel-trainer-light .channel-hashtag-errors summary{cursor:pointer;}
+#channelTool.channel-trainer-light .channel-hashtag-errors li{margin-top:5px;line-height:1.5;}
+#channelTool.channel-trainer-light .channel-hashtag-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:13px 0 9px;}
+#channelTool.channel-trainer-light .channel-hashtag-stats>div{padding:12px 10px;background:#f0f6f6;border:1px solid #dce8ea;border-radius:9px;min-width:0;}
+#channelTool.channel-trainer-light .channel-hashtag-stats span{display:block;font-size:9px;font-weight:600;color:#4b6772;}
+#channelTool.channel-trainer-light .channel-hashtag-stats strong{display:block;color:#223b46;font-size:23px;font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums;}
+#channelTool.channel-trainer-light .channel-hashtag-stats>div:first-child strong{color:#097b82;}
+#channelTool.channel-trainer-light .channel-hashtag-stats>div:nth-child(4) strong{color:#9d2b50;}
+#channelTool.channel-trainer-light .channel-hashtag-panel .channel-hashtag-note{font-size:9px;line-height:1.6;color:#4b6772;margin:9px 0 16px;}
+#channelTool.channel-trainer-light .channel-hashtag-panel h4{font-size:12px;color:#223b46;margin:15px 0 8px;}
+#channelTool.channel-trainer-light .channel-hashtag-row{display:grid;grid-template-columns:minmax(150px,1.8fr) repeat(5,minmax(45px,1fr));gap:10px;padding:9px 8px;border-bottom:1px solid #dce8ea;align-items:center;font-size:11px;}
+#channelTool.channel-trainer-light .channel-hashtag-head{font-size:9px;font-weight:650;background:#f0f6f6;border-radius:7px;color:#4b6772;padding:9px 8px;}
+#channelTool.channel-trainer-light .channel-hashtag-row>*:not(:first-child){text-align:right;}
+#channelTool.channel-trainer-light .channel-hashtag-row>div{min-width:0;}
+#channelTool.channel-trainer-light .channel-hashtag-row strong{font-size:10px;font-weight:650;color:#223b46;}
+#channelTool.channel-trainer-light .channel-hashtag-row small{display:block;font-size:8px;line-height:1.5;color:#4b6772;}
+#channelTool.channel-trainer-light .channel-hashtag-row [role=cell]>small{display:none;}
+#channelTool.channel-trainer-light .channel-hashtag-row b{font-size:11px;font-variant-numeric:tabular-nums;color:#223b46;}
+#channelTool.channel-trainer-light .channel-hashtag-video-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:14px;}
+#channelTool.channel-trainer-light .channel-hashtag-video-heading>span{font-size:9px;color:#4b6772;overflow-wrap:anywhere;text-align:right;}
+#channelTool.channel-trainer-light .channel-hashtag-video-heading h4 span{font-size:9px;color:#097b82;margin-left:6px;}
+#channelTool.channel-trainer-light .channel-hashtag-videos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+#channelTool.channel-trainer-light .channel-hashtag-videos>article{min-width:0;padding:12px;background:#fff;border:1px solid #dce8ea;border-radius:10px;}
+#channelTool.channel-trainer-light .channel-hashtag-videos>article>a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#097b82;text-decoration:none;font-size:11px;font-weight:650;line-height:1.6;overflow-wrap:anywhere;}
+#channelTool.channel-trainer-light .channel-hashtag-videos>article>a:hover{text-decoration:underline;}
+#channelTool.channel-trainer-light .channel-hashtag-videos>article>small{display:block;font-size:9px;color:#4b6772;margin:5px 0 7px;line-height:1.6;}
+#channelTool.channel-trainer-light .channel-hashtag-video-tags{display:flex;flex-wrap:wrap;gap:5px;}
+#channelTool.channel-trainer-light .channel-hashtag-video-tags span{color:#097b82;background:#e1f5f3;border-radius:5px;font-size:9px;padding:3px 5px;overflow-wrap:anywhere;}
+#channelTool.channel-trainer-light .channel-hashtag-video-metrics{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding-top:9px;margin-top:9px;border-top:1px solid #dce8ea;}
+#channelTool.channel-trainer-light .channel-hashtag-video-metrics span{font-size:9px;color:#4b6772;}
+#channelTool.channel-trainer-light .channel-hashtag-video-metrics b{font-weight:650;color:#223b46;margin-left:4px;}
+#channelTool.channel-trainer-light .channel-hashtag-pagination{display:flex;justify-content:flex-end;gap:9px;align-items:center;font-size:10px;color:#4b6772;margin:12px 0;}
+#channelTool.channel-trainer-light .channel-hashtag-pagination button{padding:4px 9px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-heading{flex-wrap:wrap;gap:8px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-panel{scroll-margin-top:110px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-heading h3{font-size:13px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-heading>button{font-size:9px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-form{padding:9px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-form>div{flex-wrap:wrap;gap:6px;}
+.mobile-layout #channelTool.channel-trainer-light #channelHashtagInput{flex-basis:100%;font-size:10px;min-height:34px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-form button{font-size:9px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-stats>div{padding:9px 7px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-stats strong{font-size:19px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-stats span{font-size:8px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row:not(.channel-hashtag-head){grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:9px 4px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row>div:first-child{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-head{display:none;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row [role=cell]>small{display:block;font-size:7px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row [role=cell]{text-align:left;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row strong{font-size:10px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row b{font-size:10px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-row small{font-size:7px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-videos{grid-template-columns:minmax(0,1fr);}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-video-heading{align-items:flex-start;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-panel .channel-hashtag-note{font-size:8px;}
+.mobile-layout #channelTool.channel-trainer-light .channel-hashtag-pagination{font-size:8px;gap:6px;}
+
+
+#pgBuildTrainers #channelTool{
+ --text:var(--pgb-ink);--muted:#506c76;--line:var(--pgb-line);--green-dark:var(--pgb-ink);
+ --channel-teal:#13949b;--channel-blue:#4e77b8;color:var(--pgb-ink);color-scheme:light;min-width:0;
+}
+#pgBuildTrainers .channel-compact-heading{
+ padding:14px 16px;margin:0 0 10px;border:1px solid var(--pgb-line);border-left:4px solid #29bac3;
+ border-radius:13px;background:linear-gradient(115deg,#fff 60%,#f1fbfc 87%,#fff5f9);
+}
+#pgBuildTrainers .channel-compact-heading h2{margin:0 0 4px;color:var(--pgb-ink);font-size:22px;line-height:1.15}
+#pgBuildTrainers .channel-heading-actions{flex-wrap:wrap;justify-content:flex-end}
+#pgBuildTrainers #channelSync{background:#fff3f7;border-color:#f0b5c8;color:#9d2b50}
+#pgBuildTrainers .channel-toolbar{margin:8px 0;padding:10px 12px;border-color:var(--pgb-line)}
+#pgBuildTrainers .channel-toolbar :is(input,select){min-height:34px;padding:6px 9px;font-size:12px}
+#pgBuildTrainers .channel-modes{background:#eef7f7}
+#pgBuildTrainers .channel-modes button[aria-pressed=true]{background:#087880;color:#fff}
+#pgBuildTrainers .channel-status{margin:7px 2px;min-height:0}
+#pgBuildTrainers .channel-summary-compact{
+ grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin:10px 0;
+}
+#pgBuildTrainers .channel-summary-compact>.channel-stat{
+ position:relative;min-width:0;margin:0;padding:10px 9px;border:1px solid var(--pgb-line);border-radius:11px;background:#fff;
+}
+#pgBuildTrainers .channel-summary-compact>.channel-stat::before{
+ position:absolute;left:10px;top:-1px;width:25px;height:3px;border-radius:0 0 3px 3px;background:#20b8c1;content:"";
+}
+#pgBuildTrainers .channel-summary-compact>:is(.channel-like-stat,.trainer-stat-engagement,.trainer-stat-rate)::before{background:#e9618a;}
+#pgBuildTrainers .channel-summary-compact>:is(.channel-share-stat,.trainer-stat-comment)::before{background:#9675d6;}
+#pgBuildTrainers .channel-summary-compact>.trainer-stat-engagement{background:#fff5f8;border-color:#efd4df;}
+#pgBuildTrainers .channel-summary-compact>.channel-stat>span{color:#496672;font-size:11px;letter-spacing:0;text-transform:none;overflow-wrap:anywhere;}
+#pgBuildTrainers .channel-summary-compact>.channel-stat>strong{color:#1d3441;font-size:clamp(16px,1.45vw,26px);line-height:1.25;margin:4px 0;overflow-wrap:anywhere;}
+#pgBuildTrainers .channel-summary-compact>.trainer-stat-engagement>strong{color:#a82c56;}
+#pgBuildTrainers .channel-summary-compact>.channel-stat>small{color:#526f7b;font-size:9px;line-height:1.4;}
+#pgBuildTrainers .channel-card,#pgBuildTrainers .channel-management{border-color:var(--pgb-line);background:#fff;}
+#pgBuildTrainers .channel-card h3,#pgBuildTrainers .channel-management>summary{color:var(--pgb-ink);}
+#pgBuildTrainers .channel-day-bar{background:#25aeb6;}
+#pgBuildTrainers .channel-detail-table th{background:#e7f1ee;color:#174c42;}
+#pgBuildTrainers .trainer-mobile-handle,.mobile-layout #pgBuildTrainers .trainer-mobile-handle{color:#087d86;}
+#pgBuildTrainers .trainer-performance{margin:10px 0;padding:14px;}
+#pgBuildTrainers .trainer-performance-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px;}
+#pgBuildTrainers .trainer-performance-heading h3{margin:0;font-size:15px;}
+#pgBuildTrainers .trainer-medal-note{font-size:11px;color:#536e78;}
+#pgBuildTrainers .trainer-performance-scroll{max-width:100%;min-width:0;overflow-x:auto;border:1px solid var(--pgb-line);border-radius:9px;}
+#pgBuildTrainers .trainer-performance-scroll:focus-visible{outline:2px solid #20a5ad;outline-offset:1px;}
+#pgBuildTrainers .trainer-performance-table{
+ width:100%;min-width:950px;margin:0;border-collapse:separate;border-spacing:0;color:#203641;
+ font-variant-numeric:tabular-nums;font-size:12px;
+}
+#pgBuildTrainers .trainer-performance-table :is(th,td){padding:7px 9px;border-bottom:1px solid #e7edef;text-align:right;vertical-align:middle;white-space:nowrap;}
+#pgBuildTrainers .trainer-performance-table thead th{background:#e6f1ed;color:#174a42;font-size:11px;font-weight:800;line-height:1.25;}
+#pgBuildTrainers .trainer-performance-table tr>:first-child{
+ position:sticky;left:0;z-index:1;min-width:135px;max-width:240px;text-align:left;background:#fff;
+}
+#pgBuildTrainers .trainer-performance-table thead tr>:first-child{background:#e6f1ed;z-index:2;}
+#pgBuildTrainers .trainer-performance-table tbody tr:nth-child(even)>*{background:#f8fbfb;}
+#pgBuildTrainers .trainer-performance-table tbody tr:hover>*{background:#f1f8f8;}
+#pgBuildTrainers .trainer-performance-table tbody tr:last-child>*{border-bottom:0;}
+#pgBuildTrainers .trainer-performance-table small{display:block;margin-top:2px;color:#526f7b;font-size:10px;line-height:1.25;}
+#pgBuildTrainers .trainer-progress{width:min(96px,100%);height:4px;margin:3px 0 2px auto;overflow:hidden;border-radius:5px;background:#e1ecec;}
+#pgBuildTrainers .trainer-progress>i{display:block;height:100%;background:#159fa7;border-radius:5px;}
+#pgBuildTrainers .trainer-name-link,#pgBuildTrainers .trainer-follow-pair{
+ display:inline-flex;align-items:center;gap:5px;padding:1px 0;border:0;background:none;color:#145a63;font:inherit;font-weight:800;cursor:pointer;
+}
+#pgBuildTrainers .trainer-name-link{max-width:100%;}
+#pgBuildTrainers .trainer-name-link:hover,#pgBuildTrainers .trainer-follow-pair:hover{text-decoration:underline;}
+#pgBuildTrainers .trainer-follow-pair span{padding-left:5px;border-left:1px solid #bdd1d4;}
+#pgBuildTrainers .trainer-follow-pair .up{color:#08704c;}
+#pgBuildTrainers .trainer-follow-pair .down{color:#ad2e4b;}
+#pgBuildTrainers .trainer-follow-pair .unknown{color:#607880;}
+#pgBuildTrainers .trainer-medal{display:inline-block;margin-left:4px;font-size:14px;line-height:1;}
+#pgBuildTrainers .trainer-performance-review .pgb-mini{background:#f0f6f6;padding:10px 12px;border-radius:9px;}
+#pgBuildTrainers .trainer-performance-review .pgb-mini>b{color:#203641;font-size:13px;}
+#pgBuildTrainers .trainer-performance-review .pgb-group-result>b{color:#203641;}
+#pgBuildTrainers .trainer-performance-review .pgb-mini-grid.four{grid-template-columns:repeat(4,minmax(0,1fr));}
+#pgBuildTrainers .trainer-metrics-note{margin:8px 0 0;color:#526f7b;line-height:1.45;}
+.channel-overlay.channel-trainer-light{--text:#18343b;--muted:#52717b;--line:#dce7e9;--green-dark:#18343b;}
+.channel-overlay.channel-trainer-light .channel-dialog{background:#fff;border:1px solid #dce7e9;color:var(--text);}
+@media(max-width:1100px){
+ #pgBuildTrainers .channel-summary-compact{grid-template-columns:repeat(5,minmax(0,1fr));}
+}
+@media(max-width:650px){
+ #pgBuildTrainers .channel-compact-heading{padding:10px 9px;gap:6px;}
+ #pgBuildTrainers .channel-compact-heading h2{font-size:17px;}
+ #pgBuildTrainers .channel-compact-heading p{font-size:10px;}
+ #pgBuildTrainers .channel-heading-actions button{padding:5px 6px;font-size:10px;}
+ #pgBuildTrainers .channel-summary-compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+ #pgBuildTrainers .channel-summary-compact>.channel-stat{grid-column:auto;padding:7px 6px;}
+ #pgBuildTrainers .channel-summary-compact>.channel-stat>span{font-size:9px;}
+ #pgBuildTrainers .channel-summary-compact>.channel-stat>strong{font-size:17px;}
+ #pgBuildTrainers .channel-summary-compact>.channel-stat>small{font-size:8px;}
+ #pgBuildTrainers .trainer-performance{padding:9px;}
+ #pgBuildTrainers .trainer-performance-table{min-width:890px;}
+ #pgBuildTrainers .trainer-performance-table tr>:first-child{min-width:116px;max-width:125px;}
+ #pgBuildTrainers .trainer-performance-table :is(th,td){padding:6px;}
+ #pgBuildTrainers .trainer-performance-review .pgb-mini-grid.four{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ #pgBuildTrainers .trainer-medal-note{font-size:10px;}
+}
 </style>
 <style id="so-multi-milestone-20261102">
 #sotab-list .so-filter-fields{grid-template-columns:1.3fr 1fr 1.1fr .65fr;}
@@ -3919,6 +4115,11 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 @media(max-width:600px){#tab-pgbuild .pgb-person.allocation>.pgb-note-cell{grid-column:1/-1;}#tab-pgbuild .pgb-note-cell:before{content:'Ghi chú';display:block;font-weight:700;font-size:12px;color:#617984;margin-bottom:5px;}#tab-pgbuild .pgb-note-cell textarea{font-size:14px;}}
 </style>
 <section id="tab-pgbuild" class="maintab">
+  <nav id="pgBuildAudiences" class="pgb-workspaces" role="tablist" aria-label="Đối tượng xây kênh">
+    <button type="button" id="pgBuildAudiencePGs" role="tab" aria-controls="pgBuildPGs" aria-selected="true" class="active" data-pg-build-audience="pgs">PGs</button>
+    <button type="button" id="pgBuildAudienceTrainer" role="tab" aria-controls="pgBuildTrainers" aria-selected="false" tabindex="-1" data-pg-build-audience="trainer">Trainer</button>
+  </nav>
+  <div id="pgBuildPGs" role="tabpanel" aria-labelledby="pgBuildAudiencePGs">
   <header class="pgb-hero">
     <div class="pgb-hero-copy"><div class="pgb-eyebrow"><span class="pgb-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v12a4 4 0 1 1-3-3.9M14 3c1 3.2 3 4.7 6 5"/></svg></span>TikTok · Miền Trung</div><h2>Xây kênh <span>PGs</span></h2><p class="pgb-hero-line">Tạo dấu ấn. Lan tỏa mỗi ngày.</p><p>Phân bổ đội ngũ, theo dõi tiến độ và tôn vinh những kênh nổi bật.</p></div>
     <div class="pgb-hero-art" aria-hidden="true"><svg viewBox="0 0 300 180" fill="none"><rect x="72" y="16" width="132" height="150" rx="25" fill="white" stroke="#d8e9ef" transform="rotate(9 138 91)"/><rect x="97" y="25" width="120" height="142" rx="22" fill="#f0fcfd" stroke="#9ce4e8" transform="rotate(-9 157 96)"/><circle cx="154" cy="91" r="48" fill="white"/><path d="M164 51v55a19 19 0 1 1-15-18M164 51c5 13 13 21 27 23" stroke="#25d5d7" stroke-width="14" stroke-linecap="round"/><path d="M171 47v55a19 19 0 1 1-15-18M171 47c5 13 13 21 27 23" stroke="#fe3b70" stroke-width="14" stroke-linecap="round"/><path d="M168 49v55a19 19 0 1 1-15-18M168 49c5 13 13 21 27 23" stroke="#25343f" stroke-width="12" stroke-linecap="round"/><rect x="25" y="103" width="60" height="39" rx="12" fill="white" stroke="#edc4d1"/><path d="m42 121 7 8 19-18" stroke="#ee3b70" stroke-width="3" stroke-linecap="round"/><rect x="225" y="39" width="54" height="41" rx="13" fill="white" stroke="#a8e3e8"/><path d="M240 64v-7m9 7V49m9 15V45" stroke="#0a9ba9" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="53" r="5" fill="#fe7a9a"/><circle cx="248" cy="133" r="7" fill="#4bdbdc"/><path d="M45 75h14m-7-7v14M227 104h11m-5-5v10" stroke="#aacfd6" stroke-width="2" stroke-linecap="round"/></svg></div>
@@ -3965,6 +4166,8 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
   <details id="pgBuildTrendEditor" class="pgb-trend-editor" hidden><summary>Thiết lập hashtag xu hướng</summary><form id="pgBuildTrendForm" class="pgb-trend-form"><input type="hidden" id="pgBuildTrendId"><label>Tên xu hướng<input id="pgBuildTrendName" type="text" maxlength="80" required placeholder="Tên nội dung muốn theo dõi"></label><label>Hashtag gán vào xu hướng<input id="pgBuildTrendTags" type="text" maxlength="820" required placeholder="#hashtag1, #hashtag2"></label><div class="pgb-trend-actions"><button type="submit" id="pgBuildTrendSave">Lưu xu hướng</button><button type="button" class="secondary" id="pgBuildTrendNew">Tạo mới</button><button type="button" class="secondary" id="pgBuildTrendDelete" hidden>Xóa nhóm</button></div></form><p>Tối đa 10 hashtag/nhóm, khớp ít nhất một hashtag; không phân biệt hoa/thường. Nhóm có thể sửa hoặc xóa. Áp dụng ngay trên video đã đọc, không đổi mục tiêu hoặc điều kiện hashtag của giai đoạn.</p></details>
   <div id="pgBuildScripts"></div></section>
   <p id="pgBuildFooter"></p>
+  </div>
+  <div id="pgBuildTrainers" role="tabpanel" aria-labelledby="pgBuildAudienceTrainer" hidden></div>
 </section>
 
   <!-- ============ 3. CÀI ĐẶT ============ -->
@@ -4212,7 +4415,7 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
   </section>
 
   <!-- ============ DATA (Admin) — Gom tất cả Import về 1 mối ============ -->
-  <section id="tab-extensions" class="maintab"><div class="subnav" role="group" aria-label="Ứng dụng mở rộng"><button type="button" class="active" aria-pressed="true">▥ Xây kênh</button></div><div id="channelTool"></div></section>
+  <section id="tab-extensions" class="maintab"><div class="subnav" role="group" aria-label="Ứng dụng mở rộng"><button type="button" class="active" aria-pressed="true">▥ Xây kênh</button></div><div id="extensionChannelSlot"><div id="channelTool"></div></div></section>
   <section id="tab-data" class="maintab">
     <div class="olie-all-pages-banner" aria-label="Olie đồng hành - Data">
       <div class="olie-all-pages-banner-copy"><span>OPPO TRAINER HUB · MIỀN TRUNG</span><strong>Data</strong><small>Gắn Kết · Phát Triển</small></div>
@@ -15990,9 +16193,7 @@ function pgBuildGroupMetricHtml_(group,metric){
   if(!kind)return text;
   return '<span class="pgb-group-extreme '+kind+'" title="'+(kind==='high'?'Cao nhất':'Thấp nhất')+' trong phạm vi đang xem">'+text+'</span>';
 }
-function pgBuildRenderGroupInsights_(comparisons,kind,hasGroups){
-  const root=pgb_('pgBuildGroupInsights');root.hidden=!hasGroups;
-  if(!hasGroups){root.replaceChildren();return;}
+function pgBuildGroupInsightsHtml_(comparisons,kind){
   const label={region:'Khu vực',trainer:'Trainer',sale:'Sale'}[kind];
   const row=(metric,level,caption,value)=>{
     const names=metric[level].map(g=>kind==='region'?g.label:g.label+' · '+g.region);
@@ -16007,7 +16208,12 @@ function pgBuildRenderGroupInsights_(comparisons,kind,hasGroups){
     else detail=row(metric,'high','Cao nhất',metric.max)+row(metric,'low','Thấp nhất',metric.min);
     return '<article class="pgb-mini"><b>'+metric.label+'</b>'+detail+'</article>';
   }).join('');
-  root.innerHTML='<h4>Nhận định theo '+label+'</h4><div class="pgb-mini-grid four">'+cards+'</div>';
+  return '<h4>Nhận định theo '+label+'</h4><div class="pgb-mini-grid four">'+cards+'</div>';
+}
+function pgBuildRenderGroupInsights_(comparisons,kind,hasGroups){
+  const root=pgb_('pgBuildGroupInsights');root.hidden=!hasGroups;
+  if(!hasGroups){root.replaceChildren();return;}
+  root.innerHTML=pgBuildGroupInsightsHtml_(comparisons,kind);
 }
 function pgBuildRenderGroups_(rows){
   const st=pgBuildState_,groups=pgBuildGroupRows_(rows),full=st.group==='trainer';
@@ -16468,12 +16674,12 @@ async function pgBuildLoad_(force=false,action='read'){
   }catch(error){if(error.name!=='AbortError'&&job===st.job&&context===pgBuildContext_())pgBuildStatus_(error.message,true);}
   finally{if(job===st.job){st.busy=false;pgBuildRender_();pgBuildSchedulePoll_();}}
 }
-function pgBuildSchedulePoll_(){const st=pgBuildState_;clearTimeout(st.timer);if(currentTabId_()==='pgbuild'&&['running','pending'].includes(st.report?.job?.status))st.timer=setTimeout(()=>pgBuildLoad_(true),30000);}
+function pgBuildSchedulePoll_(){const st=pgBuildState_;clearTimeout(st.timer);if(currentTabId_()==='pgbuild'&&pgBuildArea_==='pgs'&&['running','pending'].includes(st.report?.job?.status))st.timer=setTimeout(()=>pgBuildLoad_(true),30000);}
 function pgBuildMount_(){
   const allowed=pgBuildAllowed_(),st=pgBuildState_;pgb_('navPgBuildBtn').style.display=allowed?'':'none';
   if(!allowed){st.noteDrafts.clear();st.noteSaving.clear();pgBuildInsightClear_();st.job++;st.mutationJob++;st.mutating=false;st.controller?.abort();clearTimeout(st.timer);clearTimeout(st.filterTimer);st.report=null;st.scopePeople=null;st.context='';st.cache.clear();st.busy=false;if(st.authCancel)st.authCancel();pgBuildCloseDetail_();for(const id of ['pgBuildAllocationCards','pgBuildAllocationMetrics','pgBuildProgressCards','pgBuildGroups','pgBuildPeople','pgBuildTimeline','pgBuildPagination','pgBuildGroupPagination','pgBuildRankingBoards','pgBuildGrowthCharts'])pgb_(id).innerHTML='';pgb_('pgBuildGrowthPeriod').textContent='';pgb_('pgBuildGrowthNote').textContent='';pgBuildButtons_();return;}
   if(st.context&&st.context!==pgBuildContext_()){st.job++;st.mutationJob++;st.mutating=false;st.busy=false;st.controller?.abort();if(st.authCancel)st.authCancel();pgBuildCloseDetail_();pgBuildResetContext_();st.context=pgBuildContext_();pgBuildRender_();}
-  if(currentTabId_()==='pgbuild')pgBuildLoad_();else clearTimeout(st.timer);
+  if(currentTabId_()==='pgbuild'&&pgBuildArea_==='pgs')pgBuildLoad_();else clearTimeout(st.timer);
 }
 async function pgBuildMutate_(action,extra){
   const st=pgBuildState_;if(st.busy||st.mutating||!pgBuildAllowed_()||action==='save_settings'&&!isAdmin())return;const owner=pgBuildContext_(),mutation=++st.mutationJob;st.mutating=true;st.busy=true;pgBuildButtons_();
@@ -20215,7 +20421,7 @@ function renderTabContent_(tabId){
     case 'kpi': renderKpiAll(); break;
     case 'settings': renderSettingsConfig(); break;
     case 'so': renderSoActiveTab_(); break;
-    case 'pgbuild': pgBuildMount_(); break;
+    case 'pgbuild': pgBuildAreaMount_(); break;
     case 'data': renderSettingsConfig();if(document.getElementById('panel-data-so')?.classList.contains('active'))loadSoData_().then(loaded=>{if(loaded)renderSoSummary_();});break;
     case 'extensions': renderChannelTool_(); break;
     case 'account': if(isAdmin()){ renderAccountList(); renderLoginStatsBox_(); } break;
@@ -23497,6 +23703,12 @@ const ChannelHashtagModel=(()=>{
 </script>
 <script id="channel-hashtag-ui-20261027">
 const CHANNEL_HASHTAG_KEY_='channelHashtagWatchlist:v1';
+async function channelWatchlistRead_(){
+ if(!channelPublic_())return dbGetMulti([CHANNEL_HASHTAG_KEY_]);
+ const key='channelHashtagWatchlist:trainer-public-test:v1',saved=await dbGetMulti([key,CHANNEL_HASHTAG_KEY_]);
+ if(!Object.prototype.hasOwnProperty.call(saved,key))return {};
+ return {[CHANNEL_HASHTAG_KEY_]:saved[key]??saved[CHANNEL_HASHTAG_KEY_]??null};
+}
 let channelHashtags_={owner:'',tags:[],active:'',loaded:false,loading:false,saving:false,busy:false,
  cache:new Map(),errors:new Map(),error:'',progress:'',run:0,requestContext:'',page:1};
 function channelHashtagReset_(){
@@ -23513,14 +23725,14 @@ function channelHashtagCacheKey_(t,period){return JSON.stringify([String(t.id),p
 function channelHashtagContextKey_(report,period){return JSON.stringify([period.from,period.to,report.rows.map(t=>[String(t.id),t.syncedAt||'',t.known,t.connected])]);}
 function channelHashtagObservedItems_(trainer,direct){
  if(!trainer.known||!trainer.connected)return [];
- const snapshot=(trainer.videos||[]).map(video=>({...video,trainerId:String(trainer.id),trainerName:trainer.name,region:trainer.region,handle:trainer.handle,
-   caption:typeof video.title==='string'?video.title:null,captionKnown:typeof video.title==='string',comments:null,
-   snapshotFallback:true,observedAt:trainer.syncedAt||null}));
+ const snapshot=(trainer.videos||[]).map(video=>({...video,trainerId:String(trainer.id),trainerName:trainer.name,region:trainer.region,handle:video.handle||trainer.handle,
+   caption:video.caption??(typeof video.title==='string'?video.title:null),captionKnown:video.captionKnown??(typeof video.title==='string'),comments:video.comments??null,
+   snapshotFallback:video.source!=='public',observedAt:video.observedAt||trainer.syncedAt||null}));
  const live=new Map((direct?.items||[]).map(video=>[String(video.id),video]));
  return snapshot.map(saved=>{
    const video=live.get(String(saved.id));
    if(!video?.captionKnown)return saved;
-   const merged={...saved,...video,snapshotFallback:false,observedAt:direct.readAt||null};
+   const merged={...saved,...video,snapshotFallback:channelPublic_()&&video.source!=='public',observedAt:channelPublic_()?video.observedAt||saved.observedAt:direct.readAt||null};
    for(const field of ['views','likes','shares'])if(!Number.isFinite(merged[field])&&Number.isFinite(saved[field])){
      merged[field]=saved[field];merged.snapshotFallback=true;merged.observedAt=trainer.syncedAt||null;
    }
@@ -23536,7 +23748,7 @@ async function channelHashtagLoad_(){
  if(channelHashtags_.loading||channelHashtags_.loaded)return;
  const state=channelHashtags_,owner=channelOwner_();state.loading=true;
  try{
-  const saved=await dbGetMulti([CHANNEL_HASHTAG_KEY_]);
+  const saved=await channelWatchlistRead_();
   if(state!==channelHashtags_||owner!==channelOwner_())return;
   if(!Object.prototype.hasOwnProperty.call(saved,CHANNEL_HASHTAG_KEY_))throw Error('Chưa đọc được danh sách hashtag. Hãy thử tải lại.');
   const value=saved[CHANNEL_HASHTAG_KEY_];
@@ -23549,12 +23761,12 @@ async function channelHashtagSave_(add=[],remove=''){
  if(!isAdmin()||channelHashtags_.saving||!channelHashtags_.loaded)return;
  const state=channelHashtags_,owner=channelOwner_();state.saving=true;state.error='';channelHashtagRedraw_();
  try{
-  const saved=await dbGetMulti([CHANNEL_HASHTAG_KEY_]);
+  const saved=await channelWatchlistRead_();
   if(state!==channelHashtags_||owner!==channelOwner_()||!isAdmin())return;
   if(!Object.prototype.hasOwnProperty.call(saved,CHANNEL_HASHTAG_KEY_))throw Error('Chưa đọc được danh sách đã lưu; chưa thay đổi hashtag.');
   const old=saved[CHANNEL_HASHTAG_KEY_];if(old!==null&&!Array.isArray(old))throw Error('Danh sách hashtag đã lưu không đúng định dạng.');
   const next=ChannelHashtagModel.parse([...ChannelHashtagModel.parse(old||[]).filter(tag=>tag!==remove),...add]);
-  if(!await dbSet(CHANNEL_HASHTAG_KEY_,next))throw Error('Chưa lưu được hashtag. Hãy thử lại.');
+  if(!await dbSet(channelPublic_()?'channelHashtagWatchlist:trainer-public-test:v1':CHANNEL_HASHTAG_KEY_,next))throw Error('Chưa lưu được hashtag. Hãy thử lại.');
   if(state!==channelHashtags_||owner!==channelOwner_())return;
   state.tags=next;state.active=add[0]|| (next.includes(state.active)?state.active:'');state.page=1;
  }catch(error){if(state===channelHashtags_&&owner===channelOwner_())state.error=error.message;}
@@ -23564,7 +23776,7 @@ async function channelHashtagRefresh_(){
  if(channelHashtags_.busy||channelView_.busy||!channelHashtags_.tags.length)return;
  const state=channelHashtags_,owner=channelOwner_(),{report,period}=channelHashtagCurrent_();
  const context=channelHashtagContextKey_(report,period),run=++state.run;
- const allowed=()=>state===channelHashtags_&&owner===channelOwner_()&&run===state.run&&currentTabId_()==='extensions'&&channelHashtagContextKey_(channelHashtagCurrent_().report,channelHashtagCurrent_().period)===context;
+ const allowed=()=>state===channelHashtags_&&owner===channelOwner_()&&run===state.run&&channelVisible_()&&channelHashtagContextKey_(channelHashtagCurrent_().report,channelHashtagCurrent_().period)===context;
  state.busy=true;state.requestContext=context;state.errors.clear();state.error='';state.page=1;
  const list=report.rows.filter(t=>t.known&&t.connected&&t.sandboxReady!==false&&!t.needsSandboxReconnect);
  let cursor=0,done=0;
@@ -23619,7 +23831,7 @@ function channelDrawHashtags_(root,report,period){
  const observedTimes=items.map(video=>video.observedAt).filter(Boolean).sort();
  const totalPages=Math.max(1,Math.ceil(stats.videos.length/10));state.page=Math.max(1,Math.min(state.page,totalPages));
  const videos=stats.videos.slice((state.page-1)*10,state.page*10);
- panel.innerHTML=`<div class="channel-hashtag-heading"><div><h3><span aria-hidden="true">#</span> Tracking hashtag</h3><p>Trong các kênh Trainer đã kết nối · Dùng cùng bộ lọc thời gian, khu vực và Trainer phía trên</p></div><button type="button" class="secondary" id="channelHashtagRefresh" ${state.busy||channelView_.busy||!state.tags.length?'disabled':''}>${state.busy?'Đang cập nhật…':'↻ Cập nhật hashtag'}</button></div>
+ panel.innerHTML=`<div class="channel-hashtag-heading"><div><h3><span aria-hidden="true">#</span> Tracking hashtag</h3><p>${channelPublic_()?'Trong các kênh Trainer đã gán':'Trong các kênh Trainer đã kết nối'} · Dùng cùng bộ lọc thời gian, khu vực và Trainer phía trên</p></div><button type="button" class="secondary" id="channelHashtagRefresh" ${state.busy||channelView_.busy||!state.tags.length?'disabled':''}>${state.busy?'Đang cập nhật…':'↻ Cập nhật hashtag'}</button></div>
   <p class="channel-hashtag-period">Kỳ đang theo dõi: <strong>${e(period.from.split('-').reverse().join('/'))} – ${e(period.to.split('-').reverse().join('/'))}</strong> · Theo ngày đăng video</p>
   ${isAdmin()?`<form id="channelHashtagForm" class="channel-hashtag-form"><label for="channelHashtagInput">Hashtag theo dõi</label><div><input id="channelHashtagInput" type="text" maxlength="2200" placeholder="Nhập #hashtag, cách nhau bằng dấu phẩy" autocomplete="off" ${!state.loaded||state.saving?'disabled':''}><button type="submit" class="secondary" ${!state.loaded||state.saving?'disabled':''}>${state.saving?'Đang lưu…':'＋ Thêm hashtag'}</button></div></form>`:''}
   ${state.loading?'<p class="channel-note">Đang tải danh sách hashtag…</p>':''}
@@ -23639,7 +23851,7 @@ function channelDrawHashtags_(root,report,period){
   <div class="channel-hashtag-video-heading"><h4>Video khớp hashtag <span>${ready?num(stats.videos.length):'—'}</span></h4><span>${e(state.active?'#'+state.active:'Tất cả hashtag đang theo dõi')}</span></div>
   <div class="channel-hashtag-videos">${videos.map(video=>`<article><a href="https://www.tiktok.com/@${encodeURIComponent(video.handle||'')}/video/${encodeURIComponent(video.id)}" target="_blank" rel="noopener noreferrer">${e(video.title||video.caption||'Video TikTok')}</a><small>${e(video.trainerName)} · ${e(new Date(video.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))}</small><small>${video.snapshotFallback?'Theo mốc đồng bộ':'Đọc trực tiếp từ TikTok'}${video.observedAt?' · '+e(channelFollowerDate_(video.observedAt)):''}</small><div class="channel-hashtag-video-tags">${video.matched.map(tag=>`<span>#${e(tag)}</span>`).join('')}</div><div class="channel-hashtag-video-metrics">${[['View',video.views],['Like',video.likes],['Bình luận',video.comments],['Share',video.shares]].map(([label,value])=>`<span>${label} <b title="${num(value)}">${compact(value)}</b></span>`).join('')}</div></article>`).join('')||`<div class="channel-empty">${ready?'Chưa tìm thấy video khớp hashtag trong nội dung của các kênh đã chọn, trong kỳ '+e(period.from.split('-').reverse().join('/'))+' – '+e(period.to.split('-').reverse().join('/'))+'.':'Chưa cập nhật dữ liệu hashtag trong kỳ này.'}</div>`}</div>
   ${stats.videos.length>10?`<div class="channel-hashtag-pagination"><span>${(state.page-1)*10+1}–${Math.min(state.page*10,stats.videos.length)} / ${stats.videos.length} video</span><button type="button" class="secondary" data-channel-hashtag-page="${state.page-1}" ${state.page===1?'disabled':''}>‹</button><span>${state.page}/${totalPages}</span><button type="button" class="secondary" data-channel-hashtag-page="${state.page+1}" ${state.page===totalPages?'disabled':''}>›</button></div>`:''}
-  <p class="channel-hashtag-note">Phạm vi: video công khai đã đồng bộ của các kênh đang chọn và nội dung TikTok API trả về; không tìm kiếm toàn TikTok. Các kênh chưa đọc được không bị coi là đã hoàn tất.</p>`}`;
+  <p class="channel-hashtag-note">${channelPublic_()?'Phạm vi video công khai đã ghi nhận từ máy quét và lịch sử đã lưu.':'Phạm vi: video công khai đã đồng bộ của các kênh đang chọn và nội dung TikTok API trả về;'} không tìm kiếm toàn TikTok. Các kênh chưa đọc được không bị coi là đã hoàn tất.</p>`}`;
  panel.querySelector('#channelHashtagRefresh')?.addEventListener('click',channelHashtagRefresh_);
  panel.querySelector('#channelHashtagRetry')?.addEventListener('click',()=>{state.error='';channelHashtagLoad_();});
  panel.querySelector('#channelHashtagForm')?.addEventListener('submit',async event=>{
@@ -23674,7 +23886,7 @@ const ChannelModel=(()=>{
  const goal=(t,p)=>{const from=t.trackingFrom&&t.trackingFrom>p.from?t.trackingFrom:p.from;return from>p.to?0:Math.ceil((Math.round((+date(p.to)-+date(from))/DAY)+1)*3/7);};
  const day=v=>iso(new Date(Date.parse(v.createdAt)+7*3600000));
  function report(trainers,p){
-  const rows=trainers.map(t=>{const videos=(t.videos||[]).filter(v=>day(v)>=p.from&&day(v)<=p.to);const target=goal(t,p),known=!!t.known;return {...t,videos,target,actual:known?videos.length:null,views:known&&videos.every(v=>Number.isSafeInteger(v.views)&&v.views>=0)?videos.reduce((n,v)=>n+v.views,0):null,likes:known?videos.reduce((n,v)=>n+v.likes,0):null,shares:known?videos.reduce((n,v)=>n+v.shares,0):null,pct:known&&target?Math.round(videos.length/target*1000)/10:null};});
+  const rows=trainers.map(t=>{const videos=(t.videos||[]).filter(v=>day(v)>=p.from&&day(v)<=p.to);const target=goal(t,p),known=!!t.known;return {...t,videos,target,actual:known?videos.length:null,views:known&&videos.every(v=>Number.isSafeInteger(v.views)&&v.views>=0)?videos.reduce((n,v)=>n+v.views,0):null,likes:known&&(!t.status||videos.every(v=>Number.isSafeInteger(v.likes)))?videos.reduce((n,v)=>n+v.likes,0):null,shares:known&&(!t.status||videos.every(v=>Number.isSafeInteger(v.shares)))?videos.reduce((n,v)=>n+v.shares,0):null,pct:known&&target?Math.round(videos.length/target*1000)/10:null};});
   const totals=rows.reduce((a,t)=>({target:a.target+t.target,actual:a.actual+(t.actual||0),views:a.views+(t.views??0),viewKnown:a.viewKnown+Number(t.views!==null),likes:a.likes+(t.likes||0),shares:a.shares+(t.shares||0),known:a.known+Number(t.known)}),{target:0,actual:0,views:0,viewKnown:0,likes:0,shares:0,known:0});
   const binSize=p.days>35?7:1,bins=[];for(let start=p.from;start<=p.to;start=add(start,binSize))bins.push({from:start,to:add(start,binSize-1)>p.to?p.to:add(start,binSize-1),count:0});
   for(const t of rows.filter(t=>t.known))for(const v of t.videos){const i=Math.floor((+date(day(v))-+date(p.from))/DAY/binSize);if(bins[i])bins[i].count++;}
@@ -23692,23 +23904,36 @@ const FollowerModel=(()=>{
   const today=day(new Date().toISOString()),end=period.to<today?period.to:today;
   // Future selections must not reuse the current month's baseline.
   const month=(period.from>today?period.from:end).slice(0,7);
-  return {month,baselineDate:month+'-01',end,today,label:'01/'+month.slice(5)+'/'+month.slice(0,4)};
+  const opening=month+'-01',monthLabel=month.slice(5)+'/'+month.slice(0,4);
+  const label='01/'+monthLabel,automatic=channelPublic_()&&opening>='2026-12-01';
+  return {month,baselineDate:opening,end,today,label,automatic,growthPeriod:automatic?'tháng '+monthLabel:'từ '+label};
  }
  function row(trainer,period){
   const raw=trainer.followers||{},range=window(period),map=new Map();
   const current=Number.isSafeInteger(raw.current)&&raw.current>=0&&Number.isFinite(Date.parse(raw.asOf))?raw.current:null;
-  const input=[...(Array.isArray(raw.history)?raw.history:[]),...(current===null?[]:[{at:raw.asOf,count:current}])];
+  const input=[...(Array.isArray(raw.history)?raw.history:[]),...(current===null?[]:[{at:raw.asOf,count:current,source:raw.source}])];
   for(const p of input){if(valid(p)&&day(p.at)>=baselineDate&&day(p.at)<=range.end)map.set(new Date(p.at).toISOString(),{at:new Date(p.at).toISOString(),count:p.count,source:p.source||'tiktok_api'});}
-  const observed=[...map.values()].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).filter(p=>day(p.at)>=range.baselineDate),saved=raw.baseline;
+  const timeline=[...map.values()].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+  const observed=timeline.filter(p=>day(p.at)>=range.baselineDate),saved=raw.baseline;
   const admin=range.baselineDate===baselineDate&&saved?.date===baselineDate&&Number.isSafeInteger(saved.count)&&saved.count>=0?{date:baselineDate,dateOnly:true,count:saved.count,source:'admin_record'}:null;
-  // Keep the first real observation ON day 1, even after further syncs that day.
-  // Never relabel a later day's observation as the first-day baseline.
   const manual=range.baselineDate==='2026-11-01'?raw.monthlyBaselines?.[range.baselineDate]:null;
   const savedMonthly=manual?.date===range.baselineDate&&manual.source==='admin_record'&&Number.isSafeInteger(manual.count)&&manual.count>=0?{date:manual.date,dateOnly:true,count:manual.count,source:'admin_record',recordedAt:manual.recordedAt}:null;
-  const baseline=admin||observed.find(p=>day(p.at)===range.baselineDate)||savedMonthly||null;
-  const points=baseline?.dateOnly&&range.end>=range.baselineDate?[baseline,...observed]:observed,first=baseline,last=observed[observed.length-1]||null;
+  const dayOne=observed.find(p=>day(p.at)===range.baselineDate);
+  let previous=null,closing=null;
+  if(range.automatic&&range.end>=range.baselineDate){
+   const previousEnd=new Date(Date.parse(range.baselineDate)-86400000).toISOString().slice(0,10);
+   const previousMonth=previousEnd.slice(0,7);
+   previous=timeline.filter(p=>day(p.at).slice(0,7)===previousMonth).at(-1)||null;
+   if(previous&&day(previous.at)===previousEnd)closing=previous;
+  }
+  // Use the month-end reading first and keep the timestamp of every real reading.
+  const baseline=admin||closing||dayOne||savedMonthly||previous||null;
+  const baselineDay=baseline&&(baseline.dateOnly?baseline.date:day(baseline.at));
+  const carried=!!baselineDay&&baselineDay<range.baselineDate;
+  const baselineLabel=baselineDay?baselineDay.split('-').reverse().join('/'):range.label;
+  const points=(baseline?.dateOnly||carried)&&range.end>=range.baselineDate?[baseline,...observed]:observed,first=baseline,last=observed[observed.length-1]||null;
   const comparable=!!baseline&&!!last&&range.end>=range.baselineDate&&(baseline.dateOnly||Date.parse(last.at)>=Date.parse(baseline.at)),delta=comparable?last.count-baseline.count:null;
-  return {...trainer,points,observed,first,last,baseline,baselineDate:range.baselineDate,baselineLabel:range.label,month:range.month,comparable,delta,current,asOf:current===null?null:raw.asOf,
+  return {...trainer,points,observed,first,last,baseline,baselineDate:range.baselineDate,baselineLabel,carried,automatic:range.automatic,month:range.month,comparable,delta,current,asOf:current===null?null:raw.asOf,
    growthPct:comparable&&first.count>0?Math.round(delta/first.count*1000)/10:null,
    partial:comparable&&day(last.at)<range.end,
    authorized:raw.authorized===true,status:raw.status||(!trainer.connected?'not_connected':'needs_authorization')};
@@ -23725,10 +23950,266 @@ const FollowerModel=(()=>{
 
 /* Extensions / Channel building. All TikTok calls go through the authenticated
    Edge Function. No account tokens, API secrets, or scraped content in HTML. */
-let channelView_={filters:{mode:'week',anchor:ChannelModel.today(),month:ChannelModel.today().slice(0,7),from:ChannelModel.today(),to:ChannelModel.today(),region:'',trainer:''},data:null,owner:'',configured:false,sandboxes:[],managementOpen:false,busy:false,load:0,request:0,timer:null};
+function channelState_(mode){
+ const today=ChannelModel.today();
+ return {mode,filters:{mode:'week',anchor:today,month:today.slice(0,7),from:today,to:today,region:'',trainer:''},
+  data:null,owner:'',configured:false,sandboxes:[],managementOpen:false,busy:false,load:0,request:0,timer:null,pendingAt:0};
+}
+const officialTrainerView_=channelState_('official'),publicTrainerView_=channelState_('public');
+let channelView_=officialTrainerView_,pgBuildArea_='pgs';
+const channelPublic_=()=>channelView_.mode==='public';
+const channelVisible_=()=>channelPublic_()?currentTabId_()==='pgbuild'&&pgBuildArea_==='trainer':currentTabId_()==='extensions';
+
+function pgBuildAreaMount_(){
+ const nav=document.getElementById('pgBuildAudiences');
+ if(!nav||!pgBuildAllowed_())return;
+ function select(area){
+  pgBuildArea_=area;
+  document.getElementById('pgBuildPGs').hidden=area!=='pgs';
+  document.getElementById('pgBuildTrainers').hidden=area!=='trainer';
+  for(const button of nav.querySelectorAll('button')){
+   const active=button.dataset.pgBuildAudience===area;
+   button.classList.toggle('active',active);
+   button.setAttribute('aria-selected',String(active));
+   button.tabIndex=active?0:-1;
+  }
+  document.querySelector('.channel-overlay')?.remove();
+  if(area==='trainer'){
+   clearTimeout(pgBuildState_.timer);
+   renderChannelTool_(true);
+  }else{
+   clearTimeout(publicTrainerView_.timer);
+   pgBuildMount_();
+  }
+ }
+ if(!nav.dataset.bound){
+  nav.dataset.bound='true';
+  nav.addEventListener('click',event=>{
+   const button=event.target.closest('button[data-pg-build-audience]');
+   if(button&&pgBuildArea_!==button.dataset.pgBuildAudience)select(button.dataset.pgBuildAudience);
+  });
+  nav.addEventListener('keydown',event=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+   event.preventDefault();
+   const next=event.key==='Home'?'pgs':event.key==='End'?'trainer':pgBuildArea_==='pgs'?'trainer':'pgs';
+   select(next);
+   nav.querySelector('[aria-selected="true"]').focus();
+  });
+ }
+ select(pgBuildArea_);
+}
+
+function channelMountView_(usePublic){
+ const next=usePublic?publicTrainerView_:officialTrainerView_;
+ if(channelView_!==next){
+  clearTimeout(channelView_.timer);
+  channelView_.load++;
+  channelView_.request++;
+  channelView_.busy=false;
+  channelView_=next;
+  document.querySelector('.channel-overlay')?.remove();
+ }
+ const slot=document.getElementById(usePublic?'pgBuildTrainers':'extensionChannelSlot');
+ const tool=document.getElementById('channelTool');
+ if(tool){tool.classList.toggle('channel-trainer-light',usePublic);if(slot&&tool.parentNode!==slot)slot.append(tool);}
+}
+
+function channelPublicStatus_(){
+ const data=channelView_.data,job=data?.job;
+ if(!data)return 'Đang tải lịch sử Trainer…';
+ if(!data.archivedAt)return 'Đang sao lưu lịch sử từ Mở rộng.';
+ if(job?.status==='running')return 'Đang quét '+job.processed+'/'+job.total+' kênh.';
+ if(channelView_.pendingAt&&(!job?.finishedAt||Date.parse(job.finishedAt)<channelView_.pendingAt))return 'Đã xếp lượt quét Trainer.';
+ if(job?.status==='interrupted')return 'Lượt quét bị gián đoạn. Bảng đang dùng số đã lưu.';
+ if(!job?.finishedAt)return 'Đã nạp lịch sử Trainer. Đang chờ lượt quét công khai.';
+ return 'Quét '+channelFollowerDate_(job.finishedAt)+' · '+job.success+'/'+job.total+' kênh đọc được'+(job.failed?' · '+job.failed+' kênh giữ số cũ':'')+'.';
+}
+
+function channelPublicPoll_(){
+ const state=channelView_,owner=channelOwner_();
+ clearTimeout(state.timer);
+ if(!channelVisible_()||!channelPublic_())return;
+ state.timer=setTimeout(async()=>{
+  if(state!==channelView_||owner!==channelOwner_()||!channelVisible_())return;
+  try{
+   if(!state.busy&&!document.querySelector('.channel-overlay'))await channelLoad_();
+  }catch(error){if(owner===channelOwner_())channelMessage_(error.message,true);}
+  finally{if(state===channelView_&&owner===channelOwner_())channelPublicPoll_();}
+ },state.data?.job?.status==='running'||state.pendingAt&&(!state.data?.job?.finishedAt||Date.parse(state.data.job.finishedAt)<state.pendingAt)?20000:60000);
+}
+
+async function channelPublicSync_(){
+ const state=channelView_,owner=channelOwner_();
+ if(state.busy||!state.data?.archivedAt)return;
+ const f=state.filters;
+ const rows=state.data.trainers.filter(t=>t.canSync&&t.assignedHandle&&(!f.region||t.region===f.region)&&(!f.trainer||String(t.id)===f.trainer));
+ if(!rows.length){channelMessage_('Chọn kênh Trainer trong phạm vi được cập nhật.',true);return;}
+ state.busy=true;
+ channelDraw_();
+ let failure='';
+ try{
+  await channelApi_('request_scan',{trainerIds:rows.map(t=>String(t.id))});
+  if(owner!==channelOwner_())return;
+  state.pendingAt=Date.now();
+  channelMessage_('Đã xếp '+rows.length+' kênh vào lượt quét.');
+ }catch(error){failure=error.message;}
+ finally{
+  state.busy=false;
+  if(owner===channelOwner_()){
+   channelDraw_();
+   if(failure)channelMessage_(failure,true);
+   channelPublicPoll_();
+  }
+ }
+}
+
+function channelPublicRowState_(trainer){
+ const labels={unassigned:'Chưa gán',pending:'Chờ quét',archive:'Số từ Mở rộng',failed:'Giữ số đã lưu',partial:'Đã đọc một phần',public:'Đã quét'};
+ const e=channelEscape_,label=labels[trainer.status]||'Chờ quét';
+ return `<span class="channel-tag ${trainer.known?'good':'wait'}">${e(label)}</span>${isAdmin()? `<button type="button" class="secondary" data-trainer-public-edit="${e(trainer.id)}" ${channelView_.data?.archivedAt?'':'disabled'}>${trainer.assignedHandle?'Sửa':'Gán'}</button>`:''}`;
+}
+
+function channelPublicAssign_(selected=''){
+ if(!isAdmin()||!channelPublic_())return;
+ const data=channelView_.data,owner=channelOwner_(),e=channelEscape_,list=data?.trainers??[];
+ if(!data?.archivedAt){channelMessage_('Đang sao lưu lịch sử Trainer. Hãy tải lại sau khi hoàn tất.',true);return;}
+ const dialog=channelDialog_('Gán trang TikTok cho Trainer',`<form id="trainerPublicAssignForm"><label>Trainer<select id="trainerPublicId">${list.map(t=>`<option value="${e(t.id)}">${e(t.name)} · ${e(t.region)}</option>`).join('')}</select></label><label>Tài khoản TikTok<input id="trainerPublicHandle" required autocomplete="off" placeholder="@tên_kênh hoặc link hồ sơ TikTok"></label><p class="channel-note">Đổi kênh có hiệu lực từ hôm nay. Số đã ghi nhận vẫn xem theo kỳ cũ.</p><output role="alert" id="trainerPublicAssignError"></output><button type="submit" class="primary">Lưu kênh và xếp lượt quét</button></form>`);
+ const form=dialog.querySelector('form'),select=form.querySelector('select'),input=form.querySelector('input'),error=form.querySelector('output'),submit=form.querySelector('button');
+ if(list.some(t=>String(t.id)===selected))select.value=selected;
+ const fill=()=>{const row=list.find(t=>String(t.id)===select.value);input.value=row?.assignedHandle?'@'+row.assignedHandle:'';error.textContent='';};
+ fill();
+ select.onchange=fill;
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(submit.disabled||owner!==channelOwner_())return;
+  let handle=input.value.trim().replace(/^@/,'');
+  const url=handle.match(/^https:\/\/(?:www\.)?tiktok\.com\/@([a-z0-9._]+)\/?(?:\?[^#]*)?$/i);
+  if(url)handle=url[1];
+  if(!/^[a-z0-9._]{2,64}$/i.test(handle)){error.textContent='Nhập đúng @username hoặc link hồ sơ TikTok.';return;}
+  submit.disabled=select.disabled=input.disabled=true;
+  try{
+   const result=await channelApi_('assign',{trainerId:select.value,handle,expectedRevision:data.revision});
+   if(owner!==channelOwner_())return;
+   if(result.queued)channelView_.pendingAt=Date.now();
+   dialog.remove();
+   await channelLoad_();
+   channelMessage_(result.queued?'Đã lưu kênh và xếp lượt quét.':'Kênh đang gán đã được lưu.');
+   channelPublicPoll_();
+  }catch(problem){
+   if(dialog.isConnected)error.textContent=problem.message;
+   else if(owner===channelOwner_())channelMessage_(problem.message,true);
+  }finally{submit.disabled=select.disabled=input.disabled=false;}
+ };
+}
 const channelEscape_=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const channelNumber_=n=>n===null||n===undefined?'—':Number(n).toLocaleString('vi-VN');
 const channelShort_=s=>String(s||'').trim().split(/\s+/).slice(-2).join(' ');
+const TrainerPerformanceModel=(()=>{
+ const known=value=>Number.isSafeInteger(value)&&value>=0;
+ const sum=values=>{
+  const value=values.reduce((total,count)=>total+count,0);
+  return known(value)?value:null;
+ };
+ const ratio=(value,total)=>value!==null&&total>0?value/total*100:null;
+ const total=(rows,key)=>{
+  const values=rows.map(row=>row[key]).filter(known);
+  return {value:values.length?sum(values):null,channels:values.length};
+ };
+ function measures(row){
+  const comments=row.known&&row.videos.every(video=>known(video.comments))
+   ?sum(row.videos.map(video=>video.comments)):null;
+  const interactions=[row.likes,row.shares,comments];
+  const engagement=row.known&&interactions.every(known)?sum(interactions):null;
+  return {...row,comments,engagement,engagementRate:ratio(engagement,row.views),
+   avgViews:known(row.views)&&row.actual>0?row.views/row.actual:null};
+ }
+ function summarize(rows){
+  const rateRows=rows.filter(row=>known(row.engagement)&&known(row.views));
+  const viewRows=rows.filter(row=>known(row.views)&&row.actual>0);
+  const views=sum(viewRows.map(row=>row.views)),videos=sum(viewRows.map(row=>row.actual));
+  return {
+   comments:total(rows,'comments'),engagement:total(rows,'engagement'),
+   engagementRate:{value:ratio(sum(rateRows.map(row=>row.engagement)),sum(rateRows.map(row=>row.views))),channels:rateRows.length},
+   avgViews:{value:views!==null&&videos>0?views/videos:null,channels:viewRows.length,videos},
+  };
+ }
+ function report(baseReport,teamRows){
+  const descending=(a,b)=>(b??-1)-(a??-1);
+  const ordered=teamRows.map(measures).sort((a,b)=>descending(a.engagement,b.engagement)||
+   descending(a.engagementRate,b.engagementRate)||descending(a.views,b.views)||
+   String(a.id).localeCompare(String(b.id),'en',{numeric:true}));
+  const podium=new Map(ordered.filter(row=>row.engagement>0).slice(0,2).map((row,i)=>[String(row.id),i+1]));
+  const visible=new Set(baseReport.rows.map(row=>String(row.id)));
+  const rows=ordered.filter(row=>visible.has(String(row.id))).map(row=>({...row,interactionMedal:podium.get(String(row.id))||null}));
+  return {...baseReport,rows,performance:summarize(rows)};
+ }
+ return {report};
+})();
+
+function trainerPerformanceCards_(report){
+ const cards=report.performance,n=report.rows.length,e=channelEscape_;
+ const scope=metric=>metric.channels<n?metric.channels+'/'+n+' kênh đủ số':'Trong kỳ đang xem';
+ const details=[
+  ['Comment','comment',cards.comments,channelNumber_,scope(cards.comments)],
+  ['Tương tác','engagement',cards.engagement,channelNumber_,'Like + Share + Comment'],
+  ['Tỷ lệ tương tác','rate',cards.engagementRate,pgBuildPercent_,scope(cards.engagementRate)],
+  ['TB view/video','average',cards.avgViews,pgBuildNumber_,cards.avgViews.videos?channelNumber_(cards.avgViews.videos)+' video có view':'Chưa có video đủ số'],
+ ];
+ return details.map(([label,kind,metric,format,note])=>
+  `<div class="channel-stat trainer-stat-${kind}" data-trainer-stat="${kind}" title="${e(scope(metric))}"><span>${label}</span><strong>${format(metric.value)}</strong><small>${e(note)}${kind==='engagement'&&metric.channels<n?` <span>· ${metric.channels}/${n} kênh</span>`:''}</small></div>`).join('');
+}
+
+function trainerMedal_(trainer){
+ const rank=trainer.interactionMedal;
+ if(!rank)return '';
+ const label=(rank===1?'Huy chương vàng':'Huy chương bạc')+' · '+channelNumber_(trainer.engagement)+' tương tác trong kỳ';
+ return `<span class="trainer-medal" data-medal="${rank}" role="img" aria-label="${channelEscape_(label)}" title="${channelEscape_(label)}">${rank===1?'🥇':'🥈'}</span>`;
+}
+
+function trainerPerformanceTable_(report,period){
+ const e=channelEscape_,rows=report.rows,range=FollowerModel.window(period);
+ const groups=rows.map(row=>({key:String(row.id),label:row.name,region:row.region,totals:{
+  video:row.actual,views:row.views,avgViews:row.avgViews,engagementRate:row.engagementRate,
+ }}));
+ const comparisons=pgBuildCompareGroupMetrics_(groups);
+ const validEngagement=rows.filter(row=>Number.isSafeInteger(row.engagement));
+ const engagementMax=validEngagement.length?Math.max(...validEngagement.map(row=>row.engagement)):null;
+ const engagementMin=validEngagement.length?Math.min(...validEngagement.map(row=>row.engagement)):null;
+ const engagementCell=row=>{
+  const value=channelNumber_(row.engagement);
+  if(row.engagement===null||engagementMax===engagementMin)return value;
+  const level=row.engagement===engagementMax?'high':row.engagement===engagementMin?'low':'';
+  return level?`<span class="pgb-group-extreme ${level}" title="${level==='high'?'Cao nhất':'Thấp nhất'} trong phạm vi đang xem">${value}</span>`:value;
+ };
+ const tableRows=rows.map((row,index)=>{
+  const group=groups[index],metric=name=>pgBuildGroupMetricHtml_(group,comparisons[name]);
+  const follower=FollowerModel.row(row,period);
+  const followTip=follower.comparable?'Mốc '+follower.baselineLabel+' · '+channelNumber_(follower.first.count)+' → '+channelNumber_(follower.last.count):channelFollowerState_(follower);
+  const pct=row.pct===null?'—':pgBuildPercent_(row.pct);
+  const fill=row.pct===null?0:Math.min(row.pct,100);
+  return `<tr data-trainer-performance-row="${e(row.id)}">
+   <th scope="row"><button type="button" class="trainer-name-link" title="${e(row.name)}" data-channel-videos="${e(row.id)}">${channelTrainerLabel_(row)}</button><small>${e(row.region)}</small></th>
+   <td data-metric="video"><b>${metric('video')} / ${channelNumber_(row.target)}</b><div class="trainer-progress" aria-hidden="true"><i style="width:${fill}%"></i></div><small>${pct}</small></td>
+   <td data-metric="follower"><button type="button" class="channel-follow-detail trainer-follow-pair" data-channel-followers="${e(row.id)}" title="${e(followTip)}">${channelNumber_(follower.current)} <span class="${channelFollowerTone_(follower.delta)}">${channelFollowerSigned_(follower.delta)}</span></button></td>
+   <td data-metric="views"><b>${metric('views')}</b></td>
+   <td data-metric="likes">${channelNumber_(row.likes)}</td>
+   <td data-metric="shares">${channelNumber_(row.shares)}</td>
+   <td data-metric="comments">${channelNumber_(row.comments)}</td>
+   <td data-metric="average"><b>${metric('avgViews')}</b></td>
+   <td data-metric="engagement"><b>${engagementCell(row)}</b></td>
+   <td data-metric="rate"><b>${metric('engagementRate')}</b></td>
+  </tr>`;
+ }).join('');
+ return `<section class="channel-card trainer-performance" aria-labelledby="trainerPerformanceTitle">
+  <div class="trainer-performance-heading"><h3 id="trainerPerformanceTitle">Tiến độ và hiệu quả Trainer</h3><span class="trainer-medal-note">🥇 Vàng · 🥈 Bạc theo tổng tương tác toàn đội</span></div>
+  <div class="table-scroll trainer-performance-scroll" data-mobile-scroll tabindex="0" role="region" aria-label="Bảng tiến độ và tương tác của Trainer">
+   <table class="trainer-performance-table"><thead><tr><th scope="col">Trainer</th><th scope="col">Video / Target</th><th scope="col">Follower<small>Hiện tại / Tăng ${e(range.growthPeriod)}</small></th><th scope="col">View</th><th scope="col">Like</th><th scope="col">Share</th><th scope="col">Comment</th><th scope="col">TB view/video</th><th scope="col">Tương tác</th><th scope="col">Tỷ lệ tương tác</th></tr></thead><tbody>${tableRows||'<tr><td colspan="10">Chưa có Trainer trong bộ lọc.</td></tr>'}</tbody></table>
+  </div>
+  ${rows.length?`<div class="pgb-group-insights trainer-performance-review">${pgBuildGroupInsightsHtml_(comparisons,'trainer')}</div>`:''}
+  <p class="trainer-metrics-note">Tương tác = Like + Share + Comment. Tỷ lệ lấy tổng tương tác chia tổng view trên cùng nhóm kênh đủ số. Dấu — hiển thị khi thiếu dữ liệu hoặc mẫu số bằng 0.</p>
+ </section>`;
+}
+
 function channelRankReport_(report,period){
  const number=value=>Number.isFinite(value)?value:null;
  const descending=(a,b)=>a===null?(b===null?0:1):b===null?-1:b-a;
@@ -23748,20 +24229,21 @@ function channelRankIcon_(kind){
 }
 function channelTrainerLabel_(trainer){
  const e=channelEscape_,rank=trainer.rankInfo,badges=[];
- if(rank?.bestGrowth){const tip='Tăng follow tốt nhất từ '+rank.baselineLabel+': '+channelFollowerSigned_(rank.growth)+' follower · theo dữ liệu trong bộ lọc đang chọn.';badges.push(`<span class="channel-award channel-award-growth" role="img" aria-label="${e(tip)}" title="${e(tip)}">${channelRankIcon_('growth')}</span>`);}
- if(rank?.bestViral){const tip='Viral nhất: View + Like + Share = '+channelNumber_(rank.viral)+' · tổng chỉ số của video đăng trong kỳ.';badges.push(`<span class="channel-award channel-award-viral" role="img" aria-label="${e(tip)}" title="${e(tip)}">${channelRankIcon_('viral')}</span>`);}
- return `<span class="channel-trainer-label" data-channel-ranked-name="${e(trainer.id)}"><span class="channel-trainer-text">${e(channelShort_(trainer.name))}</span>${badges.length?`<span class="channel-awards">${badges.join('')}</span>`:''}</span>`;
+ if(!channelPublic_()&&rank?.bestGrowth){const tip='Tăng follow tốt nhất từ '+rank.baselineLabel+': '+channelFollowerSigned_(rank.growth)+' follower · theo dữ liệu trong bộ lọc đang chọn.';badges.push(`<span class="channel-award channel-award-growth" role="img" aria-label="${e(tip)}" title="${e(tip)}">${channelRankIcon_('growth')}</span>`);}
+ if(!channelPublic_()&&rank?.bestViral){const tip='Viral nhất: View + Like + Share = '+channelNumber_(rank.viral)+' · tổng chỉ số của video đăng trong kỳ.';badges.push(`<span class="channel-award channel-award-viral" role="img" aria-label="${e(tip)}" title="${e(tip)}">${channelRankIcon_('viral')}</span>`);}
+ return `<span class="channel-trainer-label" data-channel-ranked-name="${e(trainer.id)}"><span class="channel-trainer-text">${e(channelShort_(trainer.name))}</span>${channelPublic_()?trainerMedal_(trainer):''}${badges.length?`<span class="channel-awards">${badges.join('')}</span>`:''}</span>`;
 }
 function channelRankLegend_(){
  return `<div class="channel-rank-note" role="note"><div class="channel-rank-keys"><span><i class="channel-award channel-award-growth" aria-hidden="true">${channelRankIcon_('growth')}</i>Tăng follow tốt nhất</span><span><i class="channel-award channel-award-viral" aria-hidden="true">${channelRankIcon_('viral')}</i>Viral nhất</span></div><p>Xếp theo tăng follow ↓ · Bằng nhau xét View + Like + Share · Thiếu số tăng follow xếp cuối</p></div>`;
 }
 
-function channelOwner_(){return session?JSON.stringify([session.userId,session.role,session.region,session.trainerId]):'';}
-function channelUrl_(){return SUPABASE_URL+'/functions/v1/'+(location.pathname.startsWith('/Test/')?'trainer-channel-test':'trainer-channel');}
+function channelOwner_(){return session&&channelVisible_()?JSON.stringify([channelView_.mode,session.userId,session.role,session.region,session.trainerId]):'';}
+function channelUrl_(){return SUPABASE_URL+'/functions/v1/'+(channelPublic_()?'trainer-public-tracking-test':location.pathname.startsWith('/Test/')?'trainer-channel-test':'trainer-channel');}
 function channelMessage_(text,error=false){const box=document.getElementById('channelStatus');if(box){box.textContent=text;box.dataset.error=String(error);}}
 async function channelApi_(action,extra={}){
- const owner=channelOwner_();const token=action==='status'?null:await workshopNoiboToken_();
- const res=await fetch(channelUrl_(),{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY},body:JSON.stringify({action,...extra,...(token?{dashboardToken:token}:{})}),signal:AbortSignal.timeout(115000)});
+ const owner=channelOwner_(),url=channelUrl_();const token=action==='status'?null:await workshopNoiboToken_();
+ if(!owner||owner!==channelOwner_())throw Error('Đã đổi trang hoặc tài khoản.');
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY},body:JSON.stringify({action,...extra,...(token?{dashboardToken:token}:{})}),signal:AbortSignal.timeout(115000)});
  let out;try{out=await res.json();}catch{throw Error('Chưa nhận được phản hồi Xây kênh. Hãy thử lại.');}
  if(owner!==channelOwner_())throw Error('Tài khoản đã thay đổi. Hãy mở lại Xây kênh.');
  if(res.status===401)sessionStorage.removeItem('workshop_private_session');
@@ -23771,17 +24253,20 @@ function channelInitial_(){
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[Đđ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
  return (config.trainers||[]).filter(t=>isAdmin()||isTrainer()&&norm(session.region)&&norm(t.region)===norm(session.region)).map(t=>({...t,id:String(t.id),known:false,connected:false,handle:'',videos:[]}));
 }
-async function renderChannelTool_(){
+async function renderChannelTool_(usePublic=false){
+ channelMountView_(usePublic);
  const root=document.getElementById('channelTool');if(!root)return;
- const owner=channelOwner_();if(owner!==channelView_.owner){clearTimeout(channelView_.timer);channelView_.data=null;channelView_.owner=owner;channelView_.filters.region='';channelView_.filters.trainer='';channelView_.managementOpen=false;channelView_.busy=false;}
+ const owner=channelOwner_();if(owner!==channelView_.owner){clearTimeout(channelView_.timer);channelView_.data=null;channelView_.owner=owner;channelView_.filters.region='';channelView_.filters.trainer='';channelView_.managementOpen=false;channelView_.busy=false;channelView_.pendingAt=0;}
+ if(usePublic&&!channelView_.data)channelView_.managementOpen=true;
  channelDraw_();if(!isAdmin()&&!isTrainer())return;
  const load=++channelView_.load;
  try{
   const status=await channelApi_('status');if(load!==channelView_.load||owner!==channelOwner_())return;channelView_.configured=status.configured;channelView_.sandboxes=status.sandboxes||[];
   await channelLoad_(false);if(load!==channelView_.load||owner!==channelOwner_())return;channelDraw_();
-  if(channelView_.configured){channelSync_(false);}
- }catch(error){channelDraw_();channelMessage_(error.message,true);}
- if(location.hash.startsWith('#channel-connect=')){
+  if(usePublic)channelPublicPoll_();
+  else if(channelView_.configured)channelSync_(false);
+ }catch(error){if(owner===channelOwner_()){channelDraw_();channelMessage_(error.message,true);if(usePublic)channelPublicPoll_();}}
+ if(!usePublic&&owner===channelOwner_()&&location.hash.startsWith('#channel-connect=')){
   const ok=location.hash==='#channel-connect=ok';history.replaceState(null,'',location.pathname+location.search);channelMessage_(ok?'Đã kết nối TikTok. Đang đọc video…':'Chưa kết nối được. Hãy dùng đúng tài khoản TikTok được gán và đồng ý đủ quyền.',!ok);
  }
 }
@@ -23798,11 +24283,16 @@ function channelDraw_(){
  const f=channelView_.filters,list=channelView_.data?.trainers||channelInitial_();let period;
  try{period=ChannelModel.period(f);}catch(e){channelMessage_(e.message,true);return;}
  const regions=[...new Set(list.map(t=>t.region).filter(Boolean))],trainers=list.filter(t=>!f.region||t.region===f.region);
- const selected=trainers.filter(t=>!f.trainer||String(t.id)===f.trainer),report=channelRankReport_(ChannelModel.report(selected,period),period),e=channelEscape_,num=channelNumber_;
+ const selected=trainers.filter(t=>!f.trainer||String(t.id)===f.trainer),publicScan=channelPublic_();
+ const visibleReport=ChannelModel.report(selected,period),e=channelEscape_,num=channelNumber_;
+ const report=publicScan
+  ?TrainerPerformanceModel.report(visibleReport,ChannelModel.report(list,period).rows)
+  :channelRankReport_(visibleReport,period);
+ const followerRange=FollowerModel.window(period);
  const choices=(rows,value)=>rows.map(([v,label])=>`<option value="${e(v)}" ${v===value?'selected':''}>${e(label)}</option>`).join('');
  const videoText=report.totals.known?num(report.totals.actual):'—',pct=report.complete&&report.totals.target?Math.round(report.totals.actual/report.totals.target*1000)/10:null;
- root.innerHTML=`<div class="channel-heading channel-compact-heading"><div><h2>Xây kênh TikTok</h2><p>3 bài/tuần · Theo dõi tiến độ và tương tác</p></div><div class="channel-heading-actions"><button type="button" class="secondary" data-channel-manage>Quản lý kênh</button><button type="button" class="secondary" id="channelSync" ${channelView_.busy||!channelView_.configured?'disabled':''}>↻ Đồng bộ TikTok</button></div></div>
- ${!channelView_.configured?`<div class="channel-banner"><strong>Chưa cấu hình ứng dụng TikTok.</strong> Admin gán trang cho Trainer, sau đó hoàn tất Login Kit và quyền đọc video để lấy số liệu TikTok API. <button type="button" class="secondary" id="channelSetup">Hướng dẫn kết nối</button></div>`:''}
+ root.innerHTML=`<div class="channel-heading channel-compact-heading"><div><h2>${publicScan?'Xây kênh Trainer':'Xây kênh TikTok'}</h2><p>3 bài/tuần · Theo dõi tiến độ và tương tác</p></div><div class="channel-heading-actions"><button type="button" class="secondary" data-channel-manage>Quản lý kênh</button><button type="button" class="secondary" id="channelSync" ${channelView_.busy||!channelView_.configured||publicScan&&!channelView_.data?.archivedAt?'disabled':''}>↻ ${publicScan?'Quét TikTok':'Đồng bộ TikTok'}</button></div></div>
+ ${!publicScan&&!channelView_.configured?`<div class="channel-banner"><strong>Chưa cấu hình ứng dụng TikTok.</strong> Admin gán trang cho Trainer, sau đó hoàn tất Login Kit và quyền đọc video để lấy số liệu TikTok API. <button type="button" class="secondary" id="channelSetup">Hướng dẫn kết nối</button></div>`:''}
  <div class="scope-filters so-filter-bar channel-toolbar" aria-label="Bộ lọc tiến độ xây kênh">
   <div class="channel-filter-field channel-filter-period"><span class="scope-label">Xem theo</span><div class="channel-modes" role="group" aria-label="Kỳ báo cáo">${[['week','Tuần'],['month','Tháng'],['range','Khoảng ngày']].map(([v,label])=>`<button type="button" data-channel-mode="${v}" aria-pressed="${f.mode===v}">${label}</button>`).join('')}</div></div>
   <div class="channel-filter-fields">
@@ -23811,23 +24301,25 @@ function channelDraw_(){
   <label class="channel-filter-field"><span class="scope-label">Trainer</span><select id="channelTrainer"><option value="">Tất cả Trainer</option>${choices(trainers.map(t=>[String(t.id),t.name]),f.trainer)}</select></label>
   </div>
  </div>
- <div class="channel-status" id="channelStatus" role="status" aria-live="polite">${channelView_.busy?'Đang đồng bộ video và chỉ số kênh…':`${period.from.split('-').reverse().join('/')} – ${period.to.split('-').reverse().join('/')} · Đã có dữ liệu ${report.totals.known}/${selected.length} Trainer`}</div>
+ <div class="channel-status" id="channelStatus" role="status" aria-live="polite">${publicScan?e(channelPublicStatus_()):channelView_.busy?'Đang đồng bộ video và chỉ số kênh…':`${period.from.split('-').reverse().join('/')} – ${period.to.split('-').reverse().join('/')} · Đã có dữ liệu ${report.totals.known}/${selected.length} Trainer`}</div>
  ${channelCompactSummary_(report,selected,period)}
+ ${publicScan?trainerPerformanceTable_(report,period):`
  ${channelRankLegend_()}
  <div class="channel-grid channel-grid-compact"><section class="channel-card channel-posts-panel"><div class="channel-panel-title"><h3>Tiến độ bài đăng</h3></div><p class="channel-panel-caption">3 bài/tuần · Giữ số thực khi vượt target</p><div class="channel-posts-head"><span>Trainer</span><span>Tiến độ</span><span>Bài / Target</span></div>
  ${report.rows.map(t=>`<div class="channel-chart-row" title="${e(t.name)} · ${t.actual===null?'Chưa đồng bộ':t.actual+'/'+t.target+' video'}"><div class="channel-chart-name" title="${e(t.name)}">${channelTrainerLabel_(t)}<small>${e(t.region)}</small></div><div class="channel-track ${t.known?'':'unknown'}" role="img" aria-label="${e(t.name)}: ${t.actual===null?'chưa đồng bộ':t.actual+'/'+t.target+' video'}">${t.known?`<i style="width:${Math.min(100,t.pct||0)}%"></i>`:''}</div><div class="channel-chart-value">${t.known?num(t.actual)+'/'+num(t.target):'— / '+num(t.target)}<small>${t.pct===null?'Chưa đồng bộ':num(t.pct)+'%'}</small></div></div>`).join('')||'<div class="channel-empty">Chưa có Trainer trong phạm vi.</div>'}
- </section>${channelMetricsCard_(report,period)}</div>
+ </section>${channelMetricsCard_(report,period)}</div>`}
  <section class="channel-card channel-rhythm-panel"><h3>Nhịp đăng video</h3><p>${period.days>35?'Theo từng nhóm 7 ngày':'Theo ngày'} · Giờ Việt Nam</p>${channelTimeline_(report)}
  </section>
  <section class="channel-card channel-hashtag-panel" id="channelHashtagPanel" aria-label="Tracking hashtag TikTok"></section>
- <details class="channel-management" id="channelManagement" ${channelView_.managementOpen?'open':''}><summary><span>Quản lý kênh · ${selected.length} Trainer</span></summary><div class="channel-management-body"><div class="channel-management-tools">${isAdmin()?'<button type="button" class="secondary" data-channel-follow-baseline>Mốc follower 01/10</button><button type="button" class="secondary" data-channel-november-baseline>Mốc follower 01/11</button><button type="button" class="secondary" data-channel-sandbox-setup>Thiết lập Sandbox</button>':''}<button type="button" class="secondary" data-channel-follow-help>Hướng dẫn follower</button></div> <section class="channel-card"><div class="channel-heading"><div><h3>Kênh của từng Trainer</h3><p>Số liệu chỉ tính video công khai; bấm Trainer để xem video</p></div>${isAdmin()?'<button type="button" class="secondary" id="channelAssign">＋ Gán trang TikTok</button>':''}</div>
- <table class="channel-detail-table" aria-label="Tiến độ xây kênh TikTok"><thead><tr><th>Trainer</th><th>Trang TikTok</th><th>Video / Target</th><th>♥ Like</th><th>↗ Share</th><th>Follower gần nhất</th><th>Tăng từ ${e(FollowerModel.window(period).label.slice(0,5))}</th><th>Kết nối</th></tr></thead><tbody>${report.rows.map(t=>`<tr><td><button type="button" class="secondary" data-channel-videos="${e(t.id)}" title="${e(t.name)}">${channelTrainerLabel_(t)}</button><small>${e(t.region)}</small></td><td>${t.handle?`<a href="https://www.tiktok.com/@${e(t.handle)}" target="_blank" rel="noopener noreferrer">@${e(t.handle)}</a>`:'Chưa gán'}<small class="channel-sandbox-label">${e(channelSandboxLabel_(t.sandboxId))}</small></td><td>${t.known?num(t.actual):'—'} / ${num(t.target)}<small>${t.pct===null?'Chưa đồng bộ':num(t.pct)+'%'}</small></td><td>${num(t.likes)}</td><td>${num(t.shares)}</td>${channelFollowerCells_(t,period)}<td><span class="channel-tag ${t.known?'good':'wait'}">${t.needsSandboxReconnect?'Cần kết nối '+e(channelSandboxLabel_(t.sandboxId)):t.known?'Đã đồng bộ':t.connected?'Đã kết nối':t.handle?'Chờ kết nối':'Chưa gán'}</span>${isAdmin()||String(t.id)===String(session.trainerId)?`<button type="button" class="secondary" data-channel-connect="${e(t.id)}" ${!t.handle||t.sandboxReady===false||!channelView_.configured?'disabled':''} title="Đăng nhập đúng tài khoản TikTok đã gán">${t.connected?'Kết nối lại':'Kết nối'}</button>`:''}${t.connected&&!t.followers?.authorized&&(isAdmin()||String(t.id)===String(session.trainerId))?`<button type="button" class="secondary" data-channel-follow-connect="${e(t.id)}" ${t.sandboxReady===false?'disabled':''}>Cấp quyền follow</button>`:''}<small>${t.syncedAt?e(new Date(t.syncedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):''}</small></td></tr>`).join('')||'<tr><td colspan="8">Chưa có Trainer trong phạm vi.</td></tr>'}</tbody></table></section>
- <p class="channel-note">Tuần: thứ Hai – Chủ nhật. Target tháng/khoảng ngày = 3 × số ngày theo dõi / 7, làm tròn lên. Like/share là tổng hiện tại của các video đăng trong kỳ, không phải lượt tương tác tăng riêng trong kỳ. Tự đồng bộ khi mở trang và mỗi 15 phút khi đang xem; TikTok có thể cập nhật số liệu chậm.</p>
+ <details class="channel-management" id="channelManagement" ${channelView_.managementOpen?'open':''}><summary><span>Quản lý kênh · ${selected.length} Trainer</span></summary><div class="channel-management-body"><div class="channel-management-tools">${!publicScan&&isAdmin()?'<button type="button" class="secondary" data-channel-follow-baseline>Mốc follower 01/10</button><button type="button" class="secondary" data-channel-november-baseline>Mốc follower 01/11</button><button type="button" class="secondary" data-channel-sandbox-setup>Thiết lập Sandbox</button>':''}<button type="button" class="secondary" data-channel-follow-help>Hướng dẫn follower</button></div> <section class="channel-card"><div class="channel-heading"><div><h3>Kênh của từng Trainer</h3><p>Số liệu chỉ tính video công khai; bấm Trainer để xem video</p></div>${isAdmin()?'<button type="button" class="secondary" id="channelAssign">＋ Gán trang TikTok</button>':''}</div>
+ <table class="channel-detail-table" aria-label="Tiến độ xây kênh TikTok"><thead><tr><th>Trainer</th><th>Trang TikTok</th><th>Video / Target</th><th>♥ Like</th><th>↗ Share</th><th>Follower gần nhất</th><th>Tăng ${e(followerRange.growthPeriod)}</th><th>${publicScan?'Máy quét':'Kết nối'}</th></tr></thead><tbody>${report.rows.map(t=>`<tr><td><button type="button" class="secondary" data-channel-videos="${e(t.id)}" title="${e(t.name)}">${channelTrainerLabel_(t)}</button><small>${e(t.region)}</small>${publicScan&&t.handle?`<a class="trainer-mobile-handle" href="https://www.tiktok.com/@${e(t.handle)}" target="_blank" rel="noopener noreferrer">@${e(t.handle)}</a>`:''}</td><td>${t.handle?`<a href="https://www.tiktok.com/@${e(t.handle)}" target="_blank" rel="noopener noreferrer">@${e(t.handle)}</a>`:'Chưa gán'}${publicScan?'':`<small class="channel-sandbox-label">${e(channelSandboxLabel_(t.sandboxId))}</small>`}</td><td>${t.known?num(t.actual):'—'} / ${num(t.target)}<small>${t.pct===null?'Chưa đồng bộ':num(t.pct)+'%'}</small></td><td>${num(t.likes)}</td><td>${num(t.shares)}</td>${channelFollowerCells_(t,period)}<td>${publicScan?channelPublicRowState_(t):`<span class="channel-tag ${t.known?'good':'wait'}">${t.needsSandboxReconnect?'Cần kết nối '+e(channelSandboxLabel_(t.sandboxId)):t.known?'Đã đồng bộ':t.connected?'Đã kết nối':t.handle?'Chờ kết nối':'Chưa gán'}</span>${isAdmin()||String(t.id)===String(session.trainerId)?`<button type="button" class="secondary" data-channel-connect="${e(t.id)}" ${!t.handle||t.sandboxReady===false||!channelView_.configured?'disabled':''} title="Đăng nhập đúng tài khoản TikTok đã gán">${t.connected?'Kết nối lại':'Kết nối'}</button>`:''}${t.connected&&!t.followers?.authorized&&(isAdmin()||String(t.id)===String(session.trainerId))?`<button type="button" class="secondary" data-channel-follow-connect="${e(t.id)}" ${t.sandboxReady===false?'disabled':''}>Cấp quyền follow</button>`:''}`}<small>${t.syncedAt?e(new Date(t.syncedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):''}</small></td></tr>`).join('')||'<tr><td colspan="8">Chưa có Trainer trong phạm vi.</td></tr>'}</tbody></table></section>
+ <p class="channel-note">Tuần: thứ Hai – Chủ nhật. Target tháng/khoảng ngày = 3 × số ngày theo dõi / 7, làm tròn lên. Like/share là tổng hiện tại của các video đăng trong kỳ, không phải lượt tương tác tăng riêng trong kỳ. ${publicScan?'Máy quét lấy dữ liệu lúc 06:00 và 13:00 theo giờ Việt Nam. Bảng hiển thị mốc ghi nhận thực tế.':'Tự đồng bộ khi mở trang và mỗi 15 phút khi đang xem; TikTok có thể cập nhật số liệu chậm.'}</p>
  </div></details>`;
  root.querySelectorAll('[data-channel-mode]').forEach(b=>b.onclick=()=>{f.mode=b.dataset.channelMode;channelDraw_();channelChangePeriod_();});
  const bind=(id,field,reset=false)=>{const el=root.querySelector('#'+id);if(el)el.onchange=()=>{const prev=f[field];f[field]=el.value;if(reset)f.trainer='';try{ChannelModel.period(f);if(['region','trainer'].includes(field))channelDraw_();else channelChangePeriod_();}catch(error){f[field]=prev;el.value=prev;channelMessage_(error.message,true);}};};
  [['channelAnchor','anchor'],['channelMonth','month'],['channelFrom','from'],['channelTo','to'],['channelRegion','region',true],['channelTrainer','trainer']].forEach(args=>bind(...args));
- root.querySelector('#channelSync').onclick=()=>channelSync_(true);root.querySelector('#channelSetup')?.addEventListener('click',channelSetup_);root.querySelector('#channelAssign')?.addEventListener('click',channelAssign_);
+ root.querySelector('#channelSync').onclick=()=>channelSync_(true);root.querySelector('#channelSetup')?.addEventListener('click',channelSetup_);root.querySelector('#channelAssign')?.addEventListener('click',()=>publicScan?channelPublicAssign_():channelAssign_());
+ root.querySelectorAll('[data-trainer-public-edit]').forEach(b=>b.onclick=()=>channelPublicAssign_(b.dataset.trainerPublicEdit));
  root.querySelectorAll('[data-channel-connect]').forEach(b=>b.onclick=()=>channelConnect_(b.dataset.channelConnect));
  root.querySelectorAll('[data-channel-videos]').forEach(b=>b.onclick=()=>channelVideos_(report.rows.find(t=>t.id===b.dataset.channelVideos)));
  channelBindFollowers_(root,report.rows,period);
@@ -23841,7 +24333,7 @@ function channelTimeline_(report){
  const max=Math.max(1,...report.bins.map(b=>b.count));return `<div class="channel-timeline" role="img" aria-label="Số video đăng theo thời gian">${report.bins.map((b,i)=>`<div class="channel-day" title="${b.from} – ${b.to}: ${b.count} video"><div class="channel-day-bar" style="height:${Math.max(1,b.count/max*110)}px">${b.count?`<span>${b.count}</span>`:''}</div><small>${report.bins.length>16&&i%3?'':b.from.slice(5).split('-').reverse().join('/')}</small></div>`).join('')}</div>`;
 }
 function channelDialog_(title,html){
- document.querySelector('.channel-overlay')?.remove();const ov=document.createElement('div');ov.className='channel-overlay';ov.innerHTML=`<div class="channel-dialog" role="dialog" aria-modal="true" aria-label="${channelEscape_(title)}"><button type="button" class="channel-close" aria-label="Đóng">×</button><h3>${channelEscape_(title)}</h3>${html}</div>`;
+ document.querySelector('.channel-overlay')?.remove();const ov=document.createElement('div');ov.className=channelPublic_()?'channel-overlay channel-trainer-light':'channel-overlay';ov.innerHTML=`<div class="channel-dialog" role="dialog" aria-modal="true" aria-label="${channelEscape_(title)}"><button type="button" class="channel-close" aria-label="Đóng">×</button><h3>${channelEscape_(title)}</h3>${html}</div>`;
  const close=()=>ov.remove();ov.querySelector('.channel-close').onclick=close;ov.onclick=e=>{if(e.target===ov)close();};ov.onkeydown=e=>{if(e.key==='Escape')close();};document.body.append(ov);ov.querySelector('button')?.focus();return ov;
 }
 async function channelConnect_(id,followerStats=false){
@@ -23849,9 +24341,11 @@ async function channelConnect_(id,followerStats=false){
 }
 function channelVideos_(t){
  if(!t)return;const e=channelEscape_,n=channelNumber_;
- channelDialog_(t.name+' · Video trong kỳ',t.known?t.videos.map(v=>`<div class="channel-video"><a href="https://www.tiktok.com/@${e(t.handle)}/video/${e(v.id)}" target="_blank" rel="noopener noreferrer">${e(v.title||'Video TikTok')}</a><small>${e(new Date(v.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))} · ♥ ${n(v.likes)} · ↗ ${n(v.shares)} · ${n(v.views)} lượt xem</small></div>`).join('')||'<p class="channel-empty">TikTok xác nhận chưa có video công khai trong kỳ này.</p>':'<p class="channel-empty">Chưa đồng bộ được dữ liệu kênh này.</p>');
+ channelDialog_(t.name+' · Video trong kỳ',t.known?t.videos.map(v=>`<div class="channel-video"><a href="https://www.tiktok.com/@${e(v.handle||t.handle)}/video/${e(v.id)}" target="_blank" rel="noopener noreferrer">${e(v.title||'Video TikTok')}</a><small>${e(new Date(v.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))} · ♥ ${n(v.likes)} · ↗ ${n(v.shares)} · ${n(v.views)} lượt xem</small></div>`).join('')||'<p class="channel-empty">TikTok xác nhận chưa có video công khai trong kỳ này.</p>':'<p class="channel-empty">Chưa đồng bộ được dữ liệu kênh này.</p>');
 }
 async function channelSync_(force){
+ if(channelPublic_())return channelPublicSync_();
+ const state=channelView_;
  if(channelView_.busy||!channelView_.configured)return;channelView_.busy=true;const owner=channelOwner_();channelDraw_();
  const visible=(channelView_.data?.trainers||[]).filter(t=>(!channelView_.filters.region||t.region===channelView_.filters.region)&&(!channelView_.filters.trainer||t.id===channelView_.filters.trainer)),list=visible.filter(t=>t.connected&&t.canSync!==false&&t.sandboxReady!==false&&!t.needsSandboxReconnect),readOnly=visible.some(t=>t.connected&&t.canSync===false);
  let done=0,failed=0,pending=0;
@@ -23862,10 +24356,10 @@ async function channelSync_(force){
    try{let out;for(let pass=0;pass<50;pass++){out=await channelApi_('sync',{trainerId:t.id,force:!!force&&pass===0});if(out.complete)break;if(currentTabId_()!=='extensions'||owner!==channelOwner_())break;}if(out?.complete)done++;else pending++;}catch{failed++;}
   }
   if(owner===channelOwner_()){await channelLoad_(false);channelView_.busy=false;channelDraw_();channelMessage_(list.length?`Đã đồng bộ ${done}/${list.length} kênh.${failed?' '+failed+' kênh chưa lấy được; giữ dữ liệu trước.':''}${pending?' '+pending+' kênh còn đang lấy trang video.':''}`:readOnly?'Đã tải lại chỉ số. Các kênh ngoài khu vực do chủ kênh hoặc Admin đồng bộ.':'Chưa có kênh TikTok đã kết nối trong phạm vi.',failed>0);}
- }catch(error){channelMessage_(error.message,true);}
- finally{channelView_.busy=false;clearTimeout(channelView_.timer);if(owner===channelOwner_())channelView_.timer=setTimeout(()=>{if(currentTabId_()==='extensions')channelSync_(false);},15*60000);const btn=document.getElementById('channelSync');if(btn)btn.disabled=!channelView_.configured;}
+ }catch(error){if(owner===channelOwner_())channelMessage_(error.message,true);}
+ finally{state.busy=false;if(owner===channelOwner_()){clearTimeout(state.timer);state.timer=setTimeout(()=>{if(channelVisible_()&&state===channelView_)channelSync_(false);},15*60000);const btn=document.getElementById('channelSync');if(btn)btn.disabled=!state.configured;}}
 }
-document.getElementById('logoutBtn').addEventListener('click',()=>{channelView_.data=null;channelView_.owner='';channelView_.load++;channelView_.request++;clearTimeout(channelView_.timer);document.querySelector('.channel-overlay')?.remove();const root=document.getElementById('channelTool');if(root)root.replaceChildren();});
+document.getElementById('logoutBtn').addEventListener('click',()=>{for(const state of [officialTrainerView_,publicTrainerView_]){state.data=null;state.owner='';state.load++;state.request++;state.pendingAt=0;clearTimeout(state.timer);}pgBuildArea_='pgs';document.querySelector('.channel-overlay')?.remove();const root=document.getElementById('channelTool');if(root)root.replaceChildren();});
 // OAuth return links reopen this extension after the existing dashboard boot completes.
 if(location.hash.startsWith('#channel-connect=')){
  const watcher=setInterval(()=>{if(session&&config.trainers?.length&&document.querySelector('#mainApp:not(.hidden)')){clearInterval(watcher);document.querySelector('nav.tabs [data-tab="extensions"]')?.click();}},250);setTimeout(()=>clearInterval(watcher),30000);
@@ -23882,14 +24376,14 @@ function channelFollowerCount_(value,signed=false){
 function channelFollowerState_(r){
  if(r.status==='unavailable')return 'Chưa cập nhật được; giữ mốc trước';
  if(!r.connected)return 'Chưa kết nối';
- if(!r.baseline)return 'Thiếu số follower thực tế ngày '+r.baselineLabel;
+ if(!r.baseline)return r.automatic?'Chưa có số follower của tháng trước hoặc ngày đầu tháng':'Thiếu số follower thực tế ngày '+r.baselineLabel;
  if(!r.authorized)return 'Cần cấp quyền follower';
  if(!r.last)return 'Chưa có mốc cuối để đối chiếu';
  return r.partial?'Theo mốc cuối đã ghi nhận':'Đối chiếu với mốc '+r.baselineLabel;
 }
 function channelFollowerCells_(trainer,period){
  const r=FollowerModel.row(trainer,period),e=channelEscape_,tip=r.comparable?'Mốc gốc: '+channelFollowerPointDate_(r.first)+' · '+r.first.count+'; mốc cuối: '+channelFollowerPointDate_(r.last)+' · '+r.last.count:channelFollowerState_(r);
- return `<td class="channel-follower-current" title="${e(r.asOf?'Mốc gần nhất: '+channelFollowerDate_(r.asOf)+' · '+r.current:'Chưa ghi nhận follower')}">${channelFollowerCount_(r.current)}<small>${r.asOf?e(new Date(r.asOf).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit'})):'Chưa có mốc'}</small></td><td class="channel-follower-change ${channelFollowerTone_(r.delta)}" title="${e(tip)}"><button type="button" class="channel-follow-detail" data-channel-followers="${e(r.id)}">${channelFollowerCount_(r.delta,true)}</button><small>${r.comparable?channelFollowerSigned_(r.growthPct,'%'):!r.baseline?'Thiếu mốc '+r.baselineLabel.slice(0,5):r.authorized?'Chưa có mốc cuối':'Cần cấp quyền'}</small></td>`;
+ return `<td class="channel-follower-current" title="${e(r.asOf?'Mốc gần nhất: '+channelFollowerDate_(r.asOf)+' · '+r.current:'Chưa ghi nhận follower')}">${channelFollowerCount_(r.current)}<small>${r.asOf?e(new Date(r.asOf).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit'})):'Chưa có mốc'}</small></td><td class="channel-follower-change ${channelFollowerTone_(r.delta)}" title="${e(tip)}"><button type="button" class="channel-follow-detail" data-channel-followers="${e(r.id)}">${channelFollowerCount_(r.delta,true)}</button><small>${r.comparable?channelFollowerSigned_(r.growthPct,'%')+(r.carried?' · Mốc '+e(r.baselineLabel.slice(0,5)):''):!r.baseline?(r.automatic?'Chưa có dữ liệu mốc':'Thiếu mốc '+r.baselineLabel.slice(0,5)):r.authorized?'Chưa có mốc cuối':'Cần cấp quyền'}</small></td>`;
 }
 function channelFollowerTrend_(row){
  const e=channelEscape_,points=row.points;
@@ -23898,15 +24392,19 @@ function channelFollowerTrend_(row){
  const width=760,height=190,left=95,right=25,top=20,bottom=35,first=position(points[0]),last=position(points[points.length-1]),minimum=Math.min(...points.map(p=>p.count)),maximum=Math.max(...points.map(p=>p.count)),padding=Math.max(1,(maximum-minimum)*.15),low=Math.max(0,minimum-padding),high=maximum+padding;
  const axis=n=>new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1}).format(n),x=p=>points.length===1?width/2:left+(position(p)-first)/Math.max(1,last-first)*(width-left-right),y=p=>height-bottom-(p.count-low)/Math.max(1,high-low)*(height-top-bottom);
  const polyline=points.map(p=>x(p).toFixed(2)+','+y(p).toFixed(2)).join(' '),labels=[points[0],...(points.length>1?[points[points.length-1]]:[])];
- const note=row.comparable?'Mốc '+row.baselineLabel+': '+channelNumber_(row.first.count)+' → mốc cuối '+channelNumber_(row.last.count)+' follower · '+channelFollowerState_(row):!row.baseline?'Đã ghi '+points.length+' mốc hiện tại; còn thiếu số follower thực tế ngày '+row.baselineLabel+'.':row.last?'Mốc gốc và mốc cuối chưa đủ điều kiện đối chiếu.':'Đã có mốc gốc; đang chờ mốc đồng bộ từ TikTok.';
+ const note=row.comparable?'Mốc '+row.baselineLabel+': '+channelNumber_(row.first.count)+' → mốc cuối '+channelNumber_(row.last.count)+' follower · '+channelFollowerState_(row):!row.baseline?channelFollowerState_(row)+'.':row.last?'Mốc gốc và mốc cuối chưa đủ điều kiện đối chiếu.':'Đã có mốc gốc; đang chờ mốc đồng bộ từ TikTok.';
  return `<div class="channel-follow-trend"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Follower ${e(row.name)} theo các mốc ghi nhận"><line x1="${left}" y1="${height-bottom}" x2="${width-right}" y2="${height-bottom}" class="channel-follow-axis"/><text x="${left-8}" y="${top+8}" text-anchor="end">${axis(Math.ceil(high))}</text><text x="${left-8}" y="${height-bottom}" text-anchor="end">${axis(Math.floor(low))}</text>${points.length>1?`<polyline points="${polyline}" class="channel-follow-line"/>`:''}${points.map(p=>`<circle cx="${x(p).toFixed(2)}" cy="${y(p).toFixed(2)}" r="4" tabindex="0" class="${p.dateOnly?'manual-baseline':''}"><title>${e(channelFollowerPointDate_(p))}: ${channelNumber_(p.count)} follower</title></circle>`).join('')}${labels.map((p,i)=>`<text x="${points.length===1?width/2:i?width-right:left}" y="${height-10}" text-anchor="${points.length===1?'middle':i?'end':'start'}">${e(channelFollowerPointDate_(p).replace(' · mốc Admin ghi nhận',''))}</text>`).join('')}</svg><div class="channel-follow-observed">${e(note)}</div></div>`;
 }
 function channelFollowerHistory_(trainer,period){
  if(!trainer)return;const r=FollowerModel.row(trainer,period),e=channelEscape_,n=channelNumber_;
- channelDialog_(r.name+' · Lịch sử follower',`<p class="channel-note">${e(channelFollowerState_(r))}. Mốc tháng: ${e(r.baselineLabel)}; nguồn của mỗi mốc được ghi rõ.</p>${channelFollowerTrend_(r)}<div class="channel-follow-history"><table><thead><tr><th>Mốc ghi nhận · giờ Việt Nam</th><th>Follower</th><th>Nguồn</th></tr></thead><tbody>${r.points.map(p=>`<tr><td>${e(channelFollowerPointDate_(p))}</td><td>${n(p.count)}</td><td>${p.dateOnly?'Admin nhập':'TikTok API'}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có mốc đã ghi nhận.</td></tr>'}</tbody></table></div>`);
+ channelDialog_(r.name+' · Lịch sử follower',`<p class="channel-note">${e(channelFollowerState_(r))}.${r.baseline?` Mốc đối chiếu ${e(r.baselineLabel)}.`: ''}</p>${channelFollowerTrend_(r)}<div class="channel-follow-history"><table><thead><tr><th>Mốc ghi nhận · giờ Việt Nam</th><th>Follower</th><th>Nguồn</th></tr></thead><tbody>${r.points.map(p=>`<tr><td>${e(channelFollowerPointDate_(p))}</td><td>${n(p.count)}</td><td>${p.dateOnly?'Admin nhập':p.source==='public'?'Máy quét TikTok':p.source==='archive'?'Lưu từ Mở rộng':'TikTok API'}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có mốc đã ghi nhận.</td></tr>'}</tbody></table></div>`);
 }
 function channelFollowerHelp_(){
+ if(!channelPublic_()){
  channelDialog_('Cách tính follower theo tháng',`<ol><li><b>Tháng 10/2026:</b> giữ nguyên mốc thực tế 01/10 Admin đã nhập. Mức tăng bằng số cuối kỳ đã ghi nhận trừ mốc này.</li><li><b>Từ tháng 11:</b> dùng lần đồng bộ thực tế đầu tiên trong ngày 01 theo giờ Việt Nam làm mốc tháng. Đồng bộ trong ngày 01 để có mốc; các lần quét sau giữ nguyên mốc đó. Riêng tháng 11/2026, nếu thiếu mốc API ngày 01/11, Admin có thể bổ sung số thực tế tại Quản lý kênh → Mốc follower 01/11; nguồn ghi rõ Admin nhập. Các tháng khác thiếu mốc ngày 01 vẫn báo “—”.</li><li><b>Tổng tăng:</b> cộng mức tăng của các kênh đủ dữ liệu và ghi số kênh đã tính. <b>Trung bình:</b> tổng tăng chia số kênh đủ dữ liệu của toàn team trong phạm vi tài khoản; kênh chưa có mốc không được coi là 0.</li><li>Cột Follow hiển thị <b>số hiện tại / mức tăng tháng</b>. Chọn tháng để xem tăng trưởng của tháng đó. Với tuần/khoảng ngày, dùng tháng chứa ngày cuối kỳ, tối đa hôm nay. View/Like/Share vẫn theo video đăng trong kỳ.</li><li>Để lấy follower, bật quyền <code>user.info.stats</code> trên TikTok for Developers; chủ kênh bấm <b>Cấp quyền follow</b> và đồng ý. Mỗi lần đồng bộ sẽ lưu số thực tế; ứng dụng chỉ tự đồng bộ khi đang mở trang.</li><li>Bấm số Follow để xem lịch sử, ngày giờ và nguồn của mỗi mốc. TikTok API không trả lại số follower lịch sử chưa từng ghi nhận.</li></ol>`);
+  return;
+ }
+ channelDialog_('Cách tính follower theo tháng',`<ol><li><b>Tháng 10/2026:</b> giữ nguyên mốc thực tế 01/10 Admin đã nhập. Mức tăng bằng số cuối kỳ đã ghi nhận trừ mốc này.</li><li><b>Tháng 11/2026</b> dùng số TikTok ghi nhận đầu tiên ngày 01/11 hoặc số thực tế Admin đã bổ sung.</li><li><b>Từ tháng 12/2026</b> tự lấy số ghi nhận cuối cùng của ngày cuối tháng trước theo giờ Việt Nam. Nếu thiếu, bảng dùng lần ghi nhận đầu tiên ngày 01 hoặc lượt gần nhất đã lưu trong tháng trước. Mức tăng bằng số cuối kỳ trừ mốc này. Bấm mức tăng để xem ngày giờ và nguồn. Kênh thiếu dữ liệu đối chiếu hiển thị “—”.</li><li><b>Tổng tăng:</b> cộng mức tăng của các kênh đủ dữ liệu và ghi số kênh đã tính. <b>Trung bình:</b> tổng tăng chia số kênh đủ dữ liệu của toàn team trong phạm vi tài khoản; kênh chưa có mốc không được coi là 0.</li><li>Cột Follow hiển thị <b>số hiện tại / mức tăng tháng</b>. Chọn tháng để xem tăng trưởng của tháng đó. Với tuần/khoảng ngày, dùng tháng chứa ngày cuối kỳ, tối đa hôm nay. View/Like/Share vẫn theo video đăng trong kỳ.</li><li>Để lấy follower, bật quyền <code>user.info.stats</code> trên TikTok for Developers; chủ kênh bấm <b>Cấp quyền follow</b> và đồng ý. Mỗi lần đồng bộ sẽ lưu số thực tế; ứng dụng chỉ tự đồng bộ khi đang mở trang.</li><li>Bấm số Follow để xem lịch sử, ngày giờ và nguồn của mỗi mốc. TikTok API không trả lại số follower lịch sử chưa từng ghi nhận.</li></ol>`);
 }
 function channelFollowerBaseline_(){
  if(!isAdmin())return;const list=(channelView_.data?.trainers||[]).filter(t=>t.handle),e=channelEscape_;
@@ -23962,8 +24460,8 @@ function channelCompactSummary_(report,trainers,period){
  const follower=FollowerModel.report(trainers,period),team=FollowerModel.report(channelView_.data?.trainers||trainers,period),e=channelEscape_,known=report.totals.known;
  const progress=report.complete&&report.totals.target?channelNumber_(Math.round(report.totals.actual/report.totals.target*1000)/10)+'%':known+'/'+trainers.length+' kênh có dữ liệu';
  const average=team.average===null?'—':(team.average>0?'+':'')+new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(team.average),teamLabel=isAdmin()||channelView_.data?.overviewScope==='team'?'TB toàn team':'TB khu vực';
- const coverage=follower.comparable+'/'+trainers.length+' kênh · từ '+follower.label.slice(0,5),averageTip='Trung bình = tổng tăng / số kênh đủ dữ liệu trong phạm vi tài khoản: '+team.comparable+'/'+team.total+' kênh. '+(team.complete?'Đã đủ dữ liệu.':'Chưa đủ dữ liệu toàn bộ; không tính kênh thiếu mốc là 0.');
- return `<div class="channel-summary channel-summary-compact"><div class="channel-stat"><span>Bài đăng</span><strong>${channelFollowerCount_(known?report.totals.actual:null)}<em> / ${channelNumber_(report.totals.target)}</em></strong><small>${e(progress)}</small></div><div class="channel-stat channel-follow-stat"><span>↑ Tăng follow</span><strong title="${e((follower.complete?'Tổng tăng':'Tổng tăng đã ghi nhận')+' từ '+follower.label+': '+channelFollowerSigned_(follower.delta))}">${channelFollowerCount_(follower.delta,true)}</strong><small class="channel-team-average" title="${e(averageTip)}">${teamLabel}: <b>${e(average)}</b><span class="channel-average-unit"> FL/Trainer</span>${team.complete?'':` <span class="channel-average-coverage">(${team.comparable}/${team.total})</span>`}</small><small class="channel-follow-coverage">${e(coverage)} <button type="button" class="channel-stat-info" data-channel-follow-help title="Cách tính follower">ⓘ</button></small></div><div class="channel-stat channel-view-stat" title="Tổng lượt xem hiện tại của video đăng trong kỳ, theo bộ lọc đang chọn; không phải lượt xem tăng riêng trong kỳ."><span>◉ View</span><strong>${channelFollowerCount_(report.totals.viewKnown?report.totals.views:null)}</strong><small>Video trong kỳ${report.totals.viewKnown<trainers.length?` · ${report.totals.viewKnown}/${trainers.length} kênh có số View`:""}</small></div><div class="channel-stat channel-like-stat"><span>♥ Like</span><strong>${channelFollowerCount_(known?report.totals.likes:null)}</strong><small>Video trong kỳ</small></div><div class="channel-stat channel-share-stat"><span>↗ Share</span><strong>${channelFollowerCount_(known?report.totals.shares:null)}</strong><small>Video trong kỳ</small></div></div>`;
+ const coverage=follower.comparable+'/'+trainers.length+' kênh · '+follower.growthPeriod,averageTip='Trung bình = tổng tăng / số kênh đủ dữ liệu trong phạm vi tài khoản: '+team.comparable+'/'+team.total+' kênh. '+(team.complete?'Đã đủ dữ liệu.':'Chưa đủ dữ liệu toàn bộ; không tính kênh thiếu mốc là 0.');
+ return `<div class="channel-summary channel-summary-compact"><div class="channel-stat"><span>Bài đăng</span><strong>${channelFollowerCount_(known?report.totals.actual:null)}<em> / ${channelNumber_(report.totals.target)}</em></strong><small>${e(progress)}</small></div><div class="channel-stat channel-follow-stat"><span>↑ Tăng follow</span><strong title="${e((follower.complete?'Tổng tăng':'Tổng tăng đã ghi nhận')+' '+follower.growthPeriod+' · '+channelFollowerSigned_(follower.delta))}">${channelFollowerCount_(follower.delta,true)}</strong><small class="channel-team-average" title="${e(averageTip)}">${teamLabel}: <b>${e(average)}</b><span class="channel-average-unit"> FL/Trainer</span>${team.complete?'':` <span class="channel-average-coverage">(${team.comparable}/${team.total})</span>`}</small><small class="channel-follow-coverage">${e(coverage)} <button type="button" class="channel-stat-info" data-channel-follow-help title="Cách tính follower">ⓘ</button></small></div><div class="channel-stat channel-view-stat" title="Tổng lượt xem hiện tại của video đăng trong kỳ, theo bộ lọc đang chọn; không phải lượt xem tăng riêng trong kỳ."><span>◉ View</span><strong>${channelFollowerCount_(report.totals.viewKnown?report.totals.views:null)}</strong><small>Video trong kỳ${report.totals.viewKnown<trainers.length?` · ${report.totals.viewKnown}/${trainers.length} kênh có số View`:""}</small></div><div class="channel-stat channel-like-stat"><span>♥ Like</span><strong>${channelFollowerCount_(known&&(!channelPublic_()||report.rows.some(t=>t.likes!==null))?report.totals.likes:null)}</strong><small>Video trong kỳ</small></div><div class="channel-stat channel-share-stat"><span>↗ Share</span><strong>${channelFollowerCount_(known&&(!channelPublic_()||report.rows.some(t=>t.shares!==null))?report.totals.shares:null)}</strong><small>Video trong kỳ</small></div>${channelPublic_()?trainerPerformanceCards_(report):''}</div>`;
 }
 function channelMetricCompact_(value,signed=false){return value===null||value===undefined?'—':(signed&&value>0?'+':'')+new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1}).format(value);}
 function channelMetricsCard_(report,period){
@@ -23975,7 +24473,7 @@ function channelMetricsCard_(report,period){
   const follow=`<button type="button" class="channel-follow-detail channel-follow-pair" data-channel-followers="${e(t.id)}" aria-label="${e(tip)}"><span class="channel-follow-now${Math.abs(f.current||0)>=10000?' channel-follow-abbreviate':''}">${channelFollowerCount_(f.current)}</span><span class="channel-follow-gain ${tone}${Math.abs(value||0)>=10000?' channel-follow-abbreviate':''}">${channelFollowerCount_(value,true)}</span></button>`;
   return `<div role="cell" class="channel-metric-cell ${tone}${kind==='follow'?' channel-follow-cell':''}" title="${e(tip)}"><div class="channel-metric-number">${kind==='follow'?follow:e(channelMetricCompact_(value))}</div><div class="channel-metric-track ${kind} ${unknown?'unknown':''}" aria-hidden="true"><i style="left:${left}%;width:${width}%"></i></div></div>`;
  }
- return `<section class="channel-card channel-metrics-card channel-interaction-panel"><div class="channel-panel-title"><h3>Follow · View · Like · Share</h3><button type="button" class="channel-chart-help" data-channel-follow-help title="Cách tính các chỉ số">ⓘ</button></div><p class="channel-panel-caption">Follow: hiện tại / tăng từ ${e(range.label)} · View, Like, Share trong kỳ</p><div class="channel-metrics-table" role="table" aria-label="Bài đăng, follower hiện tại và tăng trong tháng, view, like và share"><div class="channel-metrics-row channel-metrics-head" role="row"><div role="columnheader">Trainer</div><div role="columnheader" class="channel-mobile-posts">Bài đăng</div><div role="columnheader" title="Follower hiện tại đứng trước, mức tăng từ đầu tháng đứng sau">↑ Follow</div><div role="columnheader">◉ View</div><div role="columnheader">♥ Like</div><div role="columnheader">↗ Share</div></div>${rows.map(({trainer:t,follower:f})=>`<div class="channel-metrics-row" role="row"><div role="rowheader" class="channel-metric-trainer"><strong title="${e(t.name)}">${channelTrainerLabel_(t)}</strong><small>${e(t.region)}</small></div><div role="cell" class="channel-mobile-posts channel-mobile-post-value" title="${t.known?t.actual+'/'+t.target+' bài · '+channelNumber_(t.pct)+'%':'Chưa đồng bộ bài đăng'}">${t.known?channelMetricCompact_(t.actual)+'/'+channelMetricCompact_(t.target):'—'}</div>${metric(f.delta,maxFollow,'follow',t,f)}${metric(t.views,maxView,'view',t,f)}${metric(t.likes,maxLike,'like',t,f)}${metric(t.shares,maxShare,'share',t,f)}</div>`).join('')||'<div class="channel-empty">Chưa có Trainer trong phạm vi.</div>'}</div><details class="channel-metric-note"><summary>Cách đọc số liệu</summary><p>Xếp giảm dần theo tăng follow; bằng nhau xét tổng View + Like + Share, bằng tiếp giữ thứ tự ổn định. Huy hiệu cúp dành cho một kênh có mức tăng follow dương cao nhất; ngọn lửa dành cho một kênh có tổng View + Like + Share lớn nhất trong kỳ. Một kênh có thể nhận cả hai. Chỉ xét số liệu đã có trong bộ lọc; không gán huy hiệu khi chỉ số bằng 0 hoặc chưa đủ dữ liệu. Follow: số hiện tại đứng trước / mức tăng đứng sau. Tháng 10/2026 giữ mốc 01/10 Admin đã nhập; từ tháng 11 dùng lần đồng bộ thực tế đầu tiên trong ngày 01, theo giờ Việt Nam. Đồng bộ trong ngày 01 để có mốc; riêng tháng 11/2026 Admin có thể bổ sung mốc thực tế 01/11 khi API chưa có, nguồn Admin nhập. Các trường hợp thiếu mốc khác hiển thị “—”. Tổng tăng là tổng các kênh đủ dữ liệu, kèm số kênh đã tính. Trung bình tính trên các kênh đủ dữ liệu của toàn team trong phạm vi được xem, không tính kênh thiếu mốc là 0. Khi chọn tuần/khoảng ngày, mức tăng tính từ ngày 01 của tháng chứa ngày cuối kỳ (tối đa hôm nay) đến mốc cuối đã ghi trong kỳ. View/Like/Share: tổng mới nhất của video đăng trong kỳ, không phải lượt tăng riêng trong kỳ. Rê chuột vào số để xem đầy đủ; bấm Follow để xem lịch sử.</p></details></section>`;
+ return `<section class="channel-card channel-metrics-card channel-interaction-panel"><div class="channel-panel-title"><h3>Follow · View · Like · Share</h3><button type="button" class="channel-chart-help" data-channel-follow-help title="Cách tính các chỉ số">ⓘ</button></div><p class="channel-panel-caption">Follow hiện tại / tăng ${e(range.growthPeriod)} · View, Like, Share trong kỳ</p><div class="channel-metrics-table" role="table" aria-label="Bài đăng, follower hiện tại và tăng trong tháng, view, like và share"><div class="channel-metrics-row channel-metrics-head" role="row"><div role="columnheader">Trainer</div><div role="columnheader" class="channel-mobile-posts">Bài đăng</div><div role="columnheader" title="Follower hiện tại đứng trước, mức tăng từ đầu tháng đứng sau">↑ Follow</div><div role="columnheader">◉ View</div><div role="columnheader">♥ Like</div><div role="columnheader">↗ Share</div></div>${rows.map(({trainer:t,follower:f})=>`<div class="channel-metrics-row" role="row"><div role="rowheader" class="channel-metric-trainer"><strong title="${e(t.name)}">${channelTrainerLabel_(t)}</strong><small>${e(t.region)}</small></div><div role="cell" class="channel-mobile-posts channel-mobile-post-value" title="${t.known?t.actual+'/'+t.target+' bài · '+channelNumber_(t.pct)+'%':'Chưa đồng bộ bài đăng'}">${t.known?channelMetricCompact_(t.actual)+'/'+channelMetricCompact_(t.target):'—'}</div>${metric(f.delta,maxFollow,'follow',t,f)}${metric(t.views,maxView,'view',t,f)}${metric(t.likes,maxLike,'like',t,f)}${metric(t.shares,maxShare,'share',t,f)}</div>`).join('')||'<div class="channel-empty">Chưa có Trainer trong phạm vi.</div>'}</div><details class="channel-metric-note"><summary>Cách đọc số liệu</summary><p>Xếp giảm dần theo tăng follow; bằng nhau xét tổng View + Like + Share, bằng tiếp giữ thứ tự ổn định. Huy hiệu cúp dành cho một kênh có mức tăng follow dương cao nhất; ngọn lửa dành cho một kênh có tổng View + Like + Share lớn nhất trong kỳ. Một kênh có thể nhận cả hai. Chỉ xét số liệu đã có trong bộ lọc; không gán huy hiệu khi chỉ số bằng 0 hoặc chưa đủ dữ liệu. Follow: số hiện tại đứng trước / mức tăng đứng sau. Tháng 10/2026 giữ mốc 01/10 Admin đã nhập; từ tháng 11 dùng lần đồng bộ thực tế đầu tiên trong ngày 01, theo giờ Việt Nam. Đồng bộ trong ngày 01 để có mốc; riêng tháng 11/2026 Admin có thể bổ sung mốc thực tế 01/11 khi API chưa có, nguồn Admin nhập. Các trường hợp thiếu mốc khác hiển thị “—”. Tổng tăng là tổng các kênh đủ dữ liệu, kèm số kênh đã tính. Trung bình tính trên các kênh đủ dữ liệu của toàn team trong phạm vi được xem, không tính kênh thiếu mốc là 0. Khi chọn tuần/khoảng ngày, mức tăng tính từ ngày 01 của tháng chứa ngày cuối kỳ (tối đa hôm nay) đến mốc cuối đã ghi trong kỳ. View/Like/Share: tổng mới nhất của video đăng trong kỳ, không phải lượt tăng riêng trong kỳ. Rê chuột vào số để xem đầy đủ; bấm Follow để xem lịch sử.</p></details></section>`;
 }
 function channelBindCompact_(root){
  const details=root.querySelector('#channelManagement');
