@@ -85,3 +85,33 @@ deadline trống khi không còn việc đến lượt cần nhắc. Những th�
 ngày giờ không được coi là đã tạo lịch. Các nguồn dữ liệu/Secrets, dashboard
 và nội dung KPI không đổi theo chính sách nhắc deadline này.
 
+## Deadline chiến dịch trên Home
+
+Lịch chiến dịch được đọc từ hậu tố ngày trong tên chiến dịch của dashboard,
+bao gồm lịch kéo từ tháng 12 sang tháng 1. Từ 3 ngày trước hạn đến hết ngày
+deadline theo Asia/Saigon, Ollie thêm phần **Chiến dịch cận deadline** vào
+chính bản KPI riêng hằng ngày lúc 08:00 của từng Trainer.
+
+Không tạo thêm người nhận, loại tin nhắn hay lượt gửi. Sổ xác nhận KPI hiện
+có tiếp tục bảo vệ tin đã được tiếp nhận và kết quả chưa rõ. Ngày thiếu hoặc
+không hợp lệ không được suy đoán thành deadline. Chiến dịch đã đánh dấu hoàn
+thành, tiến độ đã đạt đủ Target, hoặc xác nhận không có Target được giao thì
+không nhắc lại.
+
+Tiến độ lấy đúng ID chiến dịch và Trainer. Workshop đối tác ghi rõ số liệu
+chung khu vực. Khi hai chiến dịch Workshop nội bộ đang dùng tổng tháng nhưng
+chưa có nguồn riêng, lời nhắc chỉ ghi **chưa có đủ Target/kết quả riêng**.
+Lỗi đọc kỳ trước không biến thành số 0 và không thay thế KPI kỳ đang xem.
+
+Đẩy thay đổi mã nguồn không kích hoạt gửi bù KPI. Phần bổ sung có hiệu lực
+trong các lượt KPI được lịch hiện có chạy tiếp theo; không đổi Secrets, giờ
+gửi, nhánh sổ gửi hoặc dữ liệu chiến dịch.
+
+Lượt xem thử do Nghĩa yêu cầu dùng một push riêng chỉ thay
+`campaign-preview-trigger.json`, được kiểm tra phạm vi commit, thời hạn yêu
+cầu và chỉ chấp nhận lần chạy đầu. Job xem thử chỉ gửi một tin riêng tới tài
+khoản leader đã có trong cấu hình; job KPI thông thường được bỏ qua ở lượt
+này. Job không khôi phục/ghi sổ KPI, không gửi Trainer hoặc nhóm, và chỉ báo
+được tiếp nhận khi DingTalk trả mã xác nhận. Kết quả chưa rõ không tự thử lại.
+
+
