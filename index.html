@@ -15936,7 +15936,7 @@ function pgBuildTotals_(rows){
   const noChannelVideo=!observed.length&&rows.length>0&&rows.every(p=>p.sourceReady&&!p.channels.length)?0:null;
   const video=sum('videoCount')??noChannelVideo;
   const avgViews=video>0&&observed.every(p=>pgBuildKnown_(p.stats.videoCount)&&pgBuildKnown_(p.stats.views))?views/video:null;
-  return {total:rows.length,has:rows.filter(p=>p.channels.length).length,channels:handles.size,missing:rows.filter(p=>!p.channels.length).length,coverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,hrCoverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,observed:observed.length,full:rows.filter(p=>p.stats.complete).length,video,views,avgViews,likes,shares,comments,engagement,engagementRate,completed:target===null?null:rows.filter(p=>p.stats.completed).length,target:target===null?null:target*rows.length,credited:target===null?null:rows.reduce((n,p)=>n+Math.min(p.stats.videoCount??0,target),0)};
+  return {total:rows.length,has:rows.filter(p=>p.channels.length).length,channels:handles.size,missing:rows.filter(p=>!p.channels.length).length,coverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,hrCoverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,observed:observed.length,full:rows.filter(p=>p.stats.complete).length,video,videosOver1000:sum('videosOver1000')??noChannelVideo,views,avgViews,likes,shares,comments,engagement,engagementRate,completed:target===null?null:rows.filter(p=>p.stats.completed).length,target:target===null?null:target*rows.length,credited:target===null?null:rows.reduce((n,p)=>n+Math.min(p.stats.videoCount??0,target),0)};
 }
 function pgBuildPerformanceCompare_(a,b){
   const value=v=>pgBuildKnown_(v)?v:-1;
@@ -16022,15 +16022,15 @@ function pgBuildRenderGroups_(rows){
     const t=g.totals,fmt=key=>total?comparisons[key].format(t[key]):pgBuildGroupMetricHtml_(g,comparisons[key]);
     const name=total?escapeHtml(g.label)+'<small>'+escapeHtml(g.region)+'</small>':escapeHtml(g.label)+(st.group==='sale'?'<small>'+escapeHtml(g.region)+'</small>':'');
     const attr=total?'class="pgb-group-total"':'data-pgb-group-row="'+escapeHtml(g.key)+'"';
-    return '<tr '+attr+'><td class="pgb-owner">'+name+'</td><td><b>'+t.total+' HR</b><small>'+t.has+' HR có '+t.channels+' kênh</small></td><td>'+t.missing+' HR</td><td>'+pgBuildPercent_(t.coverage)+pgBuildMeter_(t.has,t.total)+'</td>'+
+    return '<tr '+attr+'><td class="pgb-owner">'+name+'</td><td><b>'+t.total+' HR</b><small>'+t.has+' HR có '+t.channels+' kênh</small><small>Thiếu '+t.missing+' · Phủ '+pgBuildPercent_(t.coverage)+'</small></td>'+
       '<td class="pgb-total-cell"><b>'+fmt('video')+'</b> / '+pgBuildNumber_(t.target)+pgBuildMeter_(t.credited,t.target)+'<small>'+(t.completed===null?'Chưa chọn mục tiêu':t.completed+'/'+t.total+' PG đạt')+'</small></td>'+
-      '<td><b>'+fmt('avgViews')+'</b></td><td><b>'+fmt('views')+' view</b><div class="pgb-mini-metrics"><span>'+pgBuildIcon_('like')+' '+pgBuildNumber_(t.likes)+'</span><span>'+pgBuildIcon_('share')+' '+pgBuildNumber_(t.shares)+'</span><span>'+pgBuildIcon_('comment')+' '+pgBuildNumber_(t.comments)+'</span></div><small>'+pgBuildNumber_(t.engagement)+' tương tác · '+fmt('engagementRate')+'</small></td></tr>';
+      '<td><b>'+pgBuildNumber_(t.videosOver1000)+'</b></td><td><b>'+fmt('avgViews')+'</b></td><td><b>'+fmt('views')+' view</b><div class="pgb-mini-metrics"><span>'+pgBuildIcon_('like')+' '+pgBuildNumber_(t.likes)+'</span><span>'+pgBuildIcon_('share')+' '+pgBuildNumber_(t.shares)+'</span><span>'+pgBuildIcon_('comment')+' '+pgBuildNumber_(t.comments)+'</span></div><small>'+pgBuildNumber_(t.engagement)+' tương tác · '+fmt('engagementRate')+'</small></td></tr>';
   };
   const people=st.report?.people||[];
   const total=people.length?{label:isAdmin()?'Miền Trung':'Tổng khu vực',region:isAdmin()?'Toàn miền trong kỳ':session.region,totals:pgBuildTotals_(people)}:null;
-  const body=visible.length?visible.map(g=>row(g)).join(''):'<tr><td colspan="7">Không có PGs phù hợp bộ lọc.</td></tr>';
+  const body=visible.length?visible.map(g=>row(g)).join(''):'<tr><td colspan="6">Không có PGs phù hợp bộ lọc.</td></tr>';
   const footer=total?'<tfoot>'+row(total,true)+'</tfoot>':'';
-  pgb_('pgBuildGroups').innerHTML=groups.length||total?'<table class="pgb-grid"><thead><tr><th>Nhóm</th><th>HR / Kênh</th><th>Còn thiếu</th><th>Độ phủ kênh/HR</th><th>Video / Mục tiêu</th><th scope="col">TB view/video</th><th>Hiệu quả kênh</th></tr></thead><tbody>'+body+'</tbody>'+footer+'</table>':'<div class="pgb-empty">Không có PGs phù hợp bộ lọc.</div>';
+  pgb_('pgBuildGroups').innerHTML=groups.length||total?'<table class="pgb-grid"><thead><tr><th>Nhóm</th><th>HR / Kênh</th><th>Video / Mục tiêu</th><th scope="col" title="Lượt xem đã ghi nhận cao hơn 1.000">Video &gt;1.000 view</th><th scope="col">TB view/video</th><th>Hiệu quả kênh</th></tr></thead><tbody>'+body+'</tbody>'+footer+'</table>':'<div class="pgb-empty">Không có PGs phù hợp bộ lọc.</div>';
   pgb_('pgBuildGroupPagination').hidden=full;
   if(full)pgb_('pgBuildGroupPagination').innerHTML='';else pgBuildPagination_('pgBuildGroupPagination',groups.length,st.pages.groups,'groups','nhóm');
   pgBuildRenderGroupInsights_(comparisons,st.group,groups.length>0);
