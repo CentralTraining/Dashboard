@@ -3463,6 +3463,7 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
   #tab-pgbuild input:focus,#tab-pgbuild select:focus{outline:2px solid #98e2e5;outline-offset:1px;}
   #tab-pgbuild .pgb-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0;}
   #tab-pgbuild .pgb-metrics{grid-template-columns:repeat(6,minmax(0,1fr));}
+  #tab-pgbuild #pgBuildAllocationMetrics{grid-template-columns:repeat(3,minmax(0,1fr));}
   #tab-pgbuild .pgb-card{min-width:0;background:#fff;border:1px solid var(--pgb-line);border-radius:15px;padding:19px 18px;}
   #tab-pgbuild .pgb-cards>.pgb-empty{grid-column:1/-1;}
   #tab-pgbuild .pgb-card-head{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:13px;}
@@ -3705,6 +3706,21 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 #tab-pgbuild h3{font-size:18px;}
 #tab-pgbuild .pgb-section-head p,#tab-pgbuild .pgb-help{font-size:12px;margin-top:4px;line-height:1.45;}
 #tab-pgbuild .pgb-group-count{font-size:12px;margin-bottom:8px;}
+#tab-pgbuild #pgBuildGroups .pgb-grid th{background:#d9eee4;color:#133b31;font-weight:800;}
+#tab-pgbuild #pgBuildGroups .pgb-grid td{color:#203731;font-weight:600;}
+#tab-pgbuild #pgBuildGroups .pgb-grid td b,#tab-pgbuild #pgBuildGroups .pgb-owner{font-weight:800;}
+#tab-pgbuild #pgBuildGroups .pgb-grid small,#tab-pgbuild #pgBuildGroups .pgb-mini-metrics{color:#3f5a53;font-weight:600;}
+#tab-pgbuild .pgb-group-extreme{display:inline-block;padding:1px 5px;border-radius:5px;font-weight:800;white-space:nowrap;}
+#tab-pgbuild .pgb-group-extreme.high{background:#d4efdd;color:#075434;}
+#tab-pgbuild .pgb-group-extreme.low{background:#f9dce2;color:#8c233a;}
+#tab-pgbuild #pgBuildGroups .pgb-grid .pgb-group-total td{background:#dff1e5;border-top:2px solid #94c5ab;color:#153f30;}
+#tab-pgbuild .pgb-group-insights{margin-top:12px;padding-top:12px;border-top:1px solid var(--pgb-line);}
+#tab-pgbuild .pgb-group-insights h4{margin:0 0 6px;font-size:15px;color:var(--pgb-ink);}
+#tab-pgbuild .pgb-group-insights .pgb-mini{gap:5px;overflow-wrap:anywhere;}
+#tab-pgbuild .pgb-group-insights .pgb-group-result{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 9px;margin-top:4px;}
+#tab-pgbuild .pgb-group-insights .pgb-mini small{color:#3f5a53;line-height:1.4;}
+@media(max-width:470px){#tab-pgbuild .pgb-group-insights .pgb-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
 #tab-pgbuild .pgb-grid{font-size:13px;}
 #tab-pgbuild .pgb-grid th,#tab-pgbuild .pgb-grid td{padding:10px 11px;line-height:1.45;}
 #tab-pgbuild .pgb-grid th{font-size:12px;}
@@ -3919,7 +3935,9 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
     <div class="pgb-capture-tools"><small>Thẻ số liệu & chỉ số tổng hợp · PNG</small><button type="button" class="secondary" id="pgBuildCaptureAllocation" data-pgb-capture="allocation" disabled title="Tải ảnh PNG gồm thẻ số liệu và bảng phân bổ theo bộ lọc đang xem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Chụp ảnh</span></button></div>
     <div class="pgb-cards" id="pgBuildAllocationCards"></div>
     <div class="pgb-stage-line"><strong>Giai đoạn mục tiêu</strong><select id="pgBuildStage"><option value="__month__">Theo tháng đang xem</option></select><span class="pgb-period-chip" id="pgBuildPeriod"></span></div>
-    <section class="pgb-section"><div class="pgb-section-head"><div><h3>Phân bổ đội ngũ</h3><p>Độ phủ và hiệu quả kênh theo khu vực, Trainer hoặc Sale.</p></div><div class="pgb-group-modes" id="pgBuildGroupModes"><button type="button" data-pgb-group="region" class="active">Khu vực</button><button type="button" data-pgb-group="trainer">Trainer</button><button type="button" data-pgb-group="sale">Sale</button></div></div><p class="pgb-group-count" id="pgBuildGroupCount"></p><div class="pgb-scroll" data-mobile-scroll tabindex="0"><div id="pgBuildGroups"></div></div><div class="pagination-bar" id="pgBuildGroupPagination"></div></section>
+    <div class="pgb-cards pgb-metrics" id="pgBuildAllocationMetrics"></div>
+    <div class="pgb-view-band-cards" id="pgBuildAllocationViewBandCards"></div>
+    <section class="pgb-section"><div class="pgb-section-head"><div><h3>Phân bổ đội ngũ</h3><p>Độ phủ và hiệu quả kênh theo khu vực, Trainer hoặc Sale.</p></div><div class="pgb-group-modes" id="pgBuildGroupModes"><button type="button" data-pgb-group="region" class="active">Khu vực</button><button type="button" data-pgb-group="trainer">Trainer</button><button type="button" data-pgb-group="sale">Sale</button></div></div><p class="pgb-group-count" id="pgBuildGroupCount"></p><div class="pgb-scroll" data-mobile-scroll tabindex="0"><div id="pgBuildGroups"></div></div><div class="pagination-bar" id="pgBuildGroupPagination"></div><div id="pgBuildGroupInsights" class="pgb-group-insights" hidden></div></section>
     <details id="pgBuildSettings" class="pgb-section pgb-stage-settings" hidden><summary>Mục tiêu theo giai đoạn · Admin lưu và sửa</summary><form id="pgBuildStageForm"><input id="pgBuildStageId" type="hidden"><div class="pgb-phase-form"><label class="pgb-label wide">Tên giai đoạn<input id="pgBuildStageName" maxlength="80" required placeholder="Tên giai đoạn xây kênh"></label><label class="pgb-label">Từ ngày<input id="pgBuildStageFrom" type="date" required></label><label class="pgb-label">Đến ngày<input id="pgBuildStageTo" type="date" required></label><label class="pgb-label">Mục tiêu video / PG<input id="pgBuildStageTarget" type="number" min="1" max="5000" step="1" required placeholder="Anh tự nhập"></label><label class="pgb-label wide">Hashtag tính tiến độ · khớp 1 hashtag là đủ<textarea id="pgBuildStageTags" rows="3" maxlength="5000" aria-describedby="pgBuildStageTagsHelp" placeholder="#hashtag1&#10;#hashtag2&#10;#hashtag3"></textarea><small id="pgBuildStageTagsHelp">Dán tối đa 50 hashtag khác nhau, mỗi dòng một hashtag hoặc cách bằng dấu phẩy, chấm phẩy, khoảng trắng. Video khớp ít nhất 1 hashtag được tính vào target; khớp nhiều hashtag vẫn chỉ tính 1 bài. Không phân biệt hoa/thường. Để trống: tính mọi video đã đọc trong kỳ.</small></label></div><div class="pgb-phase-actions"><button type="submit" class="primary" id="pgBuildSaveStage">Lưu giai đoạn</button><button type="button" class="secondary" id="pgBuildEditStage">Sửa giai đoạn</button><button type="button" class="secondary" id="pgBuildNewStage">Tạo giai đoạn mới</button></div></form><div class="pgb-phase-actions"><label><input type="checkbox" id="pgBuildAutoScan"> Tự quét 2 lần/ngày: 06:00 và 13:00 giờ Việt Nam</label><button type="button" class="secondary" id="pgBuildSaveAuto">Lưu lịch quét</button></div><p class="pgb-help">Mục tiêu áp dụng cho toàn bộ giai đoạn. Video vượt chỉ tiêu của một PG không bù cho PG khác.</p></details>
   </div>
   <div id="pgBuildProgress" role="tabpanel" hidden>
@@ -3942,7 +3960,7 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
     <p class="pgb-ranking-footnote">Các bảng tính theo dữ liệu đã ghi nhận. Cùng tổng tương tác: ưu tiên tỷ lệ tương tác/View, rồi View. “Một phần” nghĩa là còn thiếu số liệu; dấu — chưa được xếp hạng.</p>
   </div>
   <section class="pgb-section" id="pgBuildPeopleSection"><div class="pgb-section-head"><div><h3 id="pgBuildPeopleTitle">Danh sách phân bổ PGs</h3><p id="pgBuildPeopleNote"></p></div><select id="pgBuildPeopleState" aria-label="Lọc tình trạng PGs" style="width:auto;max-width:100%;"><option value="">Tất cả PGs</option><option value="missing">Chưa có kênh</option><option value="pending">Chưa đọc đủ số liệu</option><option value="complete">Đạt mục tiêu</option><option value="remaining">Chưa đạt mục tiêu</option><option value="shared">Kênh trùng nhiều Code</option></select></div><div class="pgb-people-scroll" data-mobile-scroll tabindex="0"><div id="pgBuildPeople" class="pgb-people-table"></div></div><div class="pagination-bar" id="pgBuildPagination"></div></section>
-  <section class="pgb-section" id="pgBuildVideoGroupsSection" hidden><div class="pgb-section-head"><div><h3>Phân nhóm video</h3><p id="pgBuildVideoGroupNote"></p></div></div><div class="pgb-video-band-picker" role="group" aria-label="Chọn nhóm video theo view"><button type="button" data-pgb-view-band="gte1000">≥1.000 view</button><button type="button" data-pgb-view-band="300to999">300–&lt;1.000 view</button><button type="button" data-pgb-view-band="lt300">&lt;300 view</button></div><div id="pgBuildVideoGroupRows" data-pgb-private-list></div><div class="pagination-bar" id="pgBuildVideoGroupPagination"></div></section>
+  <section class="pgb-section" id="pgBuildVideoGroupsSection" tabindex="-1" aria-labelledby="pgBuildVideoGroupsTitle" hidden><div class="pgb-section-head"><div><h3 id="pgBuildVideoGroupsTitle">Phân nhóm video</h3><p id="pgBuildVideoGroupNote"></p></div></div><div class="pgb-video-band-picker" role="group" aria-label="Chọn nhóm video theo view"><button type="button" data-pgb-view-band="gte1000">≥1.000 view</button><button type="button" data-pgb-view-band="300to999">300–&lt;1.000 view</button><button type="button" data-pgb-view-band="lt300">&lt;300 view</button></div><div id="pgBuildVideoGroupRows" data-pgb-private-list></div><div class="pagination-bar" id="pgBuildVideoGroupPagination"></div></section>
   <section class="pgb-section" id="pgBuildScriptsSection" hidden><div class="pgb-section-head"><div><h3>🎬 Video xu hướng theo hashtag</h3><p>Gom video đủ điều kiện theo hashtag tự gán; ưu tiên nhóm từ 3 video.</p></div><div role="group" aria-label="Phạm vi xu hướng"><button type="button" data-pgb-script-scope="period" class="active" aria-pressed="true">Kỳ đang xem</button><button type="button" data-pgb-script-scope="all" aria-pressed="false">Tất cả video đã lưu</button></div></div>
   <details id="pgBuildTrendEditor" class="pgb-trend-editor" hidden><summary>Thiết lập hashtag xu hướng</summary><form id="pgBuildTrendForm" class="pgb-trend-form"><input type="hidden" id="pgBuildTrendId"><label>Tên xu hướng<input id="pgBuildTrendName" type="text" maxlength="80" required placeholder="Tên nội dung muốn theo dõi"></label><label>Hashtag gán vào xu hướng<input id="pgBuildTrendTags" type="text" maxlength="820" required placeholder="#hashtag1, #hashtag2"></label><div class="pgb-trend-actions"><button type="submit" id="pgBuildTrendSave">Lưu xu hướng</button><button type="button" class="secondary" id="pgBuildTrendNew">Tạo mới</button><button type="button" class="secondary" id="pgBuildTrendDelete" hidden>Xóa nhóm</button></div></form><p>Tối đa 10 hashtag/nhóm, khớp ít nhất một hashtag; không phân biệt hoa/thường. Nhóm có thể sửa hoặc xóa. Áp dụng ngay trên video đã đọc, không đổi mục tiêu hoặc điều kiện hashtag của giai đoạn.</p></details>
   <div id="pgBuildScripts"></div></section>
@@ -15834,7 +15852,7 @@ document.getElementById('dataSubSelect').addEventListener('change', (e)=>{
 });
 /* Main PG channel workspace. Source roster and TikTok observations are served by a role-scoped API. */
 const PG_BUILD_PAGE_SIZE_=10;
-const pgBuildState_={context:'',report:null,scopePeople:null,reportKey:'',cache:new Map(),tab:'allocation',progressView:'overview',retailChannel:'',trackingView:'scan',trackingMetric:'views',scriptScope:'period',group:'region',overviewGroup:'region',overviewPage:1,videoBand:'gte1000',videoPage:1,videoJob:0,stageId:'',time:null,busy:false,mutating:false,mutationJob:0,job:0,pages:{allocation:1,progress:1,groups:1},kinds:{allocation:'',progress:''},timer:null,controller:null,authCancel:null,noteDrafts:new Map(),noteSaving:new Set()};
+const pgBuildState_={context:'',report:null,scopePeople:null,reportKey:'',cache:new Map(),tab:'allocation',progressView:'overview',retailChannel:'',trackingView:'scan',trackingMetric:'views',scriptScope:'period',group:'region',overviewGroup:'region',overviewPage:1,allocationVideosOpen:false,videoBand:'gte1000',videoPage:1,videoJob:0,stageId:'',time:null,busy:false,mutating:false,mutationJob:0,job:0,pages:{allocation:1,progress:1,groups:1},kinds:{allocation:'',progress:''},timer:null,controller:null,authCancel:null,noteDrafts:new Map(),noteSaving:new Set()};
 const pgBuildNorm_=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[Đđ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
 const pgBuildContext_=()=>JSON.stringify([session?.userId,session?.role,session?.trainerId,session?.region,currentMonth]);
 const pgBuildAllowed_=()=>isAdmin()||isTrainer();
@@ -15856,7 +15874,7 @@ function pgBuildWeekRange_(week){
 function pgBuildIcon_(name){const paths={video:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 8 6 4-6 4Z"/>',view:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',like:'<path d="m12 20-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6Z"/>',share:'<path d="m14 3 7 7-7 7v-5C8 12 5 15 3 20c0-9 4-13 11-13Z"/>',comment:'<path d="M21 11.5a8.5 8.5 0 0 1-12.7 7.4L3 21l1.8-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8M8 8h5"/>',engagement:'<path d="m3 13 4-4 4 6 5-10 5 6M17 11h4V7"/>',people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/>',coverage:'<path d="M4 7h6l2 3h8v9H4Z"/><path d="m8 14 3 3 5-6"/>',missing:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v1"/>',change:'<path d="m3 8 4-4 4 4M7 4v14M13 16l4 4 4-4M17 20V6"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.video)+'</svg>';}
 function pgBuildStatus_(text,error=false){pgb_('pgBuildStatus').textContent=text;pgb_('pgBuildStatus').style.color=error?'var(--red)':'var(--pgb-muted)';}
 function pgBuildQuery_(){
-  const st=pgBuildState_;if(st.tab==='allocation')return {stageId:st.stageId,includeNotes:true};
+  const st=pgBuildState_;if(st.tab==='allocation')return {stageId:st.stageId,includeNotes:true,includeInsights:true,filters:pgBuildFilters_()};
   const time=st.time||{mode:'month',...pgBuildMonthRange_(currentMonth)};
   return {stageId:time.stageId||'__month__',range:{from:time.from,to:time.to},...(st.tab==='ranking'?{includeTopVideos:true,filters:pgBuildFilters_()}:st.tab==='progress'?{includeGrowth:true,growthMonth:time.to.slice(0,7),includeInsights:true,filters:pgBuildFilters_(),insightChannel:st.retailChannel}:{})};
 }
@@ -15916,7 +15934,9 @@ function pgBuildTotals_(rows){
   const completeInteractions=observed.length>0&&observed.every(p=>['likes','shares','comments'].every(k=>pgBuildKnown_(p.stats[k])));
   const engagement=completeInteractions?likes+shares+comments:null,engagementRate=engagement!==null&&views>0&&observed.every(p=>pgBuildKnown_(p.stats.views))?engagement/views*100:null;
   const noChannelVideo=!observed.length&&rows.length>0&&rows.every(p=>p.sourceReady&&!p.channels.length)?0:null;
-  return {total:rows.length,has:rows.filter(p=>p.channels.length).length,channels:handles.size,missing:rows.filter(p=>!p.channels.length).length,coverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,hrCoverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,observed:observed.length,full:rows.filter(p=>p.stats.complete).length,video:sum('videoCount')??noChannelVideo,views,likes,shares,comments,engagement,engagementRate,completed:target===null?null:rows.filter(p=>p.stats.completed).length,target:target===null?null:target*rows.length,credited:target===null?null:rows.reduce((n,p)=>n+Math.min(p.stats.videoCount??0,target),0)};
+  const video=sum('videoCount')??noChannelVideo;
+  const avgViews=video>0&&observed.every(p=>pgBuildKnown_(p.stats.videoCount)&&pgBuildKnown_(p.stats.views))?views/video:null;
+  return {total:rows.length,has:rows.filter(p=>p.channels.length).length,channels:handles.size,missing:rows.filter(p=>!p.channels.length).length,coverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,hrCoverage:rows.length?rows.filter(p=>p.channels.length).length/rows.length*100:null,observed:observed.length,full:rows.filter(p=>p.stats.complete).length,video,views,avgViews,likes,shares,comments,engagement,engagementRate,completed:target===null?null:rows.filter(p=>p.stats.completed).length,target:target===null?null:target*rows.length,credited:target===null?null:rows.reduce((n,p)=>n+Math.min(p.stats.videoCount??0,target),0)};
 }
 function pgBuildPerformanceCompare_(a,b){
   const value=v=>pgBuildKnown_(v)?v:-1;
@@ -15948,11 +15968,72 @@ function pgBuildGroupRows_(rows){
 function pgBuildGroupBy_(rows,kind){
   const map=new Map();for(const p of rows){const key=kind==='trainer'?p.trainerId||pgBuildNorm_(p.region)+'|none':kind==='sale'?pgBuildNorm_(p.region)+'|'+(p.sale||'__none__'):pgBuildNorm_(p.region),label=kind==='trainer'?p.trainerName||'Chưa gán Trainer':kind==='sale'?p.sale||'Chưa xác minh Sale':p.region;if(!map.has(key))map.set(key,{key,label,region:p.region,rows:[]});map.get(key).rows.push(p);}return [...map.values()].sort((a,b)=>a.label.localeCompare(b.label,'vi'));
 }
+const PG_BUILD_GROUP_METRICS_=[
+  {key:'video',label:'Số video',format:pgBuildNumber_},
+  {key:'views',label:'Tổng view',format:pgBuildNumber_},
+  {key:'avgViews',label:'TB view/video',format:pgBuildNumber_},
+  {key:'engagementRate',label:'Tỷ lệ tương tác',format:pgBuildPercent_},
+];
+function pgBuildCompareGroupMetrics_(groups){
+  return Object.fromEntries(PG_BUILD_GROUP_METRICS_.map(metric=>{
+    const known=groups.filter(g=>pgBuildKnown_(g.totals[metric.key]));
+    const values=known.map(g=>g.totals[metric.key]);
+    const max=values.length?Math.max(...values):null,min=values.length?Math.min(...values):null;
+    const differs=metric.format(max)!==metric.format(min);
+    const extreme=value=>known.filter(g=>metric.format(g.totals[metric.key])===metric.format(value));
+    return [metric.key,{...metric,count:known.length,max,min,high:differs?extreme(max):[],low:differs?extreme(min):[]}];
+  }));
+}
+function pgBuildGroupMetricHtml_(group,metric){
+  const text=metric.format(group.totals[metric.key]);
+  const kind=metric.high.includes(group)?'high':metric.low.includes(group)?'low':'';
+  if(!kind)return text;
+  return '<span class="pgb-group-extreme '+kind+'" title="'+(kind==='high'?'Cao nhất':'Thấp nhất')+' trong phạm vi đang xem">'+text+'</span>';
+}
+function pgBuildRenderGroupInsights_(comparisons,kind,hasGroups){
+  const root=pgb_('pgBuildGroupInsights');root.hidden=!hasGroups;
+  if(!hasGroups){root.replaceChildren();return;}
+  const label={region:'Khu vực',trainer:'Trainer',sale:'Sale'}[kind];
+  const row=(metric,level,caption,value)=>{
+    const names=metric[level].map(g=>kind==='region'?g.label:g.label+' · '+g.region);
+    const compact=names.slice(0,3).join(', ')+(names.length>3?' và '+(names.length-3)+' nhóm khác':'');
+    return '<div class="pgb-group-result"><span class="pgb-group-extreme '+level+'">'+caption+'</span><b>'+metric.format(value)+'</b></div><small title="'+escapeHtml(names.join(', '))+'">'+escapeHtml(compact)+'</small>';
+  };
+  const cards=Object.values(comparisons).map(metric=>{
+    let detail;
+    if(!metric.count)detail='<small>Chưa có số liệu.</small>';
+    else if(metric.count===1)detail='<small>Chỉ có một nhóm có số liệu · '+metric.format(metric.max)+'</small>';
+    else if(!metric.high.length)detail='<small>'+metric.count+' nhóm cùng mức '+metric.format(metric.max)+'.</small>';
+    else detail=row(metric,'high','Cao nhất',metric.max)+row(metric,'low','Thấp nhất',metric.min);
+    return '<article class="pgb-mini"><b>'+metric.label+'</b>'+detail+'</article>';
+  }).join('');
+  root.innerHTML='<h4>Nhận định theo '+label+'</h4><div class="pgb-mini-grid four">'+cards+'</div>';
+}
 function pgBuildRenderGroups_(rows){
-  const st=pgBuildState_,groups=pgBuildGroupRows_(rows),full=st.group==='trainer';st.groups=groups;st.pages.groups=Math.min(st.pages.groups,Math.max(1,Math.ceil(groups.length/PG_BUILD_PAGE_SIZE_)));const start=(st.pages.groups-1)*PG_BUILD_PAGE_SIZE_,visible=full?groups:groups.slice(start,start+PG_BUILD_PAGE_SIZE_);
+  const st=pgBuildState_,groups=pgBuildGroupRows_(rows),full=st.group==='trainer';
+  st.groups=groups;
+  st.pages.groups=Math.min(st.pages.groups,Math.max(1,Math.ceil(groups.length/PG_BUILD_PAGE_SIZE_)));
+  const evaluated=groups.map(g=>({...g,totals:pgBuildTotals_(g.rows)}));
+  const comparisons=pgBuildCompareGroupMetrics_(evaluated);
+  const start=(st.pages.groups-1)*PG_BUILD_PAGE_SIZE_,visible=full?evaluated:evaluated.slice(start,start+PG_BUILD_PAGE_SIZE_);
   pgb_('pgBuildGroupCount').textContent=groups.length+' '+({region:'khu vực',trainer:'Trainer · hiển thị đầy đủ',sale:'Sale'}[st.group]);
-  pgb_('pgBuildGroups').innerHTML=groups.length?'<table class="pgb-grid"><thead><tr><th>Nhóm</th><th>HR / Kênh</th><th>Còn thiếu</th><th>Độ phủ kênh/HR</th><th>Video / Mục tiêu</th><th>Hiệu quả kênh</th></tr></thead><tbody>'+visible.map(g=>{const t=pgBuildTotals_(g.rows);return '<tr data-pgb-group-row="'+escapeHtml(g.key)+'"><td class="pgb-owner">'+escapeHtml(g.label)+(st.group==='sale'?'<small>'+escapeHtml(g.region)+'</small>':'')+'</td><td><b>'+t.total+' HR</b><small>'+t.has+' HR có '+t.channels+' kênh</small></td><td>'+t.missing+' HR</td><td>'+pgBuildPercent_(t.coverage)+pgBuildMeter_(t.has,t.total)+'</td><td class="pgb-total-cell"><b>'+pgBuildNumber_(t.video)+'</b> / '+pgBuildNumber_(t.target)+pgBuildMeter_(t.credited,t.target)+'<small>'+(t.completed===null?'Chưa chọn mục tiêu':t.completed+'/'+t.total+' PG đạt')+'</small></td><td><b>'+pgBuildNumber_(t.views)+' view</b><div class="pgb-mini-metrics"><span>'+pgBuildIcon_('like')+' '+pgBuildNumber_(t.likes)+'</span><span>'+pgBuildIcon_('share')+' '+pgBuildNumber_(t.shares)+'</span><span>'+pgBuildIcon_('comment')+' '+pgBuildNumber_(t.comments)+'</span></div><small>'+pgBuildNumber_(t.engagement)+' tương tác · '+pgBuildPercent_(t.engagementRate)+'</small></td></tr>';}).join('')+'</tbody></table>':'<div class="pgb-empty">Không có PGs phù hợp bộ lọc.</div>';
-  pgb_('pgBuildGroupPagination').hidden=full;if(full)pgb_('pgBuildGroupPagination').innerHTML='';else pgBuildPagination_('pgBuildGroupPagination',groups.length,st.pages.groups,'groups','nhóm');
+
+  const row=(g,total=false)=>{
+    const t=g.totals,fmt=key=>total?comparisons[key].format(t[key]):pgBuildGroupMetricHtml_(g,comparisons[key]);
+    const name=total?escapeHtml(g.label)+'<small>'+escapeHtml(g.region)+'</small>':escapeHtml(g.label)+(st.group==='sale'?'<small>'+escapeHtml(g.region)+'</small>':'');
+    const attr=total?'class="pgb-group-total"':'data-pgb-group-row="'+escapeHtml(g.key)+'"';
+    return '<tr '+attr+'><td class="pgb-owner">'+name+'</td><td><b>'+t.total+' HR</b><small>'+t.has+' HR có '+t.channels+' kênh</small></td><td>'+t.missing+' HR</td><td>'+pgBuildPercent_(t.coverage)+pgBuildMeter_(t.has,t.total)+'</td>'+
+      '<td class="pgb-total-cell"><b>'+fmt('video')+'</b> / '+pgBuildNumber_(t.target)+pgBuildMeter_(t.credited,t.target)+'<small>'+(t.completed===null?'Chưa chọn mục tiêu':t.completed+'/'+t.total+' PG đạt')+'</small></td>'+
+      '<td><b>'+fmt('avgViews')+'</b></td><td><b>'+fmt('views')+' view</b><div class="pgb-mini-metrics"><span>'+pgBuildIcon_('like')+' '+pgBuildNumber_(t.likes)+'</span><span>'+pgBuildIcon_('share')+' '+pgBuildNumber_(t.shares)+'</span><span>'+pgBuildIcon_('comment')+' '+pgBuildNumber_(t.comments)+'</span></div><small>'+pgBuildNumber_(t.engagement)+' tương tác · '+fmt('engagementRate')+'</small></td></tr>';
+  };
+  const people=st.report?.people||[];
+  const total=people.length?{label:isAdmin()?'Miền Trung':'Tổng khu vực',region:isAdmin()?'Toàn miền trong kỳ':session.region,totals:pgBuildTotals_(people)}:null;
+  const body=visible.length?visible.map(g=>row(g)).join(''):'<tr><td colspan="7">Không có PGs phù hợp bộ lọc.</td></tr>';
+  const footer=total?'<tfoot>'+row(total,true)+'</tfoot>':'';
+  pgb_('pgBuildGroups').innerHTML=groups.length||total?'<table class="pgb-grid"><thead><tr><th>Nhóm</th><th>HR / Kênh</th><th>Còn thiếu</th><th>Độ phủ kênh/HR</th><th>Video / Mục tiêu</th><th scope="col">TB view/video</th><th>Hiệu quả kênh</th></tr></thead><tbody>'+body+'</tbody>'+footer+'</table>':'<div class="pgb-empty">Không có PGs phù hợp bộ lọc.</div>';
+  pgb_('pgBuildGroupPagination').hidden=full;
+  if(full)pgb_('pgBuildGroupPagination').innerHTML='';else pgBuildPagination_('pgBuildGroupPagination',groups.length,st.pages.groups,'groups','nhóm');
+  pgBuildRenderGroupInsights_(comparisons,st.group,groups.length>0);
 }
 function pgBuildRenderTimeline_(rows){
   const daily=new Map();for(const p of rows)for(const d of p.stats.dailyPosts||[])daily.set(d.day,(daily.get(d.day)||0)+d.count);const entries=[...daily].sort((a,b)=>a[0].localeCompare(b[0])),max=Math.max(1,...entries.map(e=>e[1]));
@@ -16113,14 +16194,14 @@ function pgBuildRenderPeople_(rows){
 function pgBuildInsightMode_(){
   const st=pgBuildState_,progress=st.tab==='progress';
   pgb_('pgBuildOverview').hidden=!progress||st.progressView!=='overview';pgb_('pgBuildProgressDetail').hidden=!progress||st.progressView!=='detail';
-  pgb_('pgBuildPeopleSection').hidden=st.tab==='ranking'||progress&&st.progressView!=='detail';pgb_('pgBuildScriptsSection').hidden=!progress||st.progressView!=='detail';pgb_('pgBuildVideoGroupsSection').hidden=!progress||st.progressView!=='detail';
+  pgb_('pgBuildPeopleSection').hidden=st.tab==='ranking'||progress&&st.progressView!=='detail';pgb_('pgBuildScriptsSection').hidden=!progress||st.progressView!=='detail';pgb_('pgBuildVideoGroupsSection').hidden=!pgBuildVideoSectionShown_();
   for(const b of document.querySelectorAll('[data-pgb-progress]')){const active=b.dataset.pgbProgress===st.progressView;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));b.disabled=st.mutating;}
   for(const b of document.querySelectorAll('[data-pgb-retail]')){const active=b.dataset.pgbRetail===st.retailChannel;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));b.disabled=st.mutating;}
   for(const b of document.querySelectorAll('[data-pgb-tracking]')){const active=b.dataset.pgbTracking===st.trackingView;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
   for(const b of document.querySelectorAll('[data-pgb-track-metric]')){const active=b.dataset.pgbTrackMetric===st.trackingMetric;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
   for(const b of document.querySelectorAll('[data-pgb-script-scope]')){const active=b.dataset.pgbScriptScope===st.scriptScope;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
 }
-function pgBuildInsightClear_(){pgBuildStopVideoBand_();pgBuildState_.videoData=null;pgBuildState_.videoDataKey='';for(const id of ['pgBuildOverview','pgBuildTracking','pgBuildAnnual','pgBuildAwards','pgBuildScripts','pgBuildScanAudit','pgBuildViewBandCards','pgBuildDiagnostics','pgBuildVideoGroupRows'])pgb_(id).innerHTML='<div class="pgb-empty">'+(pgBuildState_.busy?'Đang tải số liệu theo bộ lọc…':'Chưa có số liệu theo bộ lọc.')+'</div>';pgb_('pgBuildVideoGroupPagination').innerHTML='';}
+function pgBuildInsightClear_(){pgBuildStopVideoBand_();pgBuildState_.videoData=null;pgBuildState_.videoDataKey='';for(const id of ['pgBuildOverview','pgBuildTracking','pgBuildAnnual','pgBuildAwards','pgBuildScripts','pgBuildScanAudit','pgBuildViewBandCards','pgBuildAllocationViewBandCards','pgBuildDiagnostics','pgBuildVideoGroupRows'])pgb_(id).innerHTML='<div class="pgb-empty">'+(pgBuildState_.busy?'Đang tải số liệu theo bộ lọc…':'Chưa có số liệu theo bộ lọc.')+'</div>';pgb_('pgBuildVideoGroupPagination').innerHTML='';const groupInsights=pgb_('pgBuildGroupInsights');groupInsights.hidden=true;groupInsights.replaceChildren();}
 function pgBuildMini_(label,value,note,cls=''){return '<article class="pgb-mini '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+value+'</strong><small>'+note+'</small></article>';}
 function pgBuildRetailLabel_(key){return {KA:'K.A',MWG:'MWG',IND:'IND',unknown:'Chưa xác định'}[key]||'Tất cả kênh';}
 function pgBuildInsightLine_(points,key,label){
@@ -16198,7 +16279,11 @@ pgb_('pgBuildScripts').addEventListener('click',e=>{const b=e.target.closest('[d
 
 const PG_BUILD_GROUP_LABELS_={region:'Khu vực',channel:'Kênh',trainer:'Trainer',sale:'Sale'};
 const PG_BUILD_BAND_LABELS_={gte1000:'≥1.000 view','300to999':'300–<1.000 view',lt300:'<300 view'};
-function pgBuildVideoReady_(){const s=pgBuildState_;return pgBuildAllowed_()&&s.tab==='progress'&&s.progressView==='detail'&&!s.busy&&!s.mutating&&s.context===pgBuildContext_()&&s.reportKey===pgBuildQueryKey_()&&!!s.report?.insights?.videoGroupsRevision;}
+function pgBuildVideoSectionShown_(){
+  const s=pgBuildState_;
+  return s.tab==='allocation'?s.allocationVideosOpen:s.tab==='progress'&&s.progressView==='detail';
+}
+function pgBuildVideoReady_(){const s=pgBuildState_;return pgBuildAllowed_()&&pgBuildVideoSectionShown_()&&!s.busy&&!s.mutating&&s.context===pgBuildContext_()&&s.reportKey===pgBuildQueryKey_()&&!!s.report?.insights?.videoGroupsRevision;}
 function pgBuildStopVideoBand_(){const s=pgBuildState_;s.videoController?.abort();s.videoController=null;s.videoLoadingKey='';s.videoJob=(s.videoJob||0)+1;}
 function pgBuildRenderOverviewGroups_(ins=pgBuildState_.report?.insights){
   if(!ins?.groupings||!pgb_('pgBuildOverviewGroups'))return;const s=pgBuildState_,kind=s.overviewGroup||'region',label=PG_BUILD_GROUP_LABELS_[kind],rows=ins.groupings[kind]||[],fmt=pgBuildNumber_,pct=pgBuildPercent_,page=Math.max(1,Math.min(s.overviewPage||1,Math.max(1,Math.ceil(rows.length/10))));s.overviewPage=page;
@@ -16219,9 +16304,18 @@ function pgBuildRenderDiagnostics_(ins){
   pgb_('pgBuildDiagnostics').innerHTML='<section class="pgb-section"><div class="pgb-section-head"><div><h3>✨ Điểm sáng của clip tốt</h3><p>'+fmt(d.goodCount)+' video đạt ≥1.000 view hoặc thuộc top 10% có view trong phạm vi đang xem.</p></div></div><ul class="pgb-analysis-notes">'+bench('Ngày đăng',d.benchmarks.weekday)+bench('Khung giờ',d.benchmarks.hour)+bench('Độ dài',d.benchmarks.duration)+'<li><b>Tương tác:</b> nhóm clip tốt '+pct(d.goodEngagement.rate)+' ('+d.goodEngagement.samples+'/'+d.goodEngagement.total+' video đủ chỉ số); nhóm dưới 100 view sau 48 giờ '+pct(d.deadEngagement.rate)+'.</li><li><b>Nhịp xây kênh:</b> '+(order?'Nhóm từ video thứ 11 trong kho có trung vị '+fmt(order.later.median)+' view, nhóm 5 video đầu '+fmt(order.first.median)+' view.':'Chưa đủ mẫu có đầy đủ ngày giờ để so thứ tự bài trong kho đã lưu.')+'</li><li><b>Xu hướng có tín hiệu:</b> '+(trend.length?trend.map(r=>escapeHtml(r.name)+' · '+fmt(r.avgViews)+' view TB/video ('+r.videoCount+' bài)').join('; '):'Chưa có nhóm hashtag xu hướng đạt ít nhất 3 video.')+'</li></ul><details class="pgb-analysis-list" data-pgb-private-list><summary>Xem '+d.good.length+' video tốt nổi bật</summary><div class="table-scroll" data-mobile-scroll tabindex="0"><table class="pgb-grid"><thead><tr><th>PGs / Khu vực / Kênh</th><th>View</th><th>Tương tác</th><th>Ngày / Video</th></tr></thead><tbody>'+goodRows+'</tbody></table></div></details></section>'+
     '<section class="pgb-section"><div class="pgb-section-head"><div><h3>⚠ Clip ít view sau 48 giờ</h3><p>'+fmt(d.deadCount)+' / '+fmt(d.matureCount)+' video đủ 48 giờ dưới 100 view ('+pct(d.deadPercent)+'). Trung vị phạm vi đang xem: '+fmt(d.medianViews)+' view.</p></div></div><ul class="pgb-analysis-notes">'+d.flags.map(f=>'<li><b>'+fmt(f.count)+'</b> '+escapeHtml(f.label)+'.</li>').join('')+'</ul><p class="pgb-insight-note">Đây là dấu hiệu quan sát được, chưa phải nguyên nhân. Thứ tự bài chỉ xét trong kho đã lưu, không khẳng định tuổi kênh; thiếu giờ hoặc độ dài thì chưa suy đoán.</p><details class="pgb-analysis-list" data-pgb-private-list><summary>Xem '+d.badChannels.length+' / '+d.badChannelCount+' kênh có clip ít view</summary><div class="table-scroll" data-mobile-scroll tabindex="0"><table class="pgb-grid"><thead><tr><th>PGs / Khu vực / Kênh</th><th>Ít view / Đủ 48h</th><th>Dấu hiệu ghi nhận</th></tr></thead><tbody>'+badRows+'</tbody></table></div></details></section>';
 }
-function pgBuildBandCards_(ins){
-  const s=pgBuildState_,b=ins.videoBands;if(!b){pgb_('pgBuildViewBandCards').innerHTML='';return;}
-  pgb_('pgBuildViewBandCards').innerHTML=b.rows.map((r,i)=>pgBuildCard_('Video '+PG_BUILD_BAND_LABELS_[r.key],pgBuildNumber_(r.count),(b.total>0?pgBuildPercent_(r.count/b.total*100)+' video đủ điều kiện':'Theo dữ liệu đã đọc')+'<br><button type="button" class="pgb-band-action '+(s.videoBand===r.key?'active':'')+'" data-pgb-view-band="'+r.key+'" aria-pressed="'+String(s.videoBand===r.key)+'">Xem video →</button>','view',['cyan','purple','pink'][i])).join('');
+function pgBuildBandCards_(ins=pgBuildState_.report?.insights){
+  const s=pgBuildState_,bands=ins?.videoBands;
+  const box=pgb_(s.tab==='allocation'?'pgBuildAllocationViewBandCards':'pgBuildViewBandCards');
+  if(!bands){box.innerHTML='';return;}
+  const enabled=!!ins.videoGroupsRevision&&!s.busy&&!s.mutating;
+  box.innerHTML=bands.rows.map((row,index)=>{
+    const label=PG_BUILD_BAND_LABELS_[row.key];
+    const active=pgBuildVideoSectionShown_()&&s.videoBand===row.key;
+    const note=bands.total>0?pgBuildPercent_(row.count/bands.total*100)+' video đủ điều kiện':'Theo dữ liệu đã đọc';
+    const button='<br><button type="button" class="pgb-band-action '+(active?'active':'')+'" data-pgb-view-band="'+row.key+'" aria-label="Xem video '+escapeHtml(label)+'" aria-pressed="'+String(active)+'"'+(enabled?'':' disabled')+'>Xem video →</button>';
+    return pgBuildCard_('Video '+escapeHtml(label),pgBuildNumber_(row.count),note+button,'view',['cyan','purple','pink'][index]);
+  }).join('');
 }
 function pgBuildVideoDataKey_(){const s=pgBuildState_;return JSON.stringify([pgBuildQueryKey_(),s.report?.insights?.videoGroupsRevision,s.videoBand||'gte1000',s.videoPage||1]);}
 function pgBuildRenderVideoGroups_(){
@@ -16250,9 +16344,13 @@ async function pgBuildLoadVideoBand_(){
   }finally{if(job===s.videoJob){s.videoLoadingKey='';pgBuildRenderVideoGroups_();}}
 }
 function pgBuildRenderEnhanced_(){
-  const s=pgBuildState_,ins=s.report?.insights;if(!ins)return;
+  const s=pgBuildState_,ins=s.report?.insights;if(!ins){pgBuildBandCards_(ins);return;}
   if(s.enhancedQueryKey!==pgBuildQueryKey_()){pgBuildStopVideoBand_();s.enhancedQueryKey=pgBuildQueryKey_();s.overviewPage=1;s.videoPage=1;s.videoDataKey='';s.videoError='';s.videoRetryContext='';}
-  pgBuildRenderOverviewGroups_(ins);pgBuildRenderAwards_(ins);pgBuildRenderDiagnostics_(ins);pgBuildBandCards_(ins);pgBuildRenderVideoGroups_();
+  if(s.tab==='progress'){
+    pgBuildRenderOverviewGroups_(ins);pgBuildRenderAwards_(ins);pgBuildRenderDiagnostics_(ins);
+  }
+  pgBuildBandCards_(ins);
+  if(pgBuildVideoSectionShown_())pgBuildRenderVideoGroups_();
   if(pgBuildVideoReady_())pgBuildLoadVideoBand_();else pgBuildStopVideoBand_();
 }
 function pgBuildCoachingHtml_(coaching){
@@ -16270,10 +16368,31 @@ document.getElementById('pgBuildOverview').addEventListener('change',e=>{if(e.ta
 document.getElementById('pgBuildOverview').addEventListener('click',e=>{const b=e.target.closest('#pgBuildOverviewGroupPagination [data-pgb-page]');if(b&&!b.disabled){pgBuildState_.overviewPage=Number(b.dataset.pgbPage);pgBuildRenderOverviewGroups_();}});
 document.getElementById('tab-pgbuild').addEventListener('click',e=>{
   const detail=e.target.closest('[data-pgb-open-pg]');if(detail){pgBuildOpenDetail_(detail.dataset.pgbOpenPg,detail);return;}
-  const band=e.target.closest('[data-pgb-view-band]');if(band&&PG_BUILD_BAND_LABELS_[band.dataset.pgbViewBand]&&!pgBuildState_.mutating){const jump=!!band.closest('#pgBuildViewBandCards');pgBuildState_.videoBand=band.dataset.pgbViewBand;pgBuildState_.videoPage=1;pgBuildState_.videoError='';pgBuildBandCards_(pgBuildState_.report.insights);pgBuildRenderVideoGroups_();pgBuildLoadVideoBand_();if(jump)pgb_('pgBuildVideoGroupsSection').scrollIntoView({block:'start',behavior:'smooth'});return;}
+  const band=e.target.closest('[data-pgb-view-band]'),s=pgBuildState_;
+  if(band&&PG_BUILD_BAND_LABELS_[band.dataset.pgbViewBand]){
+    if(!pgBuildAllowed_()||s.busy||s.mutating||s.context!==pgBuildContext_()||s.reportKey!==pgBuildQueryKey_()||!s.report?.insights?.videoGroupsRevision)return;
+    const jump=!!band.closest('#pgBuildViewBandCards, #pgBuildAllocationViewBandCards');
+    if(s.tab==='allocation'&&jump){s.allocationVideosOpen=true;pgBuildInsightMode_();}
+    if(!pgBuildVideoSectionShown_())return;
+    s.videoBand=band.dataset.pgbViewBand;s.videoPage=1;s.videoError='';
+    pgBuildBandCards_();pgBuildRenderVideoGroups_();pgBuildLoadVideoBand_();
+    if(jump){const section=pgb_('pgBuildVideoGroupsSection');section.focus({preventScroll:true});section.scrollIntoView({block:'start',behavior:'smooth'});}
+    return;
+  }
   const page=e.target.closest('#pgBuildVideoGroupPagination [data-pgb-page]');if(page&&!page.disabled){pgBuildState_.videoPage=Number(page.dataset.pgbPage);pgBuildRenderVideoGroups_();pgBuildLoadVideoBand_();return;}
   if(e.target.closest('[data-pgb-video-refresh]')){pgBuildState_.videoRetryContext='';pgBuildState_.videoDataKey='';pgBuildLoad_(true);}
 });
+
+function pgBuildMetricCards_(t,showBreakdown=true){
+  const rateNote=t.engagementRate!==null?'<span class="pgb-rate">'+pgBuildPercent_(t.engagementRate)+' tương tác / view</span>':t.engagement===null?'Chưa đủ Like, Share, Comment':t.views===0?'Chưa có view để tính tỷ lệ':'Chưa đủ view để tính tỷ lệ';
+  const breakdown=showBreakdown?
+    pgBuildCard_('Like',pgBuildNumber_(t.likes),'Lượt thích đã ghi nhận','like','pink')+
+    pgBuildCard_('Share',pgBuildNumber_(t.shares),'Lượt chia sẻ đã ghi nhận','share','cyan')+
+    pgBuildCard_('Comment',pgBuildNumber_(t.comments),'Bình luận đã ghi nhận','comment','purple'):'';
+  return pgBuildCard_('Video',pgBuildNumber_(t.video),t.completed===null?'Video trong khoảng đang xem':t.completed+'/'+t.total+' PG đạt mục tiêu','video')+
+    pgBuildCard_('View',pgBuildNumber_(t.views),'Tại lần cập nhật gần nhất','view','cyan')+breakdown+
+    pgBuildCard_('Tương Tác',pgBuildNumber_(t.engagement),rateNote,'engagement','pink engagement');
+}
 
 function pgBuildRender_(){
   const st=pgBuildState_,data=st.report;pgBuildButtons_();pgb_('pgBuildAllocation').hidden=st.tab!=='allocation';pgb_('pgBuildProgress').hidden=st.tab!=='progress';pgb_('pgBuildRanking').hidden=st.tab!=='ranking';pgb_('pgBuildActivityFilters').hidden=st.tab==='allocation';pgb_('pgBuildPeopleSection').hidden=st.tab==='ranking';
@@ -16281,7 +16400,7 @@ function pgBuildRender_(){
   document.querySelectorAll('[data-pg-build-tab]').forEach(b=>{const active=b.dataset.pgBuildTab===st.tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});document.querySelectorAll('[data-pgb-group]').forEach(b=>b.classList.toggle('active',b.dataset.pgbGroup===st.group));
   if(!data||st.context!==pgBuildContext_()||st.reportKey!==pgBuildQueryKey_()){
     pgb_('pgBuildRankingCaption').textContent=st.busy?'Đang tải bảng xếp hạng theo bộ lọc…':'';
-    for(const id of ['pgBuildAllocationCards','pgBuildProgressCards','pgBuildGroups','pgBuildPeople','pgBuildTimeline','pgBuildRankingBoards','pgBuildGrowthCharts'])pgb_(id).innerHTML='<div class="pgb-empty">'+(st.busy?'Đang tải số liệu…':'Chọn bộ lọc để xem số liệu.')+'</div>';
+    for(const id of ['pgBuildAllocationCards','pgBuildAllocationMetrics','pgBuildProgressCards','pgBuildGroups','pgBuildPeople','pgBuildTimeline','pgBuildRankingBoards','pgBuildGrowthCharts'])pgb_(id).innerHTML='<div class="pgb-empty">'+(st.busy?'Đang tải số liệu…':'Chọn bộ lọc để xem số liệu.')+'</div>';
     pgBuildInsightClear_();pgb_('pgBuildGrowthPeriod').textContent='';pgb_('pgBuildGrowthNote').textContent='';
     for(const id of ['pgBuildPagination','pgBuildGroupPagination'])pgb_(id).innerHTML='';return;
   }
@@ -16289,9 +16408,10 @@ function pgBuildRender_(){
   pgb_('pgBuildPeriod').textContent=rangeLabel+(data.stage?' · '+data.stage.targetPerPg+' video/PG':'');
   pgb_('pgBuildProgressRange').textContent=rangeLabel+(data.stage?' · '+data.stage.name:'');pgb_('pgBuildObservedNote').textContent=t.observed+'/'+t.total+' PGs có số ghi nhận · HR '+data.month.split('-').reverse().join('/');
   pgb_('pgBuildAllocationCards').innerHTML=pgBuildCard_('Total HR',pgBuildNumber_(t.total),'PGs OPPO Đang làm','people')+pgBuildCard_('Độ phủ kênh/HR',data.source.ready?pgBuildPercent_(t.coverage):'—',t.has+' / '+t.total+' HR có kênh<br>Tổng '+t.channels+' kênh','coverage','cyan')+pgBuildCard_('Còn thiếu',data.source.ready?pgBuildNumber_(t.missing):'—','HR chưa có kênh khớp Code','missing','pink')+pgBuildCard_('Tăng / Giảm',change.available?'+'+change.added+' / −'+change.off:'—',change.available?'Kênh mới / giảm do PGs OFF<br>'+change.other+' thay đổi kênh hoặc phạm vi':'Chờ mốc phân bổ để so sánh','change','purple');
-  const rateNote=t.engagementRate!==null?'<span class="pgb-rate">'+pgBuildPercent_(t.engagementRate)+' tương tác / view</span>':t.engagement===null?'Chưa đủ Like, Share, Comment':t.views===0?'Chưa có view để tính tỷ lệ':'Chưa đủ view để tính tỷ lệ';
-  pgb_('pgBuildProgressCards').innerHTML=pgBuildCard_('Video',pgBuildNumber_(t.video),t.completed===null?'Video trong khoảng đang xem':t.completed+'/'+t.total+' PG đạt mục tiêu','video')+pgBuildCard_('View',pgBuildNumber_(t.views),'Tại lần cập nhật gần nhất','view','cyan')+pgBuildCard_('Like',pgBuildNumber_(t.likes),'Lượt thích đã ghi nhận','like','pink')+pgBuildCard_('Share',pgBuildNumber_(t.shares),'Lượt chia sẻ đã ghi nhận','share','cyan')+pgBuildCard_('Comment',pgBuildNumber_(t.comments),'Bình luận đã ghi nhận','comment','purple')+pgBuildCard_('Tương Tác',pgBuildNumber_(t.engagement),rateNote,'engagement','pink engagement');
+  pgb_('pgBuildProgressCards').innerHTML=pgBuildMetricCards_(t);
+  if(st.tab==='allocation')pgb_('pgBuildAllocationMetrics').innerHTML=pgBuildMetricCards_(t,false);
   if(st.tab==='ranking')pgBuildRenderRanking_(rows);else{pgBuildRenderGroups_(rows);pgBuildRenderTimeline_(rows);pgBuildRenderPeople_(rows);}
+  if(st.tab==='allocation')pgBuildRenderEnhanced_();
   if(st.tab==='progress'){pgBuildRenderGrowth_(rows);pgBuildRenderInsights_();}
   const job=data.job;pgb_('pgBuildJob').hidden=!job;if(job){const label={pending:'Đang chờ máy quét · lịch dự kiến mỗi 15 phút, có thể trễ',running:'Đang cập nhật TikTok',success:'Đã hoàn tất cập nhật',partial:'Còn kênh chưa đọc được',failed:'Lượt cập nhật chưa hoàn tất'}[job.status]||'Trạng thái cập nhật';pgb_('pgBuildJob').textContent=label+(job.automaticSlot?' · Tự động '+job.automaticSlot.slice(11)+' ngày '+pgBuildDay_(job.automaticSlot.slice(0,10)):'')+(job.total?' · '+job.processed+'/'+job.total+' kênh':'')+(job.finishedAt?' · '+pgBuildDate_(job.finishedAt):'');}
   pgb_('pgBuildFooter').textContent='Nguồn kênh cập nhật: '+pgBuildDate_(data.source.updatedAt)+' · '+rows.filter(p=>!p.sourceMatched).length+' Code chưa khớp nguồn. Lọc video theo ngày đăng; view và tương tác là số ghi nhận tại lần cập nhật gần nhất. Dấu — là chưa đủ dữ liệu. Tương tác = Like + Share + Comment; tỷ lệ = Tương tác / View × 100%.';
@@ -16322,7 +16442,7 @@ function pgBuildApplyTime_(){
 }
 function pgBuildResetContext_(){
   pgBuildState_.noteDrafts.clear();pgBuildState_.noteSaving.clear();
-  const st=pgBuildState_,today=pgBuildToday_(),range=pgBuildMonthRange_(currentMonth);st.progressView='overview';st.retailChannel='';st.trackingView='scan';st.trackingMetric='views';st.scriptScope='period';st.overviewGroup='region';st.overviewPage=1;st.videoBand='gte1000';st.videoPage=1;st.enhancedQueryKey='';st.videoError='';st.videoRetryContext='';pgBuildInsightClear_();st.report=null;st.scopePeople=null;st.reportKey='';st.cache.clear();clearTimeout(st.filterTimer);st.stageId='';st.time={mode:'month',...range,stageId:'__month__'};st.pages={allocation:1,progress:1,groups:1};st.kinds={allocation:'',progress:''};
+  const st=pgBuildState_,today=pgBuildToday_(),range=pgBuildMonthRange_(currentMonth);st.progressView='overview';st.retailChannel='';st.trackingView='scan';st.trackingMetric='views';st.scriptScope='period';st.overviewGroup='region';st.overviewPage=1;st.allocationVideosOpen=false;st.videoBand='gte1000';st.videoPage=1;st.enhancedQueryKey='';st.videoError='';st.videoRetryContext='';pgBuildInsightClear_();st.report=null;st.scopePeople=null;st.reportKey='';st.cache.clear();clearTimeout(st.filterTimer);st.stageId='';st.time={mode:'month',...range,stageId:'__month__'};st.pages={allocation:1,progress:1,groups:1};st.kinds={allocation:'',progress:''};
   for(const id of ['pgBuildSearch','pgBuildRegion','pgBuildTrainer','pgBuildSale','pgBuildPeopleState'])pgb_(id).value='';pgb_('pgBuildStageForm').reset();delete pgb_('pgBuildStageForm').dataset.version;pgb_('pgBuildTrendForm').reset();delete pgb_('pgBuildTrendForm').dataset.dirty;delete pgb_('pgBuildTrendForm').dataset.version;pgb_('pgBuildTrendDelete').hidden=true;
   pgb_('pgBuildTimeMode').value='month';pgb_('pgBuildTimeDay').value=today;pgb_('pgBuildTimeWeek').value=pgBuildIsoWeek_(today);pgb_('pgBuildTimeMonth').value=currentMonth;pgb_('pgBuildTimeFrom').value=range.from;pgb_('pgBuildTimeTo').value=range.to;pgBuildTimeFields_();
 }
@@ -16335,14 +16455,14 @@ async function pgBuildLoad_(force=false,action='read'){
   if(st.context!==context){st.mutationJob++;st.mutating=false;pgBuildCloseDetail_();st.controller?.abort();pgBuildResetContext_();st.context=context;}
   if(st.mutating)return;
   const query=pgBuildQuery_(),queryKey=pgBuildQueryKey_(),cached=st.cache.get(queryKey);
-  if(!force&&action==='read'&&cached&&Date.now()-cached.at<60000){st.controller?.abort();st.job++;st.busy=false;st.report=cached.data;st.scopePeople=cached.data.people;st.reportKey=queryKey;pgBuildOptions_();pgBuildRender_();pgBuildSchedulePoll_();return;}
+  if(!force&&action==='read'&&cached&&Date.now()-cached.at<60000){st.controller?.abort();st.job++;st.busy=false;st.report=cached.data;st.scopePeople=cached.data.people;st.reportKey=queryKey;pgBuildOptions_();if(queryKey!==pgBuildQueryKey_())return pgBuildLoad_();pgBuildRender_();pgBuildSchedulePoll_();return;}
   clearTimeout(st.timer);st.controller?.abort();const controller=new AbortController();st.controller=controller;const job=++st.job;st.busy=true;
   if(st.reportKey!==queryKey)st.report=null;pgBuildRender_();pgBuildStatus_('Đang tải số liệu trong khoảng đã chọn…');
   try{
     const out=await pgBuildApi_(action,{},controller.signal,query);if(!pgBuildAllowed_()||job!==st.job||context!==pgBuildContext_()||queryKey!==pgBuildQueryKey_())return;
     if(out.month!==currentMonth||!Array.isArray(out.people)||!Array.isArray(out.settings?.stages)||!out.source)throw Error('Dữ liệu Xây Kênh chưa đúng mẫu.');
     if(st.tab==='allocation')st.stageId=out.stage?.id||'__month__';st.report=out;st.scopePeople=out.people;pgBuildOptions_();
-    if(st.tab==='ranking'&&queryKey!==pgBuildQueryKey_()){st.report=null;st.reportKey='';setTimeout(()=>pgBuildLoad_(false),0);return;}
+    if(query.filters&&JSON.stringify(query.filters)!==JSON.stringify(pgBuildFilters_())){st.report=null;st.reportKey='';setTimeout(()=>pgBuildLoad_(false),0);return;}
     st.reportKey=pgBuildQueryKey_();st.cache.set(st.reportKey,{data:out,at:Date.now()});while(st.cache.size>6)st.cache.delete(st.cache.keys().next().value);
     if(!pgb_('pgBuildStageForm').dataset.version)pgb_('pgBuildStageForm').dataset.version=String(out.settings.version);pgBuildStatus_('HR '+out.month.split('-').reverse().join('/')+' · '+(isTrainer()?session.region:'Miền Trung')+' · Chỉ PGs Đang làm.');
   }catch(error){if(error.name!=='AbortError'&&job===st.job&&context===pgBuildContext_())pgBuildStatus_(error.message,true);}
@@ -16351,7 +16471,7 @@ async function pgBuildLoad_(force=false,action='read'){
 function pgBuildSchedulePoll_(){const st=pgBuildState_;clearTimeout(st.timer);if(currentTabId_()==='pgbuild'&&['running','pending'].includes(st.report?.job?.status))st.timer=setTimeout(()=>pgBuildLoad_(true),30000);}
 function pgBuildMount_(){
   const allowed=pgBuildAllowed_(),st=pgBuildState_;pgb_('navPgBuildBtn').style.display=allowed?'':'none';
-  if(!allowed){st.noteDrafts.clear();st.noteSaving.clear();pgBuildInsightClear_();st.job++;st.mutationJob++;st.mutating=false;st.controller?.abort();clearTimeout(st.timer);clearTimeout(st.filterTimer);st.report=null;st.scopePeople=null;st.context='';st.cache.clear();st.busy=false;if(st.authCancel)st.authCancel();pgBuildCloseDetail_();for(const id of ['pgBuildAllocationCards','pgBuildProgressCards','pgBuildGroups','pgBuildPeople','pgBuildTimeline','pgBuildPagination','pgBuildGroupPagination','pgBuildRankingBoards','pgBuildGrowthCharts'])pgb_(id).innerHTML='';pgb_('pgBuildGrowthPeriod').textContent='';pgb_('pgBuildGrowthNote').textContent='';pgBuildButtons_();return;}
+  if(!allowed){st.noteDrafts.clear();st.noteSaving.clear();pgBuildInsightClear_();st.job++;st.mutationJob++;st.mutating=false;st.controller?.abort();clearTimeout(st.timer);clearTimeout(st.filterTimer);st.report=null;st.scopePeople=null;st.context='';st.cache.clear();st.busy=false;if(st.authCancel)st.authCancel();pgBuildCloseDetail_();for(const id of ['pgBuildAllocationCards','pgBuildAllocationMetrics','pgBuildProgressCards','pgBuildGroups','pgBuildPeople','pgBuildTimeline','pgBuildPagination','pgBuildGroupPagination','pgBuildRankingBoards','pgBuildGrowthCharts'])pgb_(id).innerHTML='';pgb_('pgBuildGrowthPeriod').textContent='';pgb_('pgBuildGrowthNote').textContent='';pgBuildButtons_();return;}
   if(st.context&&st.context!==pgBuildContext_()){st.job++;st.mutationJob++;st.mutating=false;st.busy=false;st.controller?.abort();if(st.authCancel)st.authCancel();pgBuildCloseDetail_();pgBuildResetContext_();st.context=pgBuildContext_();pgBuildRender_();}
   if(currentTabId_()==='pgbuild')pgBuildLoad_();else clearTimeout(st.timer);
 }
@@ -16388,18 +16508,25 @@ function pgBuildExportRankings_(){
   add('Thong tin',[['Thông tin','Giá trị'],['Tháng HR',data.month],['Từ ngày',data.displayRange.from],['Đến ngày',data.displayRange.to],['Cách xếp hạng','Tổng Like + Share + Comment giảm dần; hòa thì xét tỷ lệ tương tác/View, rồi View.'],['Phạm vi','Theo quyền và bộ lọc Khu vực, Trainer, Sale, tìm kiếm; chỉ PGs OPPO Đang làm.'],['Số liệu','Chỉ cộng tương tác đã ghi nhận; một phần nghĩa là còn thiếu dữ liệu. View và tương tác là số tại lần cập nhật gần nhất.'],['TOP Video viral','Top 20 video đủ chỉ số tương tác trong khoảng ngày đăng được chọn.']]);
   XLSX.writeFile(wb,'Xep_Hang_Xay_Kenh_'+data.displayRange.from+'_'+data.displayRange.to+'.xlsx');pgBuildStatus_('Đã xuất 5 bảng xếp hạng theo bộ lọc. File nằm trong Tải xuống của trình duyệt.');
 }
-document.querySelectorAll('[data-pg-build-tab]').forEach(b=>b.onclick=()=>{if(pgBuildState_.mutating)return;pgBuildState_.tab=b.dataset.pgBuildTab;pgBuildCloseDetail_();pgBuildLoad_();});
+document.querySelectorAll('[data-pg-build-tab]').forEach(b=>b.onclick=()=>{
+  const s=pgBuildState_;if(s.mutating)return;
+  if(s.tab!==b.dataset.pgBuildTab)s.allocationVideosOpen=false;
+  s.tab=b.dataset.pgBuildTab;pgBuildCloseDetail_();pgBuildLoad_();
+});
 document.querySelectorAll('[data-pgb-progress]').forEach(b=>b.onclick=()=>{if(pgBuildState_.mutating)return;pgBuildState_.progressView=b.dataset.pgbProgress;pgBuildCloseDetail_();pgBuildInsightMode_();if(pgBuildState_.progressView==='detail')pgBuildRenderEnhanced_();else pgBuildStopVideoBand_();});
 document.getElementById('pgBuildProgress').addEventListener('click',e=>{const retail=e.target.closest('[data-pgb-retail]');if(retail&&!pgBuildState_.mutating){pgBuildState_.retailChannel=retail.dataset.pgbRetail;pgBuildState_.pages.progress=1;pgBuildCloseDetail_();pgBuildLoad_();return;}const mode=e.target.closest('[data-pgb-tracking]'),metric=e.target.closest('[data-pgb-track-metric]');if(mode)pgBuildState_.trackingView=mode.dataset.pgbTracking;if(metric)pgBuildState_.trackingMetric=metric.dataset.pgbTrackMetric;if(mode||metric)pgBuildRenderTracking_();});
 document.querySelectorAll('[data-pgb-script-scope]').forEach(b=>b.onclick=()=>{pgBuildState_.scriptScope=b.dataset.pgbScriptScope;pgBuildRenderScripts_();});
 
 document.querySelectorAll('[data-pgb-group]').forEach(b=>b.onclick=()=>{pgBuildState_.group=b.dataset.pgbGroup;pgBuildState_.pages.groups=1;pgBuildRender_();});
 function pgBuildFilterChanged_(){
-  clearTimeout(pgBuildState_.filterTimer);pgBuildCascade_();pgBuildState_.pages={allocation:1,progress:1,groups:1};pgBuildCloseDetail_();if(['ranking','progress'].includes(pgBuildState_.tab))pgBuildLoad_(false);else pgBuildRender_();
+  clearTimeout(pgBuildState_.filterTimer);pgBuildCascade_();pgBuildState_.pages={allocation:1,progress:1,groups:1};pgBuildCloseDetail_();pgBuildLoad_();
 }
 for(const id of ['pgBuildRegion','pgBuildTrainer','pgBuildSale'])pgb_(id).onchange=pgBuildFilterChanged_;
 pgb_('pgBuildPeopleState').onchange=()=>{pgBuildState_.kinds[pgBuildState_.tab]=pgb_('pgBuildPeopleState').value;pgBuildState_.pages[pgBuildState_.tab]=1;pgBuildRenderPeople_(pgBuildRows_());};
-pgb_('pgBuildSearch').oninput=()=>{pgBuildState_.pages={allocation:1,progress:1,groups:1};clearTimeout(pgBuildState_.filterTimer);if(['ranking','progress'].includes(pgBuildState_.tab)){pgBuildRender_();pgBuildState_.filterTimer=setTimeout(()=>pgBuildLoad_(false),250);}else pgBuildRender_();};
+pgb_('pgBuildSearch').oninput=()=>{
+  const s=pgBuildState_;s.pages={allocation:1,progress:1,groups:1};clearTimeout(s.filterTimer);
+  pgBuildRender_();s.filterTimer=setTimeout(()=>pgBuildLoad_(),250);
+};
 pgb_('pgBuildStage').onchange=()=>{pgBuildState_.stageId=pgb_('pgBuildStage').value;pgBuildState_.pages.allocation=1;pgBuildCloseDetail_();pgBuildLoad_();};
 pgb_('pgBuildTimeMode').onchange=pgBuildTimeFields_;pgb_('pgBuildTimeForm').onsubmit=e=>{e.preventDefault();pgBuildApplyTime_();};
 pgb_('pgBuildTimeStage').onchange=()=>{const stage=pgBuildState_.report?.settings.stages.find(s=>s.id===pgb_('pgBuildTimeStage').value);if(stage){pgb_('pgBuildTimeFrom').value=stage.from;pgb_('pgBuildTimeTo').value=stage.to;}};
@@ -24874,7 +25001,7 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
  function copy(source,doc){
   if(!source)throw Error('Chưa có bảng chỉ số. Anh đợi tải dữ liệu rồi chụp lại.');
   const node=source.cloneNode(true);node.removeAttribute('hidden');
-  for(const el of node.querySelectorAll('script,style,iframe,object,embed,img,video,audio,form,[data-pgb-private-list],.pgb-progress-nav,.pgb-capture-tools,#pgBuildSettings,.pgb-board-footer,.pgb-group-modes'))el.remove();
+  for(const el of node.querySelectorAll('script,style,iframe,object,embed,img,video,audio,form,[data-pgb-private-list],.pgb-progress-nav,.pgb-capture-tools,.pgb-band-action,#pgBuildSettings,.pgb-board-footer,.pgb-group-modes'))el.remove();
   for(const row of node.querySelectorAll('.pgb-person'))row.lastElementChild?.remove();
   for(const el of node.querySelectorAll('select,input,textarea,button')){
    const span=doc.createElement('span');span.textContent=el.tagName==='SELECT'?clean(el.selectedOptions?.[0]?.textContent):el.tagName==='BUTTON'?el.textContent:el.value;
