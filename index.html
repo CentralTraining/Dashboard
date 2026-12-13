@@ -4566,6 +4566,17 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
         </div>
       </div>
       <div id="targetCampaignContext" class="campaign-context"></div>
+      <form id="testOnlineSaleTargetForm" class="form-card form-compact" style="margin-bottom:10px;" hidden novalidate>
+        <div style="display:grid;grid-template-columns:minmax(0,165px) minmax(0,max-content);gap:8px;align-items:end;">
+          <div class="form-row" style="min-width:0;margin:0;">
+            <label for="targetSaleTestInput">Target Sale (bài/người)</label>
+            <input type="number" name="saleTarget" id="targetSaleTestInput" min="1" step="1" inputmode="numeric" placeholder="Chưa đặt target" aria-describedby="testOnlineSaleTargetHelp">
+          </div>
+          <button type="submit" class="primary" id="saveSaleTestTargetBtn">Lưu Target Sale</button>
+        </div>
+        <small id="testOnlineSaleTargetHelp" style="display:block;margin-top:6px;color:var(--muted);">Số bài đạt điểm tối đa mỗi Sale cần hoàn thành. Để trống nếu chưa đặt.</small>
+        <div id="testOnlineSaleTargetStatus" class="save-msg" style="font-size:var(--cap);" role="status"></div>
+      </form>
       <div class="scope-filters" id="targetDoitacViewModeBox" style="display:none;margin-bottom:10px;">
         <span class="scope-label">Xem theo:</span>
         <select id="targetDoitacViewModeSelect">
@@ -13269,8 +13280,9 @@ async function processTestOnlineWorkbook_(wb,camp){
   const missing=required.filter(h=>!(h in first));
   if(missing.length) throw new Error('Thiếu cột bắt buộc: '+missing.join(', ')+'. File cần đúng cấu trúc mẫu DATA TEST ONLINE.');
 
+  const campaignPgs=pgs.slice();
   const pgByCode=new Map();
-  pgs.filter(p=>p.brand==='OPPO').forEach(p=>{
+  campaignPgs.filter(p=>p.brand==='OPPO').forEach(p=>{
     const code=normalizeTestOnlineCode_(p.code);
     if(code) pgByCode.set(code,p);
   });
@@ -13294,7 +13306,7 @@ async function processTestOnlineWorkbook_(wb,camp){
     progress[frequencyPgKey_(p)]=n;
     if(n>=x) qualified++; else incomplete++;
   });
-  const saleInfo=await saveSaleFreqFromRows_(rows,camp,'test',[['frequencyProgress:'+camp.id,progress]]);
+  const saleInfo=await saveSaleFreqFromRows_(rows,camp,'test',[['frequencyProgress:'+camp.id,progress]],campaignPgs);
   frequencyProgressCache_[camp.id] = progress; // cùng file: tách dòng Sale
 
   // Render lại ngay để PG đạt đủ X biến mất khỏi danh sách chưa hoàn thành.
@@ -13305,7 +13317,8 @@ async function processTestOnlineWorkbook_(wb,camp){
   if(msg){
     msg.style.display='block';
     msg.style.color='var(--green-ok)';
-    msg.textContent=`✅ Đã cập nhật Test Online: ${matched} PG khớp mã · ${qualified} PG đạt chuẩn ≥ ${x} lần · ${incomplete} PG chưa đạt${blank?` · bỏ qua ${blank} dòng thiếu Mã NV`:''} | 👔 Sale: ${saleInfo.matched}/${saleInfo.total} mã khớp DS Sale · hoàn thành ${saleInfo.done} · chưa ${saleInfo.total-saleInfo.done}.`;
+    const saleStatus=saleInfo.target===null?'chưa đặt target Sale':`${saleInfo.done}/${saleInfo.total} Sale đạt ≥ ${saleInfo.target} bài`;
+    msg.textContent=`✅ Đã cập nhật Test Online: ${matched} PG khớp mã · ${qualified} PG đạt chuẩn ≥ ${x} lần · ${incomplete} PG chưa đạt${blank?` · bỏ qua ${blank} dòng thiếu Mã NV`:''} | 👔 Sale: ${saleInfo.matched}/${saleInfo.total} mã khớp DS Sale · ${saleStatus}.`;
   }
 }
 function bindTestOnlineImportControls_(camp){
@@ -13728,7 +13741,7 @@ function bindAiCheckImportControls_(camp){
    Lấy Code, Staff Name, Area (1 Sale nhiều shop -> gộp theo Code, khu vực = Area xuất hiện nhiều nhất).
    Khi Import / Google Sheet Test Online hoặc Tư vấn AI (form chung với PGs): dòng có Mã NV khớp Code Sale
    -> ghi số lần. Sale có trong DS nhưng không có trong file = 0 lần (Chưa hoàn thành), giống logic PGs.
-   Hoàn thành: Test Online = Lần đạt điểm max ≥ X · Tư vấn AI = Kết quả Luyện TV ≥ X (X của chiến dịch).
+   Hoàn thành: Test Online dùng ngưỡng Sale của chiến dịch và loại mã trùng HR PGs. Tư vấn AI dùng X của chiến dịch.
    Lưu: saleRoster · saleTestOnline:<campId> / saleAi:<campId> = {counts:{code:n}, importedAt}. */
 const SALE_FREQ_KINDS_={
   test:{key:'saleTestOnline:', box:'saleTestOnlineBox', title:'Test Online', rule:'Lần đạt điểm max', count:row=>Math.max(0,Math.round(testOnlineNumber_(row['Lần đạt điểm max'])))},
@@ -13780,10 +13793,27 @@ async function loadSaleFreq_(camp,kind){
   saleFreqCache_[ck]=data;
   return data;
 }
+function saleFrequencyX_(camp,kind){
+  if(kind!=='test') return campaignFrequencyX_(camp);
+  const target=camp?.saleTestOnlineMinPass;
+  return camp?.group==='noibo' && campaignSubtype(camp)==='testonline' && Number.isSafeInteger(target) && target>0 ? target : null;
+}
+
+function testOnlineSaleRoster_(roster,people=pgs){
+  const pgCodes=new Set(people.filter(p=>p.brand==='OPPO').map(p=>saleCodeNorm_(p.code)).filter(Boolean));
+  const sales=new Map();
+  for(const sale of roster){
+    const key=saleCodeNorm_(sale?.key||sale?.code);
+    if(key && !pgCodes.has(key) && !sales.has(key)) sales.set(key,{...sale,key});
+  }
+  return Array.from(sales.values());
+}
+
 /* Ghi số lần của Sale từ file chung (Test Online / Tư vấn AI). Trả về thống kê cho thông báo import. */
-async function saveSaleFreqFromRows_(rows,camp,kind,entries=[]){
+async function saveSaleFreqFromRows_(rows,camp,kind,entries=[],campaignPgs=pgs){
   const K=SALE_FREQ_KINDS_[kind];
-  const roster=(await loadSaleRoster_()).list;
+  const sourceRoster=(await loadSaleRoster_()).list;
+  const roster=kind==='test'?testOnlineSaleRoster_(sourceRoster,campaignPgs):sourceRoster;
   const saleKeys=new Set(roster.map(s=>s.key));
   const counts={};
   rows.forEach(row=>{
@@ -13795,51 +13825,55 @@ async function saveSaleFreqFromRows_(rows,camp,kind,entries=[]){
   const ck=K.key+camp.id;
   await saveCampaignData_([...entries,[ck,data]]);
   saleFreqCache_[ck]=data;
-  const x=campaignFrequencyX_(camp);
-  return {total:roster.length, matched:Object.keys(counts).length, done:roster.filter(s=>(counts[s.key]||0)>=x).length};
+  const x=saleFrequencyX_(campaigns.find(item=>item.id===camp.id)||camp,kind);
+  return {total:roster.length, matched:Object.keys(counts).length, target:x, done:x===null?null:roster.filter(s=>(counts[s.key]||0)>=x).length};
 }
 async function renderSaleFreqSection_(camp,kind){
   const K=SALE_FREQ_KINDS_[kind];
   const box=document.getElementById(K.box);
   if(!box || !camp) return;
-  const x=campaignFrequencyX_(camp);
+  const x=saleFrequencyX_(camp,kind),hasTarget=x!==null;
   const data=await loadSaleFreq_(camp,kind);
-  const roster=(await loadSaleRoster_()).list;
+  const sourceRoster=(await loadSaleRoster_()).list;
   if(!box.isConnected||!frequencyCampaignViewMatches_(camp))return;
+  const roster=kind==='test'?testOnlineSaleRoster_(sourceRoster):sourceRoster;
   const sales=roster.map(r=>({code:r.code,name:r.name,region:r.region,count:Number(data.counts[r.key]||0)})).filter(saleInScope_);
   const pctOf=(a,b)=>b?Math.round(a/b*1000)/10:0;
   const pfx='sale'+kind;
 
   let html=`<div style="margin-top:28px;padding-top:18px;border-top:2px solid var(--line);"></div>`;
-  html+=`<h3 class="kpi-section-title">${K.title} — SALE</h3><p class="section-desc">Danh sách Sale lấy từ <strong>DS gán Shop PGs</strong> (Loại gán shop = Sales/Sale hoặc Leader shop trực tiếp) · số lần lấy từ data import chung với PGs. Sale hoàn thành khi <strong>${K.rule} ≥ ${x}</strong>. Sale chưa có trong file = 0 lần.${data.importedAt?` Cập nhật lần cuối: ${new Date(data.importedAt).toLocaleString('vi-VN')}.`:''}</p>`;
+  const rule=hasTarget?` Sale đạt khi <strong>${K.rule} ≥ ${x}</strong>.`:'';
+  html+=`<h3 class="kpi-section-title">${K.title} — SALE</h3><p class="section-desc">Danh sách Sale lấy từ <strong>DS gán Shop PGs</strong> (Loại gán shop = Sales/Sale hoặc Leader shop trực tiếp).${rule} Sale chưa có trong file = 0 lần.${data.importedAt?` Cập nhật lần cuối: ${new Date(data.importedAt).toLocaleString('vi-VN')}.`:''}</p>`;
+  if(!hasTarget)html+=`<p class="kpi-section-title" role="status">Chưa đặt target Sale${isAdmin()?' · Cài đặt → Chiến dịch':''}</p>`;
   if(!sales.length){
-    html+=`<div class="empty">${roster.length?`Không có Sale thuộc khu vực của bạn.`:`Chưa có danh sách Sale — Admin cần Import / cập nhật <strong>DS gán Shop PGs</strong> (Nhân sự) có dòng Loại gán shop = Sales.`}</div>`;
+    html+=`<div class="empty">${sourceRoster.length?`Không có Sale đủ điều kiện trong phạm vi đang xem.`:`Chưa có danh sách Sale — Admin cần Import / cập nhật <strong>DS gán Shop PGs</strong> (Nhân sự) có dòng Loại gán shop = Sales.`}</div>`;
     box.innerHTML=html; return;
   }
-  const total=sales.length, doneAll=sales.filter(s=>s.count>=x).length, pAll=pctOf(doneAll,total);
-  const regMap=new Map();
-  sales.forEach(s=>{ const k=s.region||'(Chưa có khu vực)'; const r=regMap.get(k)||{region:k,total:0,done:0}; r.total++; if(s.count>=x) r.done++; regMap.set(k,r); });
-  const regRows=Array.from(regMap.values()).map(r=>({...r,pct:pctOf(r.done,r.total)})).sort((a,b)=>b.pct-a.pct||a.region.localeCompare(b.region,'vi'));
-  html+=`<div class="kpi-row"><div class="kpi-card"><div class="label">Sale hoàn thành ${x} lần</div><div class="value ${statusClass(pAll).status}">${pAll}%</div><div class="frac">${doneAll} / ${total} Sale</div></div></div>`;
-  html+=`<h3 class="kpi-section-title">Tiến độ hoàn thành theo khu vực — Sale</h3>`;
-  html+=`<div class="table-scroll"><table><thead><tr><th>Khu vực</th><th style="text-align:center;">Tổng Sale</th><th style="text-align:center;">Hoàn thành</th><th style="text-align:center;">Chưa hoàn thành</th><th>Tiến độ</th></tr></thead><tbody>`;
-  regRows.forEach(r=>{
-    html+=`<tr><td><strong>${escapeHtml(r.region)}</strong></td><td style="text-align:center;">${r.total}</td><td style="text-align:center;color:var(--green-ok);font-weight:700;">${r.done}</td><td style="text-align:center;color:var(--amber);font-weight:700;">${r.total-r.done}</td><td style="min-width:190px;">${progressBarHtml_(`${r.done}/${r.total} · ${r.pct}%`,r.pct)}</td></tr>`;
-  });
-  html+=`<tr style="background:var(--bg);"><td><strong>TỔNG</strong></td><td style="text-align:center;"><strong>${total}</strong></td><td style="text-align:center;"><strong>${doneAll}</strong></td><td style="text-align:center;"><strong>${total-doneAll}</strong></td><td>${progressBarHtml_(`${doneAll}/${total} · ${pAll}%`,pAll)}</td></tr>`;
-  html+=`</tbody></table></div>`;
-  // ---- Danh sách Sale chưa hoàn thành — cùng logic & giao diện với danh sách PGs ----
-  html+=`<h3 class="kpi-section-title">Danh sách Sale chưa hoàn thành ${K.title}</h3><p class="section-desc">Chỉ hiển thị Sale có <strong>${K.rule} &lt; ${x}</strong>. Dữ liệu lấy theo <strong>Mã NV</strong>; khi đạt ≥ ${x} lần, Sale tự chuyển trạng thái Đạt.</p>`;
+  if(hasTarget){
+    const total=sales.length, doneAll=sales.filter(s=>s.count>=x).length, pAll=pctOf(doneAll,total);
+    const regMap=new Map();
+    sales.forEach(s=>{ const k=s.region||'(Chưa có khu vực)'; const r=regMap.get(k)||{region:k,total:0,done:0}; r.total++; if(s.count>=x) r.done++; regMap.set(k,r); });
+    const regRows=Array.from(regMap.values()).map(r=>({...r,pct:pctOf(r.done,r.total)})).sort((a,b)=>b.pct-a.pct||a.region.localeCompare(b.region,'vi'));
+    html+=`<div class="kpi-row"><div class="kpi-card"><div class="label">Sale hoàn thành ${x} lần</div><div class="value ${statusClass(pAll).status}">${pAll}%</div><div class="frac">${doneAll} / ${total} Sale</div></div></div>`;
+    html+=`<h3 class="kpi-section-title">Tiến độ hoàn thành theo khu vực — Sale</h3>`;
+    html+=`<div class="table-scroll"><table><thead><tr><th>Khu vực</th><th style="text-align:center;">Tổng Sale</th><th style="text-align:center;">Hoàn thành</th><th style="text-align:center;">Chưa hoàn thành</th><th>Tiến độ</th></tr></thead><tbody>`;
+    regRows.forEach(r=>{
+      html+=`<tr><td><strong>${escapeHtml(r.region)}</strong></td><td style="text-align:center;">${r.total}</td><td style="text-align:center;color:var(--green-ok);font-weight:700;">${r.done}</td><td style="text-align:center;color:var(--amber);font-weight:700;">${r.total-r.done}</td><td style="min-width:190px;">${progressBarHtml_(`${r.done}/${r.total} · ${r.pct}%`,r.pct)}</td></tr>`;
+    });
+    html+=`<tr style="background:var(--bg);"><td><strong>TỔNG</strong></td><td style="text-align:center;"><strong>${total}</strong></td><td style="text-align:center;"><strong>${doneAll}</strong></td><td style="text-align:center;"><strong>${total-doneAll}</strong></td><td>${progressBarHtml_(`${doneAll}/${total} · ${pAll}%`,pAll)}</td></tr>`;
+    html+=`</tbody></table></div>`;
+    html+=`<h3 class="kpi-section-title">Danh sách Sale chưa hoàn thành ${K.title}</h3><p class="section-desc">Chỉ hiển thị Sale có <strong>${K.rule} &lt; ${x}</strong>. Dữ liệu lấy theo <strong>Mã NV</strong>; khi đạt ≥ ${x} lần, Sale tự chuyển trạng thái Đạt.</p>`;
+  }
   html+=`<div id="${pfx}ListBox"></div>`;
   box.innerHTML=html;
 
   const listBox=document.getElementById(pfx+'ListBox');
-  let page=1, fRegion='', fStatus='incomplete';
+  let page=1, fRegion='', fStatus=hasTarget?'incomplete':'all';
   const pageSize=10;
   const regionOf_=s=>s.region||'(Chưa có khu vực)';
   const regions=Array.from(new Set(sales.map(regionOf_))).sort((a,b)=>a.localeCompare(b,'vi'));
   const filtered_=()=>sales.filter(s=>{
-    const ok=s.count>=x;
+    const ok=hasTarget&&s.count>=x;
     if(fRegion && regionOf_(s)!==fRegion) return false;
     if(fStatus==='complete'&&!ok) return false;
     if(fStatus==='incomplete'&&ok) return false;
@@ -13851,12 +13885,14 @@ async function renderSaleFreqSection_(camp,kind){
     const start=(page-1)*pageSize, pageRows=list.slice(start,start+pageSize);
     let t=`<div class="form-card" style="max-width:none;margin:0 0 12px;padding:12px 14px;"><div class="mobile-filter-grid" data-mobile-scroll tabindex="0" style="display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:10px;align-items:end;">`;
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Khu vực</label><select id="${pfx}FilterRegion"><option value="">Tất cả khu vực</option>${regions.map(r=>`<option value="${escapeHtml(r)}" ${fRegion===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select></div>`;
-    t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái</label><select id="${pfx}FilterStatus"><option value="incomplete" ${fStatus==='incomplete'?'selected':''}>Chưa đạt</option><option value="complete" ${fStatus==='complete'?'selected':''}>Đạt</option><option value="all" ${fStatus==='all'?'selected':''}>Tất cả</option></select></div></div></div>`;
+    if(hasTarget)t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái</label><select id="${pfx}FilterStatus"><option value="incomplete" ${fStatus==='incomplete'?'selected':''}>Chưa đạt</option><option value="complete" ${fStatus==='complete'?'selected':''}>Đạt</option><option value="all" ${fStatus==='all'?'selected':''}>Tất cả</option></select></div>`;
+    t+=`</div></div>`;
     t+=`<div class="table-scroll"><table><thead><tr><th style="width:58px;">STT</th><th>Code</th><th>Họ và Tên</th><th>Khu vực</th><th>Số lần hoàn thành</th><th>Trạng thái</th></tr></thead><tbody>`;
     if(!pageRows.length) t+=`<tr><td colspan="6" class="empty">Không có Sale phù hợp với bộ lọc hiện tại.</td></tr>`;
     else pageRows.forEach((s,i)=>{
-      const ok=s.count>=x;
-      t+=`<tr><td>${start+i+1}</td><td>${escapeHtml(s.code||'—')}</td><td><strong>${escapeHtml(s.name||'—')}</strong></td><td>${escapeHtml(s.region||'—')}</td><td><strong>${s.count}</strong></td><td><span class="pill ${ok?'pill-ok':'pill-warn'}">${ok?'Đạt':'Chưa đạt'} (${s.count}/${x})</span></td></tr>`;
+      const ok=hasTarget&&s.count>=x;
+      const label=hasTarget?`${ok?'Đạt':'Chưa đạt'} (${s.count}/${x})`:'Chưa đánh giá';
+      t+=`<tr><td>${start+i+1}</td><td>${escapeHtml(s.code||'—')}</td><td><strong>${escapeHtml(s.name||'—')}</strong></td><td>${escapeHtml(s.region||'—')}</td><td><strong>${s.count}</strong></td><td><span class="pill ${hasTarget?(ok?'pill-ok':'pill-warn'):''}">${label}</span></td></tr>`;
     });
     t+=`</tbody></table></div>`;
     if(list.length>pageSize){
@@ -13867,7 +13903,8 @@ async function renderSaleFreqSection_(camp,kind){
     } else t+=`<div style="text-align:right;margin-top:8px;font-size:var(--cap);color:var(--muted);">${list.length} Sale</div>`;
     listBox.innerHTML=t;
     listBox.querySelector('#'+pfx+'FilterRegion').onchange=e=>{fRegion=e.target.value;page=1;renderList();};
-    listBox.querySelector('#'+pfx+'FilterStatus').onchange=e=>{fStatus=e.target.value;page=1;renderList();};
+    const statusFilter=listBox.querySelector('#'+pfx+'FilterStatus');
+    if(statusFilter)statusFilter.onchange=e=>{fStatus=e.target.value;page=1;renderList();};
     listBox.querySelectorAll('.'+pfx+'-page-btn').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page)||1;renderList();});
   };
   renderList();
@@ -18938,9 +18975,87 @@ async function loadFrequencyProgress_(camp){
   return data;
 }
 function frequencyPgKey_(p){ return String(p.code||p.id||'').trim().toUpperCase(); }
+function isTestOnlineSaleTargetCampaign_(camp){
+  return camp?.group==='noibo'&&campaignSubtype(camp)==='testonline';
+}
+
+function renderTestOnlineSaleTargetSettings_(camp){
+  const form=document.getElementById('testOnlineSaleTargetForm');
+  const visible=isAdmin()&&isTestOnlineSaleTargetCampaign_(camp);
+  form.hidden=!visible;
+  const target=visible?saleFrequencyX_(camp,'test')??'':'';
+  const context=visible?JSON.stringify([frequencyTargetOwner_(),camp.id,camp.month,target]):'';
+  if(form.dataset.campaignContext===context)return;
+  form.dataset.campaignContext=context;
+  form.elements.saleTarget.value=target;
+  document.getElementById('testOnlineSaleTargetStatus').textContent='';
+}
+
+let testOnlineSaleTargetSaving_=false;
+document.getElementById('testOnlineSaleTargetForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const select=document.getElementById('targetCampaignSelect');
+  const camp=campaigns.find(item=>item.id===select.value);
+  if(!isAdmin()||form.hidden||!isTestOnlineSaleTargetCampaign_(camp)||testOnlineSaleTargetSaving_)return;
+
+  const input=form.elements.saleTarget;
+  const button=document.getElementById('saveSaleTestTargetBtn');
+  const status=document.getElementById('testOnlineSaleTargetStatus');
+  const message=(text,error=false)=>{
+    status.textContent=text;
+    status.style.color=error?'var(--red)':'var(--green-dark)';
+  };
+  const target=input.value===''?null:input.valueAsNumber;
+  if(input.validity.badInput||(target!==null&&(!Number.isSafeInteger(target)||target<1))){
+    message('Target Sale phải là số bài nguyên từ 1 trở lên.',true);
+    input.focus();
+    return;
+  }
+  if(frequencyTargetSaveBusy_){
+    message('Target PGs đang được lưu. Hãy thử lại sau khi lưu xong.',true);
+    return;
+  }
+
+  const owner=frequencyTargetOwner_(),context=form.dataset.campaignContext;
+  const sameOwner=()=>isAdmin()&&frequencyTargetOwner_()===owner;
+  const sameSelection=()=>sameOwner()&&select.value===camp.id&&form.dataset.campaignContext===context;
+  testOnlineSaleTargetSaving_=true;
+  input.disabled=button.disabled=true;
+  message('Đang lưu Target Sale…');
+  try{
+    const {campaigns:latest}=await dbGetMulti(['campaigns']);
+    if(!sameSelection())return;
+    if(!Array.isArray(latest))throw Error('Chưa đọc được danh sách chiến dịch. Hãy thử lại.');
+    const stored=latest.find(item=>item.id===camp.id);
+    if(!isTestOnlineSaleTargetCampaign_(stored)||stored.month!==camp.month){
+      throw Error('Chiến dịch đã thay đổi. Hãy tải lại trang.');
+    }
+    const updated={...stored};
+    if(target===null)delete updated.saleTestOnlineMinPass;
+    else updated.saleTestOnlineMinPass=target;
+    const next=latest.map(item=>item.id===camp.id?updated:item);
+    await saveCampaignData_([['campaigns',next]]);
+    if(!sameOwner())return;
+    const selected=sameSelection();
+    campaigns=next;
+    if(selected){
+      renderTestOnlineSaleTargetSettings_(updated);
+      message(target===null?'Đã bỏ Target Sale.':'Đã lưu Target Sale.');
+    }
+  }catch(error){
+    if(sameSelection())message(error.message||'Chưa lưu được Target Sale. Hãy thử lại.',true);
+  }finally{
+    testOnlineSaleTargetSaving_=false;
+    input.disabled=button.disabled=false;
+    if(sameSelection()&&status.textContent==='Đang lưu Target Sale…')status.textContent='';
+  }
+});
+
 async function renderTargetTable(){
   const campId = document.getElementById('targetCampaignSelect').value;
   const camp = campaigns.find(c=>c.id===campId);
+  renderTestOnlineSaleTargetSettings_(camp);
   const ctx = document.getElementById('targetCampaignContext');
   const theadEl = document.getElementById('targetTableThead');
   const body = document.getElementById('targetTableBody');
@@ -19161,17 +19276,20 @@ async function renderTargetTable(){
   }
 }
 document.getElementById('editTargetBtn').addEventListener('click', async ()=>{
-  if(!isAdmin()) return;
+  if(!isAdmin()||testOnlineSaleTargetSaving_) return;
   const camp = campaigns.find(c=>c.id===document.getElementById('targetCampaignSelect').value);
   if(!camp) return;
   if(camp.group==='doitac'&&campaignSubtype(camp)==='ftf'){await editFtfDemoTarget_(camp);return;}
+  if(frequencyTargetSaveBusy_)return;
   const beforeLocked=camp.targetLocked;
   camp.targetLocked = false;
-  if(!await dbSet('campaigns', campaigns)){camp.targetLocked=beforeLocked;frequencyTargetMessage_('Chưa mở khóa được Target. Vui lòng thử lại.',true);return;}
+  frequencyTargetSaveBusy_=true;
+  const saved=await dbSet('campaigns', campaigns).finally(()=>{frequencyTargetSaveBusy_=false;});
+  if(!saved){camp.targetLocked=beforeLocked;frequencyTargetMessage_('Chưa mở khóa được Target. Vui lòng thử lại.',true);return;}
   renderTargetTable();
 });
 document.getElementById('saveTargetBtn').addEventListener('click', async ()=>{
-  if(!isAdmin()) return;
+  if(!isAdmin()||testOnlineSaleTargetSaving_) return;
   const campId = document.getElementById('targetCampaignSelect').value;
   const camp = campaigns.find(c=>c.id===campId);
   if(!camp) return;
