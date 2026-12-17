@@ -67,6 +67,26 @@ class BridgeChecks(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(KpiSourceError): await self.bridge.prepare(stamp())
         self.assertEqual(self.tracker.next_jobs(stamp()), [])
 
+    async def test_campaign_deadlines_use_each_trainers_progress_in_existing_private_kpi(self):
+        data = fixture()
+        next(c for c in data['campaigns'] if c['id'] == 'nb')['name'] = 'Video (1-15/10)'
+        data['mediaTargets:nb']['a'] = 10
+        with patch('kpi_scheduler.SupabaseKpiSource.snapshot', return_value=KpiSnapshot(rows(data), '2026-10')):
+            await self.bridge.prepare(stamp())
+            jobs = self.tracker.next_jobs(stamp())
+            self.assertEqual(len(jobs), 3)
+            self.assertTrue(all(j[3] in ('dm', 'dm_open') for j in jobs))
+            a = next(j for j in jobs if j[4] == 'staff-a')
+            b = next(j for j in jobs if j[4] == 'open-b')
+            a_text = self.tracker.job_content(a, stamp())
+            b_text = self.tracker.job_content(b, stamp())
+            self.assertIn('Hạn 15/10/2026 cuối ngày · còn 3 ngày', a_text)
+            self.assertIn('Tiến độ: 30%', a_text)
+            self.assertIn('Tiến độ: 0%', b_text)
+            self.assertNotIn('Tiến độ: 30%', b_text)
+            await self.bridge.prepare(stamp(hour=9))
+            self.assertEqual(len(self.tracker.next_jobs(stamp())), 3)
+
     async def test_source_missing_a_configured_trainer_blocks_all_reports(self):
         data = fixture(); data['config']['trainers'] = data['config']['trainers'][:1]
         with patch('kpi_scheduler.SupabaseKpiSource.snapshot', return_value=KpiSnapshot(rows(data), '2026-10')):
@@ -123,3 +143,4 @@ class RecipientChecks(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
