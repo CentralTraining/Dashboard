@@ -3105,6 +3105,40 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 }
 
 </style>
+<style>
+.frequency-pg-table .frequency-pg-joined{white-space:nowrap;}
+.frequency-pg-table .frequency-pg-note-cell{min-width:155px;}
+.frequency-pg-note-content{display:flex;align-items:flex-start;flex-direction:column;gap:5px;}
+.frequency-pg-note-text,.frequency-pg-note-comparison p{white-space:pre-wrap;overflow-wrap:anywhere;}
+.frequency-pg-note-edit{min-height:30px;font-size:var(--cap);}
+.frequency-pg-note-feedback{font-size:var(--cap);color:var(--muted);margin:6px 0;}
+.frequency-pg-note-feedback:empty,.frequency-pg-note-message:empty{display:none;}
+.frequency-pg-note-editor{
+  box-sizing:border-box;width:min(490px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff;color:var(--text);
+  box-shadow:0 16px 44px #122a2150;
+}
+.frequency-pg-note-editor::backdrop{background:#14291f73;}
+.frequency-pg-note-editor h3{margin:0 0 5px;font-size:1rem;}
+.frequency-pg-note-context{margin:0 0 10px;color:var(--muted);overflow-wrap:anywhere;}
+.frequency-pg-note-editor textarea{display:block;box-sizing:border-box;width:100%;min-height:100px;resize:vertical;font-family:inherit;}
+.frequency-pg-note-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.frequency-pg-note-message{color:var(--muted);overflow-wrap:anywhere;margin:7px 0 0;font-size:var(--cap);}
+.frequency-pg-note-comparison{background:#f2f6f3;padding:8px 10px;margin-top:10px;border-radius:8px;font-size:var(--cap);}
+.frequency-pg-note-comparison p{margin:5px 0 0;}
+
+.mobile-layout :is(#testOnlineIncompleteListBox,#aiCheckListBox) .frequency-pg-table tr.mobile-pg-row{grid-template-rows:32px auto;}
+.mobile-layout :is(#testOnlineIncompleteListBox,#aiCheckListBox) .frequency-pg-table tr.mobile-pg-row>td.frequency-pg-note-cell{
+  display:block;grid-row:2!important;grid-column:1/-1!important;height:auto;line-height:1.45;
+  overflow:visible;white-space:normal!important;padding:2px 0 5px!important;text-align:left!important;
+}
+.mobile-layout :is(#testOnlineIncompleteListBox,#aiCheckListBox) .frequency-pg-table tr.mobile-pg-row>td.frequency-pg-note-cell::before{display:none;}
+.mobile-layout :is(#testOnlineIncompleteListBox,#aiCheckListBox) .frequency-pg-table tr.mobile-pg-row>td.frequency-pg-note-empty{display:none;}
+.mobile-layout :is(#testOnlineIncompleteListBox,#aiCheckListBox) .frequency-pg-table tr.mobile-pg-row>td>.frequency-pg-note-content{
+  display:flex!important;flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px 8px;
+}
+.mobile-layout .frequency-pg-note-content .frequency-pg-note-text{min-width:0;}
+</style>
 </head>
 <body>
 
@@ -13926,6 +13960,130 @@ async function renderFrequencyNoiboBody_(subtype){
   if(select)select.addEventListener('change',()=>{frequencyCampaignSelection_.set(currentMonth+':'+subtype,select.value);renderFrequencyNoiboBody_(subtype);queueOtrLockRefresh_();});
   return renderFrequencyNoiboCampaign_(container.querySelector('[data-frequency-campaign-id]'),camp,subtype);
 }
+function frequencyPgNoteCell_(pg, done){
+  const owned=isTrainer()&&String(pg.trainerId)===String(session?.trainerId);
+  const code=frequencyTargetCode_(pg.code||pg.id);
+  const canRead=code&&code.length<=100&&(owned||isAdmin());
+  if(!canRead)return '<td class="frequency-pg-note-cell frequency-pg-note-empty">—</td>';
+  return '<td class="frequency-pg-note-cell" data-kpi-note-code="'+escapeHtml(code)+'" data-kpi-note-done="'+(done?'1':'0')+'"><span class="muted">Đang tải…</span></td>';
+}
+
+function bindFrequencyPgNotes_(box,camp){
+  const owner=frequencyTargetOwner_();
+  const same=()=>box.isConnected&&frequencyTargetOwner_()===owner&&frequencyCampaignViewMatches_(camp);
+  const request=(action,params)=>frequencyTargetApi_({action,month:camp.month,campaignId:String(camp.id),...params});
+
+  function show(cell,note){
+    const editable=note?.editable===true&&cell.dataset.kpiNoteDone==='0';
+    const content=document.createElement('div');
+    content.className='frequency-pg-note-content';
+    if(note?.text||!editable){
+      const text=document.createElement('span');
+      text.className='frequency-pg-note-text';
+      text.textContent=note?.text||'—';
+      content.append(text);
+    }
+    if(editable){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='secondary frequency-pg-note-edit';
+      button.textContent=note.text?'Sửa ghi chú':'Thêm ghi chú';
+      button.onclick=()=>edit(cell,note);
+      content.append(button);
+    }
+    cell.classList.toggle('frequency-pg-note-empty',!editable&&!note?.text);
+    cell.replaceChildren(content);
+  }
+
+  function edit(cell,note){
+    if(!same()||box.querySelector('.frequency-pg-note-editor'))return;
+    const dialog=document.createElement('dialog');
+    dialog.className='frequency-pg-note-editor';
+    dialog.setAttribute('aria-labelledby','frequencyPgNoteTitle');
+    dialog.innerHTML=`<form>
+      <h3 id="frequencyPgNoteTitle">Ghi chú giải trình</h3>
+      <p class="frequency-pg-note-context"></p>
+      <textarea rows="5" maxlength="2000" aria-label="Nội dung ghi chú giải trình" placeholder="Nhập lý do PG chưa hoàn thành…"></textarea>
+      <div class="frequency-pg-note-comparison" hidden><strong>Bản đang lưu</strong><p></p></div>
+      <p class="frequency-pg-note-message" role="status"></p>
+      <div class="frequency-pg-note-actions"><button type="button" class="secondary">Đóng</button><button type="submit" class="primary">Lưu ghi chú</button></div>
+    </form>`;
+    const form=dialog.querySelector('form'),input=dialog.querySelector('textarea');
+    const save=form.querySelector('button[type=submit]'),close=form.querySelector('button[type=button]');
+    const message=dialog.querySelector('[role=status]'),comparison=dialog.querySelector('.frequency-pg-note-comparison');
+    const pgName=cell.closest('tr').querySelector('.frequency-pg-person')?.textContent||note.code;
+    dialog.querySelector('.frequency-pg-note-context').textContent=pgName+' · '+note.code;
+    let current=note,busy=false;
+    input.value=note.text;
+    const sync=()=>{
+      input.readOnly=busy||!current.editable;
+      close.disabled=busy;
+      save.disabled=busy||!current.editable||input.value.trim()===current.text;
+    };
+    input.addEventListener('input',sync);
+    close.onclick=()=>dialog.close();
+    dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+    dialog.addEventListener('close',()=>{dialog.remove();cell.querySelector('button')?.focus();},{once:true});
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(save.disabled||!same())return;
+      busy=true;sync();message.textContent='Đang lưu ghi chú…';
+      try{
+        const out=await request('note_save',{code:current.code,text:input.value,version:current.version});
+        if(!same()||!dialog.isConnected)return;
+        if(out.note?.code!==current.code||!Number.isSafeInteger(out.note.version))throw Error('Chưa xác nhận được ghi chú đã lưu.');
+        show(cell,out.note);
+        const feedback=box.querySelector('.frequency-pg-note-feedback');
+        if(feedback)feedback.textContent='Đã lưu ghi chú của '+pgName+'.';
+        dialog.close();
+      }catch(error){
+        if(!same()||!dialog.isConnected)return;
+        message.textContent=error.message||'Chưa lưu được ghi chú. Vui lòng thử lại.';
+        if(error.status===409){
+          try{
+            const out=await request('notes_read',{codes:[current.code]});
+            if(!same()||!dialog.isConnected)return;
+            const latest=out.notes?.find(entry=>entry.code===current.code);
+            if(!latest){current={...current,editable:false};return;}
+            current=latest;
+            comparison.hidden=false;
+            comparison.querySelector('p').textContent=latest.text||'—';
+            show(cell,latest);
+          }catch{/* Retain the draft if the latest note cannot be read. */}
+        }
+      }finally{busy=false;sync();}
+    };
+    sync();
+    box.append(dialog);
+    dialog.showModal();
+    input.focus();
+  }
+
+  return async function loadPageNotes(){
+    const cells=[...box.querySelectorAll('[data-kpi-note-code]')];
+    if(!cells.length||!same())return;
+    const feedback=box.querySelector('.frequency-pg-note-feedback');
+    feedback?.replaceChildren();
+    try{
+      const codes=[...new Set(cells.map(cell=>cell.dataset.kpiNoteCode))];
+      const out=await request('notes_read',{codes});
+      if(!Array.isArray(out.notes))throw Error('Chưa nhận được ghi chú hợp lệ.');
+      if(!same())return;
+      const notes=new Map(out.notes.map(note=>[note.code,note]));
+      for(const cell of cells)if(cell.isConnected)show(cell,notes.get(cell.dataset.kpiNoteCode));
+    }catch{
+      if(!same()||!cells.some(cell=>cell.isConnected))return;
+      for(const cell of cells)if(cell.isConnected)show(cell,null);
+      if(feedback){
+        feedback.textContent='Chưa tải được ghi chú. ';
+        const retry=document.createElement('button');
+        retry.type='button';retry.className='secondary';retry.textContent='Tải lại ghi chú';
+        retry.onclick=loadPageNotes;feedback.append(retry);
+      }
+    }
+  };
+}
+
 async function renderFrequencyNoiboCampaign_(container,camp,subtype){
   const label=campaignSubtypeLabel('noibo',subtype);
   const x=campaignFrequencyX_(camp);
@@ -13994,6 +14152,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
     container.innerHTML=html;
 
     const box=document.getElementById('testOnlineIncompleteListBox');
+    const loadPageNotes=bindFrequencyPgNotes_(box,camp);
     let page=1, filterTrainer='', filterRegion='', filterStatus='incomplete';
     const pageSize=10;
     const regionOfPg_=(p)=>{ const tr=trainerOf(p.trainerId); return (p.region||tr?.region||'').trim(); };
@@ -14015,11 +14174,11 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
       t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trainer</label><select id="testOnlineFilterTrainer"><option value="">Tất cả Trainer</option>${allTrainerOptions.map(o=>`<option value="${o.id}" ${filterTrainer===o.id?'selected':''}>${o.name}</option>`).join('')}</select></div>`;
       t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Khu vực</label><select id="testOnlineFilterRegion"><option value="">Tất cả khu vực</option>${allRegions.map(r=>`<option value="${r}" ${filterRegion===r?'selected':''}>${r}</option>`).join('')}</select></div>`;
       t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái</label><select id="testOnlineFilterStatus"><option value="incomplete" ${filterStatus==='incomplete'?'selected':''}>Chưa đạt</option><option value="complete" ${filterStatus==='complete'?'selected':''}>Đạt</option><option value="all" ${filterStatus==='all'?'selected':''}>Tất cả</option></select></div></div></div>`;
-      t+=`<div class="table-scroll"><table><thead><tr><th style="width:58px;">STT</th><th>Code</th><th>Họ và Tên</th><th>Trainer</th><th>Khu vực</th><th>Số lần hoàn thành</th><th>Trạng thái</th></tr></thead><tbody>`;
-      if(!pageRows.length) t+=`<tr><td colspan="7" class="empty">Không có PG phù hợp với bộ lọc hiện tại.</td></tr>`;
+      t+=`<div class="frequency-pg-note-feedback" role="status"></div><div class="table-scroll"><table class="frequency-pg-table"><thead><tr><th style="width:58px;">STT</th><th>Code</th><th>Họ và Tên</th><th scope="col">Ngày vào làm</th><th>Trainer</th><th>Khu vực</th><th>Số lần hoàn thành</th><th>Trạng thái</th><th scope="col">Ghi chú giải trình</th></tr></thead><tbody>`;
+      if(!pageRows.length) t+=`<tr><td colspan="9" class="empty">Không có PG phù hợp với bộ lọc hiện tại.</td></tr>`;
       else pageRows.forEach((p,idx)=>{
         const n=Number(progress[frequencyPgKey_(p)]||0),ok=n>=x,tr=trainerOf(p.trainerId);
-        t+=`<tr><td>${start+idx+1}</td><td>${p.code||'—'}</td><td><strong>${p.name||'—'}</strong></td><td>${tr?tr.name:'—'}</td><td>${regionOfPg_(p)||'—'}</td><td><strong>${n}</strong></td><td><span class="pill ${ok?'pill-ok':'pill-warn'}">${ok?'Đạt':'Chưa đạt'} (${n}/${x})</span></td></tr>`;
+        t+=`<tr><td>${start+idx+1}</td><td>${p.code||'—'}</td><td class="frequency-pg-person"><strong>${escapeHtml(p.name||'—')}</strong></td><td class="frequency-pg-joined">${onoffDateLabel_(p.joinedAt)||'—'}</td><td>${tr?tr.name:'—'}</td><td>${regionOfPg_(p)||'—'}</td><td><strong>${n}</strong></td><td><span class="pill ${ok?'pill-ok':'pill-warn'}">${ok?'Đạt':'Chưa đạt'} (${n}/${x})</span></td>${frequencyPgNoteCell_(p,ok)}</tr>`;
       });
       t+=`</tbody></table></div>`;
       if(list.length>pageSize){
@@ -14033,6 +14192,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
       box.querySelector('#testOnlineFilterRegion').onchange=e=>{filterRegion=e.target.value;page=1;renderPage();};
       box.querySelector('#testOnlineFilterStatus').onchange=e=>{filterStatus=e.target.value;page=1;renderPage();};
       box.querySelectorAll('.testonline-page-btn').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page)||1;renderPage();});
+      void loadPageNotes();
     };
     renderPage();
     bindTestOnlineImportControls_(camp);
@@ -14120,6 +14280,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
   container.innerHTML=html;
 
   const box=document.getElementById('aiCheckListBox');
+  const loadPageNotes=bindFrequencyPgNotes_(box,camp);
   let page=1,filterTrainer='',filterRegion='',filterAiStatus='',filterCheckStatus='';
   const pageSize=10;
   const regionOfPg_=(p)=>{const tr=trainerOf(p.trainerId);return (p.region||tr?.region||'').trim();};
@@ -14149,14 +14310,14 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Khu vực</label><select id="aiCheckFilterRegion"><option value="">Tất cả khu vực</option>${regionsOpt.map(r=>`<option value="${r}" ${filterRegion===r?'selected':''}>${r}</option>`).join('')}</select></div>`;
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái Tư vấn AI</label><select id="aiCheckFilterAiStatus"><option value="" ${filterAiStatus===''?'selected':''}>Tất cả</option><option value="pass" ${filterAiStatus==='pass'?'selected':''}>Đạt</option><option value="fail" ${filterAiStatus==='fail'?'selected':''}>Chưa đạt</option></select></div>`;
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái Check shop</label><select id="aiCheckFilterCheckStatus"><option value="" ${filterCheckStatus===''?'selected':''}>Tất cả</option><option value="pass" ${filterCheckStatus==='pass'?'selected':''}>Đạt</option><option value="fail" ${filterCheckStatus==='fail'?'selected':''}>Chưa đạt</option></select></div></div></div>`;
-    t+=`<div class="table-scroll"><table><thead><tr><th style="width:58px;">STT</th><th>Code</th><th>Họ và Tên</th><th>Trainer</th><th>Khu vực</th><th>Kết quả Luyện TV</th><th>Trạng thái AI</th><th>Kết quả Check shop</th><th>Trạng thái Check</th></tr></thead><tbody>`;
-    if(!pageRows.length) t+=`<tr><td colspan="9" class="empty">Không có PG phù hợp với bộ lọc hiện tại.</td></tr>`;
+    t+=`<div class="frequency-pg-note-feedback" role="status"></div><div class="table-scroll"><table class="frequency-pg-table"><thead><tr><th style="width:58px;">STT</th><th>Code</th><th>Họ và Tên</th><th scope="col">Ngày vào làm</th><th>Trainer</th><th>Khu vực</th><th>Kết quả Luyện TV</th><th>Trạng thái AI</th><th>Kết quả Check shop</th><th>Trạng thái Check</th><th scope="col">Ghi chú giải trình</th></tr></thead><tbody>`;
+    if(!pageRows.length) t+=`<tr><td colspan="11" class="empty">Không có PG phù hợp với bộ lọc hiện tại.</td></tr>`;
     else pageRows.forEach((p,idx)=>{
       const st=rowStatus_(p),tr=trainerOf(p.trainerId);
       const checkLabel=st.d.checkRaw|| (st.checkOk?'Pass':'—');
-      t+=`<tr><td>${start+idx+1}</td><td>${p.code||'—'}</td><td><strong>${p.name||'—'}</strong></td><td>${tr?tr.name:'—'}</td><td>${regionOfPg_(p)||'—'}</td>
+      t+=`<tr><td>${start+idx+1}</td><td>${p.code||'—'}</td><td class="frequency-pg-person"><strong>${escapeHtml(p.name||'—')}</strong></td><td class="frequency-pg-joined">${onoffDateLabel_(p.joinedAt)||'—'}</td><td>${tr?tr.name:'—'}</td><td>${regionOfPg_(p)||'—'}</td>
         <td><strong>${Number(st.d.aiCount||0)}</strong></td><td><span class="pill ${st.aiOk?'pill-ok':'pill-warn'}">${st.aiOk?'Đạt':'Chưa đạt'} (${Number(st.d.aiCount||0)}/${aiThreshold})</span></td>
-        <td>${checkLabel}</td><td><span class="pill ${st.checkOk?'pill-ok':'pill-warn'}">${st.checkOk?'Đạt':'Chưa đạt'}</span></td></tr>`;
+        <td>${checkLabel}</td><td><span class="pill ${st.checkOk?'pill-ok':'pill-warn'}">${st.checkOk?'Đạt':'Chưa đạt'}</span></td>${frequencyPgNoteCell_(p,st.done)}</tr>`;
     });
     t+=`</tbody></table></div>`;
     if(list.length>pageSize){
@@ -14171,6 +14332,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
     box.querySelector('#aiCheckFilterAiStatus').onchange=e=>{filterAiStatus=e.target.value;page=1;renderPage();};
     box.querySelector('#aiCheckFilterCheckStatus').onchange=e=>{filterCheckStatus=e.target.value;page=1;renderPage();};
     box.querySelectorAll('.aicheck-page-btn').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page)||1;renderPage();});
+    void loadPageNotes();
   };
   renderPage();
   bindAiCheckImportControls_(camp);
@@ -18848,7 +19010,7 @@ async function frequencyTargetApi_(payload){
  const res=await fetch(SUPABASE_URL+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+OTRAINING_ANON_KEY_},body:JSON.stringify({...payload,dashboardToken:token}),signal:AbortSignal.timeout(payload.action==='preview_sheet'?45000:25000)});
  let out;try{out=await res.json();}catch{throw Error('Chưa nhận được danh sách Target hợp lệ. Dữ liệu cũ được giữ nguyên.');}
  if(res.status===401)sessionStorage.removeItem('workshop_private_session');
- if(!res.ok||!out.ok)throw Error(out.error||'Chưa đọc/lưu được Target.');
+ if(!res.ok||!out.ok){const error=Error(out.error||'Chưa đọc/lưu được Target.');error.status=res.status;throw error;}
  if(owner!==frequencyTargetOwner_())throw Error('Tài khoản đã thay đổi. Hãy mở lại Target.');
  if(out.month!==payload.month||payload.campaignId&&out.campaignId!==payload.campaignId)throw Error('Phản hồi Target không khớp tháng hoặc chiến dịch.');
  return out;
@@ -21730,11 +21892,15 @@ function syncCompactPgRows_(table){
   if(type.kind==='event'){inline.splice(0,inline.length,name);['kenh','hr','khaosat',...(table.id==='workshopNoiboTable'?['xuatexcel']:[])].forEach(key=>add(items.find(x=>x.key===key)));}
   if(table.closest('#wsnbPeopleData')){inline.splice(0,inline.length,name);['thamgia','khaosat'].forEach(key=>add(items.find(x=>x.key===key)));}
   if(soList){inline.splice(0,inline.length,name);['sophone','hoanthanhtargetshop','mochoanthanhshop'].forEach(key=>add(items.find(x=>x.key===key)));}
+  if(table.classList.contains('frequency-pg-table')){
+    inline.splice(0,inline.length,name);
+    ['ngayvaolam','solanhoanthanh','ketqualuyentv'].forEach(key=>add(items.find(x=>x.key===key)));
+  }
   const order=x=>x===name?0:['code','codepg','codepgs','mapg','mapgs','manv','staffid','codeshop','storeid','idshop'].includes(x.key)?1:x.cell.querySelector('button,select,input')?3:2;
   inline.sort((a,b)=>order(a)-order(b));
   if(layout)inline.splice(0,inline.length,...layout.map(slot=>items[slot.index]).filter(Boolean));
   items.forEach(x=>{if(!inline.includes(x))delete x.cell.dataset.mobileInline;});
-  if(!layout){const weight=x=>table.id==='pgsmProgressTable'&&x.cell.classList.contains('pgsm-col-seniority')?4:table.closest('#wsnbPeopleData')?(x===name?14:5):soList?(x===name?9:({sophone:4,hoanthanhtargetshop:5,mochoanthanhshop:6}[x.key]||3)):x===name?10:x.cell.querySelector('select')?5:3,total=inline.reduce((n,x)=>n+weight(x),0);let column=1,remaining=24;
+  if(!layout){const weight=x=>x.cell.classList.contains('frequency-pg-joined')?6:table.id==='pgsmProgressTable'&&x.cell.classList.contains('pgsm-col-seniority')?4:table.closest('#wsnbPeopleData')?(x===name?14:5):soList?(x===name?9:({sophone:4,hoanthanhtargetshop:5,mochoanthanhshop:6}[x.key]||3)):x===name?10:x.cell.querySelector('select')?5:3,total=inline.reduce((n,x)=>n+weight(x),0);let column=1,remaining=24;
    layout=inline.map((item,i)=>{const span=i===inline.length-1?remaining:Math.max(1,Math.min(remaining-(inline.length-i-1),Math.round(weight(item)/total*24))),slot={index:items.indexOf(item),start:column,span};column+=span;remaining-=span;return slot;});}
   layout.forEach(slot=>{const item=items[slot.index];if(!item)return;item.cell.dataset.mobileInline='1';item.cell.style.setProperty('--pg-inline-start',slot.start);item.cell.style.setProperty('--pg-inline-span',slot.span);});
   name.cell.classList.add('mobile-pg-name-cell');name.cell.dataset.mobileDetailTitle=name.cell.dataset.shopFull||name.cell.textContent.trim();
