@@ -3139,6 +3139,23 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
 }
 .mobile-layout .frequency-pg-note-content .frequency-pg-note-text{min-width:0;}
 </style>
+<style>
+.campaign-note-field{margin:0 0 12px;}
+.campaign-note-field textarea{
+  display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:68px;padding:9px 10px;
+  border:1px solid var(--line);border-radius:8px;font:inherit;color:inherit;background:#fff;resize:vertical;
+}
+.campaign-note-field textarea:focus-visible{outline:2px solid #2a8661;outline-offset:1px;}
+.hct-note-tooltip,.hcd-campaign-note{background:#f6fbf8;border:1px solid #cfe4d6;border-radius:10px;color:#204c34;}
+.hct-note-tooltip{
+  position:fixed;z-index:250;box-sizing:border-box;width:max-content;max-width:min(380px,calc(100vw - 16px));
+  max-height:min(280px,45vh);overflow:auto;padding:9px 12px;box-shadow:0 8px 24px #123b2626;font-size:13px;
+}
+.hct-note-tooltip strong,.hcd-campaign-note strong{display:block;font-size:.8rem;}
+.hct-note-tooltip p,.hcd-campaign-note p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;}
+.hcd-campaign-note{margin-bottom:12px;padding:10px 12px;}
+.hct-campaign-meta .hct-note-marker{color:#1d6748;font-weight:700;}
+</style>
 </head>
 <body>
 
@@ -4573,9 +4590,13 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
             <select id="newCampaignSubtype"></select>
           </div>
         </div>
+        <div class="form-row campaign-note-field">
+          <label for="newCampaignNote">Ghi chú chiến dịch</label>
+          <textarea id="newCampaignNote" rows="3" maxlength="2000" placeholder="Nhập lưu ý cho Trainer trên Timeline…"></textarea>
+        </div>
         <button class="primary" id="addCampaignBtn">+ Thêm chiến dịch</button>
         <button class="secondary" id="cancelEditCampaignBtn" style="display:none;">Hủy sửa</button>
-        <span class="save-msg" id="campaignSaveMsg" style="display:none;"></span>
+        <span class="save-msg" id="campaignSaveMsg" role="status" style="display:none;"></span>
       </div>
 
       <div class="scope-filters">
@@ -17849,6 +17870,14 @@ document.getElementById('exportShopTrainerBtn').addEventListener('click', ()=>{
 /* ============ CHIẾN DỊCH ============ */
 const CAMPAIGN_GROUP_LABELS = { noibo:'Nội bộ', doitac:'Đối tác', truyenthong:'Truyền thông' };
 let editingCampaignId = null;
+let editingCampaignFields = null;
+let newCampaignDraftId = null;
+function campaignNoteText_(campaign){
+  return typeof campaign?.note==='string'?campaign.note.trim():'';
+}
+function campaignFormFields_(campaign){
+  return {name:campaign.name,month:campaign.month,group:campaign.group,subtype:campaignSubtype(campaign),note:campaignNoteText_(campaign)};
+}
 function populateCampaignSubtypeSelect(group, selected){
   const sel = document.getElementById('newCampaignSubtype');
   const opts = CAMPAIGN_SUBTYPE_OPTIONS[group]||[];
@@ -17943,8 +17972,12 @@ function duplicateCampaign_(campaignId){
 }
 
 function startEditCampaign(id){
-  const c = campaigns.find(x=>x.id===id); if(!c) return;
+  const c = campaigns.find(x=>x.id===id);
+  if(!c||!isAdmin()||document.getElementById('addCampaignBtn').disabled)return;
   editingCampaignId = id;
+  editingCampaignFields = campaignFormFields_(c);
+  newCampaignDraftId = null;
+  document.getElementById('newCampaignNote').value = campaignNoteText_(c);
   document.getElementById('newCampaignName').value = c.name;
   document.getElementById('newCampaignMonth').value = c.month;
   document.getElementById('newCampaignGroup').value = c.group;
@@ -17954,6 +17987,9 @@ function startEditCampaign(id){
 }
 function resetCampaignForm(){
   editingCampaignId = null;
+  editingCampaignFields = null;
+  newCampaignDraftId = null;
+  document.getElementById('newCampaignNote').value = '';
   document.getElementById('newCampaignName').value = '';
   document.getElementById('newCampaignMonth').value = currentMonth;
   document.getElementById('newCampaignGroup').value = 'noibo';
@@ -17962,27 +17998,75 @@ function resetCampaignForm(){
   document.getElementById('cancelEditCampaignBtn').style.display = 'none';
 }
 document.getElementById('cancelEditCampaignBtn').addEventListener('click', resetCampaignForm);
-document.getElementById('addCampaignBtn').addEventListener('click', async ()=>{
-  if(!isAdmin()) return;
-  const name = document.getElementById('newCampaignName').value.trim();
-  const month = document.getElementById('newCampaignMonth').value || currentMonth;
-  const group = document.getElementById('newCampaignGroup').value;
-  const subtype = document.getElementById('newCampaignSubtype').value;
-  const msg = document.getElementById('campaignSaveMsg');
-  if(!name){ msg.style.display='block'; msg.style.color='var(--red)'; msg.textContent='Vui lòng nhập tên chiến dịch.'; return; }
-  if(editingCampaignId){
-    const c = campaigns.find(x=>x.id===editingCampaignId);
-    if(c){ c.name=name; c.month=month; c.group=group; c.subtype=subtype; }
-    msg.textContent='Đã lưu chỉnh sửa.';
-  } else {
-    campaigns.push({ id:uid('cp'), name, month, group, subtype });
-    msg.textContent='Đã thêm chiến dịch.';
+// Update the latest campaign list without replacing changes from another session.
+async function saveCampaignForm_(id, fields, original, account){
+  const url=SUPABASE_URL+'/rest/v1/'+SUPABASE_TABLE;
+  const filter='key=eq.campaigns';
+  const conflict='Danh sách chiến dịch vừa thay đổi. Vui lòng tải lại Dashboard để đối chiếu trước khi lưu.';
+  let list=campaigns, stored=null;
+  if(SUPABASE_URL){
+    const result=await fetch(url+'?'+filter+'&select=value,updated_at',{headers:SUPA_HEADERS_,signal:AbortSignal.timeout(15000)});
+    if(!result.ok)throw Error('Chưa đọc được danh sách chiến dịch để lưu.');
+    const rows=await result.json();
+    if(!Array.isArray(rows)||rows.length>1||rows.length&&!Array.isArray(rows[0].value))throw Error('Danh sách chiến dịch trả về chưa hợp lệ.');
+    stored=rows[0]||null;
+    list=stored?.value||[];
   }
-  await dbSet('campaigns', campaigns);
-  resetCampaignForm();
-  msg.style.display='block'; msg.style.color='var(--green-ok)';
-  setTimeout(()=>{msg.style.display='none';},2000);
-  renderCampaignList();
+  if(account!==session||!isAdmin())throw Error('Tài khoản đã thay đổi. Vui lòng mở lại mục Chiến dịch.');
+  const previous=list.find(c=>c.id===id);
+  const previousFields=previous?JSON.stringify(campaignFormFields_(previous)):null;
+  if(previousFields===JSON.stringify(fields))return list;
+  if(original?previousFields!==JSON.stringify(original):previous)throw Error(conflict);
+  const next=previous?list.map(c=>c.id===id?{...c,...fields}:c):[...list,{id,...fields}];
+  if(!SUPABASE_URL){
+    if(!await dbSet('campaigns',next))throw Error('Chưa lưu được chiến dịch. Vui lòng thử lại.');
+    return next;
+  }
+
+  const version=stored?.updated_at?'&updated_at=eq.'+encodeURIComponent(stored.updated_at):'&updated_at=is.null';
+  const previousWrite=Date.parse(stored?.updated_at);
+  const updatedAt=new Date(Math.max(Date.now(),Number.isFinite(previousWrite)?previousWrite+1:0)).toISOString();
+  const result=await fetch(stored?url+'?'+filter+version:url,{
+    method:stored?'PATCH':'POST',headers:{...SUPA_HEADERS_,Prefer:'return=representation'},
+    body:JSON.stringify({...(stored?{}:{key:'campaigns'}),value:next,updated_at:updatedAt}),
+    signal:AbortSignal.timeout(15000),
+  });
+  if(result.status===409)throw Error(conflict);
+  if(!result.ok)throw Error('Chưa xác nhận được lưu chiến dịch. Vui lòng thử lại.');
+  const rows=await result.json().catch(()=>null);
+  if(!Array.isArray(rows)||rows.length!==1||rows[0].key!=='campaigns')throw Error(conflict);
+  invalidateHomeSnapshot_();
+  return next;
+}
+
+document.getElementById('addCampaignBtn').addEventListener('click', async event=>{
+  const button=event.currentTarget;
+  if(!isAdmin()||button.disabled)return;
+  const field=id=>document.getElementById(id);
+  const account=session,id=editingCampaignId,original=editingCampaignFields;
+  const fields={
+    name:field('newCampaignName').value.trim(),month:field('newCampaignMonth').value||currentMonth,
+    group:field('newCampaignGroup').value,subtype:field('newCampaignSubtype').value,
+    note:field('newCampaignNote').value.trim(),
+  };
+  const msg=field('campaignSaveMsg');
+  const feedback=(text,color)=>{msg.textContent=text;msg.style.color=color;msg.style.display='block';};
+  if(!fields.name){feedback('Vui lòng nhập tên chiến dịch.','var(--red)');return;}
+  if(fields.note.length>2000){feedback('Ghi chú chiến dịch tối đa 2.000 ký tự.','var(--red)');return;}
+  const controls=['newCampaignName','newCampaignMonth','newCampaignGroup','newCampaignSubtype','newCampaignNote','addCampaignBtn','cancelEditCampaignBtn'].map(field);
+  controls.forEach(control=>{control.disabled=true;});
+  feedback('Đang lưu chiến dịch…','var(--muted)');
+  try{
+    const draftId=id||(newCampaignDraftId??=uid('cp'));
+    const saved=await saveCampaignForm_(draftId,fields,original,account);
+    if(account!==session)return;
+    campaigns=saved;
+    resetCampaignForm();
+    renderCampaignList();
+    feedback(id?'Đã lưu chỉnh sửa.':'Đã thêm chiến dịch.','var(--green-ok)');
+  }catch(error){
+    if(account===session)feedback(error.message||'Chưa lưu được chiến dịch. Vui lòng thử lại.','var(--red)');
+  }finally{controls.forEach(control=>{control.disabled=false;});}
 });
 
 function populateTargetMonthFilter_(){
@@ -20342,6 +20426,9 @@ const HomeCampaignDetail=(()=>{
   document.getElementById('homeCampaignDetailTitle').textContent=c.name;
   document.getElementById('homeCampaignDetailMeta').textContent=[monthLabel(c.month),CAMPAIGN_GROUP_LABELS[c.group]||c.group,campaignSubtypeLabel(c.group,campaignSubtype(c))].join(' · ');
   document.getElementById('homeCampaignDetailDates').textContent=r;
+  const note=document.getElementById('homeCampaignDetailNote'),text=campaignNoteText_(c);
+  note.hidden=!text;
+  note.querySelector('p').textContent=text;
  }
  async function load(){
   const request=++state.request,campaign=campaigns.find(c=>String(c.id)===state.id),captured=owner(),box=document.getElementById('homeCampaignDetailProgress');
@@ -20381,6 +20468,7 @@ const HomeCampaignDetail=(()=>{
 const HomeCampaignTimeline = (() => {
   'use strict';
   const DAY = 86400000;
+  let dismissNote=()=>{};
   const GROUPS = {noibo:'Nội bộ',doitac:'Đối tác',truyenthong:'Truyền thông'};
   const state = {group:'',expanded:false,owner:'',seen:'',timer:null,tick:null,returnFocus:null,bound:false,progressRequest:0};
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20510,9 +20598,10 @@ const HomeCampaignTimeline = (() => {
       short && 'hct-bar-short',
       alignLabelEnd && 'hct-bar-label-align-end',
     ].filter(Boolean).join(' ');
-    return `<button type="button" data-hct-campaign="${esc(row.campaign.id)}" class="${classes}" data-mobile-align="${first-bounds.start>bounds.end-last?'end':'start'}" style="left:${left}%;width:${width}%" title="${esc(title)}" aria-label="Xem thông tin và tiến độ: ${esc(title)}"><i class="hct-start-dot" aria-hidden="true"></i><b class="hct-bar-dates">${esc(label)}</b><i class="hct-end-dot" aria-hidden="true"></i></button>`;
+    return `<button type="button" data-hct-campaign="${esc(row.campaign.id)}" class="${classes}" data-mobile-align="${first-bounds.start>bounds.end-last?'end':'start'}" style="left:${left}%;width:${width}%" ${campaignNoteText_(row.campaign)?'':`title="${esc(title)}"`} aria-label="Xem thông tin và tiến độ: ${esc(title)}"><i class="hct-start-dot" aria-hidden="true"></i><b class="hct-bar-dates">${esc(label)}</b><i class="hct-end-dot" aria-hidden="true"></i></button>`;
   }
   function render() {
+    dismissNote();
     const revision=++state.progressRequest;
     const host=document.getElementById('homeCampaignTimeline');
     if(!host)return;
@@ -20537,7 +20626,7 @@ const HomeCampaignTimeline = (() => {
       <div class="hct-toolbar"><div class="hct-filters" role="group" aria-label="Lọc nhóm chiến dịch">${chips}</div><span class="hct-today-key"><i></i> Hôm nay ${format(now,true)}</span></div>
       <div class="hct-scroll table-scroll" tabindex="0" role="region" aria-label="Bảng timeline chiến dịch theo ngày"><table class="hct-table" style="--hct-days:${bounds.days}"><colgroup><col class="hct-name-col"><col class="hct-date-col"><col class="hct-state-col"><col class="hct-calendar-col"></colgroup><thead><tr><th scope="col">Chiến dịch / Hạng mục</th><th scope="col">Bắt đầu → Deadline</th><th scope="col">Theo lịch</th><th scope="col"><div class="hct-day-grid">${days}</div></th></tr></thead><tbody>${visible.length?visible.map(r=>{
         const group=Object.hasOwn(GROUPS,r.campaign.group)?r.campaign.group:'other';
-        return `<tr data-hct-id="${esc(r.campaign.id)}"><th scope="row" class="hct-campaign-cell"><strong><button type="button" class="hct-campaign-link" data-hct-campaign="${esc(r.campaign.id)}" aria-label="Xem thông tin và tiến độ ${esc(r.campaign.name)}">${esc(r.campaign.name)}</button></strong><div class="hct-campaign-meta"><span class="hct-group hct-group-${group}">${esc(groupName(r.campaign))}</span><span>${esc(subtypeName(r.campaign))}</span></div><div class="hct-mobile-dates">${dateText(r)}</div><div class="hct-mobile-state">${pill(r)}${progressPlaceholder(r)}</div></th><td class="hct-date-cell"><div>${dateText(r)}</div></td><td class="hct-state-cell">${progressPlaceholder(r)}${pill(r)}</td><td class="hct-calendar-cell"><div class="hct-track">${todayCol===null?'':`<i class="hct-now-line" style="left:${todayCol}%" aria-hidden="true"></i>`}${bar(r,bounds)}</div></td></tr>`;
+        return `<tr data-hct-id="${esc(r.campaign.id)}"><th scope="row" class="hct-campaign-cell"><strong><button type="button" class="hct-campaign-link" data-hct-campaign="${esc(r.campaign.id)}" aria-label="Xem thông tin và tiến độ ${esc(r.campaign.name)}">${esc(r.campaign.name)}</button></strong><div class="hct-campaign-meta"><span class="hct-group hct-group-${group}">${esc(groupName(r.campaign))}</span><span>${esc(subtypeName(r.campaign))}</span>${campaignNoteText_(r.campaign)?'<span class="hct-note-marker">Ghi chú</span>':''}</div><div class="hct-mobile-dates">${dateText(r)}</div><div class="hct-mobile-state">${pill(r)}${progressPlaceholder(r)}</div></th><td class="hct-date-cell"><div>${dateText(r)}</div></td><td class="hct-state-cell">${progressPlaceholder(r)}${pill(r)}</td><td class="hct-calendar-cell"><div class="hct-track">${todayCol===null?'':`<i class="hct-now-line" style="left:${todayCol}%" aria-hidden="true"></i>`}${bar(r,bounds)}</div></td></tr>`;
       }).join(''):`<tr><td colspan="4" class="hct-empty">${all.length?'Không có chiến dịch trong nhóm đang chọn.':'Chưa có chiến dịch trong tháng này.'}</td></tr>`}</tbody></table></div>
       <div class="hct-footer"><span><i class="hct-legend-start"></i> Bắt đầu <i class="hct-legend-end"></i> Deadline</span><span>${isTrainer()?'Tiến độ của bạn':isAdmin()?'Tiến độ tổng '+esc(typeof homeRegionFilter_==='string'&&homeRegionFilter_?homeRegionFilter_:'Miền Trung'):'Lịch chiến dịch'}. Nhịp tiến độ so với thời gian đã qua; ±5 điểm % là đúng tiến độ.${unknown?' Mục chưa rõ lịch cần bổ sung hoặc sửa ngày trong tên chiến dịch.':''}</span></div></div>`;
     if(state.expanded)paintProgress(all,revision);
@@ -20570,6 +20659,7 @@ const HomeCampaignTimeline = (() => {
     state.timer=setTimeout(()=>{state.timer=null;if(captured&&captured===owner())showNotice(false);},delay);
   }
   function reset(newLogin=false) {
+    dismissNote();
     HomeCampaignDetail.reset();state.progressRequest++;
     clearTimeout(state.timer);clearInterval(state.tick);state.timer=null;state.tick=null;state.seen='';state.group='';state.expanded=false;state.owner='';
     if(newLogin){try{sessionStorage.removeItem(storageKey());}catch{}}
@@ -20583,10 +20673,61 @@ const HomeCampaignTimeline = (() => {
     render();schedule();clearInterval(state.tick);
     state.tick=setInterval(()=>{if(!session||state.owner!==owner()){reset();return;}if(document.visibilityState==='visible'){if(document.getElementById('tab-home')?.classList.contains('active'))render();schedule();}},60000);
   }
+  function bindNotePreview(host){
+    const tip=document.getElementById('homeCampaignNoteTooltip');
+    const content=tip.querySelector('p');
+    let activeRow=null,activeControl=null,hideTimer=null;
+    const hide=()=>{
+      clearTimeout(hideTimer);
+      activeControl?.removeAttribute('aria-describedby');
+      activeRow=null;activeControl=null;
+      tip.hidden=true;content.textContent='';
+    };
+    const show=(row,control,clientX)=>{
+      if(row===activeRow&&control===activeControl){clearTimeout(hideTimer);return;}
+      hide();
+      const note=campaignNoteText_(campaigns.find(c=>String(c.id)===row.dataset.hctId));
+      if(!note)return;
+      activeRow=row;activeControl=control;
+      content.textContent=note;tip.hidden=false;tip.scrollTop=0;
+      control?.setAttribute('aria-describedby',tip.id);
+      const target=(control||row).getBoundingClientRect(),size=tip.getBoundingClientRect(),gap=8;
+      const width=document.documentElement.clientWidth,height=window.innerHeight;
+      const x=Math.max(gap,Math.min(clientX===undefined?target.left:clientX-12,width-size.width-gap));
+      const below=target.bottom;
+      const top=below+size.height<=height-gap?below:target.top-size.height;
+      tip.style.left=x+'px';
+      tip.style.top=Math.max(gap,Math.min(top,height-size.height-gap))+'px';
+    };
+    const scheduleHide=()=>{clearTimeout(hideTimer);hideTimer=setTimeout(hide,160);};
+    host.addEventListener('pointerover',event=>{
+      if(event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
+      const row=event.target.closest('[data-hct-id]');
+      if(row)show(row,null,event.clientX);
+    });
+    host.addEventListener('pointerout',event=>{
+      if(activeRow?.contains(event.target)&&!activeRow.contains(event.relatedTarget)&&!tip.contains(event.relatedTarget))scheduleHide();
+    });
+    host.addEventListener('focusin',event=>{
+      const row=event.target.closest('[data-hct-id]');
+      if(row&&event.target.matches('[data-hct-campaign]:focus-visible'))show(row,event.target);
+    });
+    host.addEventListener('focusout',event=>{
+      if(activeControl===event.target)hide();
+    });
+    tip.addEventListener('pointerenter',()=>clearTimeout(hideTimer));
+    tip.addEventListener('pointerleave',event=>{if(!activeRow?.contains(event.relatedTarget))scheduleHide();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!tip.hidden)hide();});
+    window.addEventListener('scroll',event=>{if(!tip.hidden&&event.target!==tip)hide();},true);
+    window.addEventListener('resize',hide);
+    return hide;
+  }
   function bind() {
     if(state.bound)return;state.bound=true;
     const host=document.getElementById('homeCampaignTimeline');
+    if(host)dismissNote=bindNotePreview(host);
     host?.addEventListener('click',event=>{
+      dismissNote();
       const campaign=event.target.closest('[data-hct-campaign]');if(campaign){HomeCampaignDetail.open(campaign.dataset.hctCampaign);return;}
       if(event.target.closest('[data-hct-toggle]')){state.expanded=!state.expanded;render();host.querySelector('[data-hct-toggle]')?.focus({preventScroll:true});return;}
       const chip=event.target.closest('[data-hct-group]');
@@ -26154,9 +26295,12 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
  pgBuildButtons_();
 })();
 </script>
+<div id="homeCampaignNoteTooltip" class="hct-note-tooltip" role="tooltip" hidden><strong>Ghi chú chiến dịch</strong><p></p></div>
 <dialog id="homeCampaignDetailDialog" class="hcd-dialog" aria-labelledby="homeCampaignDetailTitle">
  <header><div><p id="homeCampaignDetailMeta"></p><h3 id="homeCampaignDetailTitle"></h3><span id="homeCampaignDetailDates"></span></div><button type="button" data-hcd-close aria-label="Đóng chi tiết chiến dịch" autofocus>×</button></header>
- <div class="hcd-body"><select id="homeCampaignDetailTrainer" aria-label="Chọn Trainer xem tiến độ" hidden></select><div id="homeCampaignDetailProgress" aria-live="polite"></div></div>
+ <div class="hcd-body"><section id="homeCampaignDetailNote" class="hcd-campaign-note" hidden>
+  <strong>Ghi chú chiến dịch</strong><p></p>
+ </section><select id="homeCampaignDetailTrainer" aria-label="Chọn Trainer xem tiến độ" hidden></select><div id="homeCampaignDetailProgress" aria-live="polite"></div></div>
  <footer><button type="button" data-hcd-refresh class="secondary">↻ Làm mới tiến độ</button><button type="button" data-hcd-close class="primary">Đóng</button></footer>
 </dialog>
 
