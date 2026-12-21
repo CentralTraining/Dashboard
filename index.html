@@ -22728,7 +22728,7 @@ function syncMobileCampaignControls_(){
 function syncMobileProgressTables_(){
  const selector='.mobile-frequency-progress,#mediaDoitacStatBox table,#noiboProgressTableBox table,#mediaProgressTableBox table,#mediaCampaignsOverviewBox table,#doitacProgressTableBox table,[id^="simpleProgressBox-"] table,[id^="partnerTrainingRegionProgressBox-"] table,#partnerWorkshopRegionProgressBox table';
  document.querySelectorAll(selector).forEach(table=>{
-  if(table.tHead?.rows.length!==1||mobileRecordType_(table))return;
+  if(table.closest('#tab-kpi')||table.tHead?.rows.length!==1||mobileRecordType_(table))return;
   const heads=Array.from(table.tHead.rows[0].cells).map(c=>c.textContent.trim()),meta=heads.map(h=>['trainer','khuvuc','chiendich','kenh'].includes(mobilePgKey_(h)));
   if(!meta.some(Boolean))return;table.classList.add('mobile-progress-table');table.parentElement.classList.add('mobile-progress-wrap');
   Array.from(table.tBodies).forEach(body=>{const spans=[];
@@ -22853,7 +22853,104 @@ function mobileTableRows_(rows, visit){
  });
 }
 
+function fitKpiProgressTable_(table){
+  if(!table.closest('#tab-kpi')||table.tHead?.rows.length!==1)return false;
+  const tracks=table.querySelectorAll('td div[style*="z-index:1"],td .pgsm-stage-label');
+  if(!tracks.length&&!table.closest('.pgsm-summary-scroll'))return false;
+
+  table.classList.add('kpi-fit-progress');
+  table.parentElement.classList.add('kpi-fit-progress-wrap');
+  delete table.dataset.mobileTableLayout;
+  const master=!!table.closest('.pgsm-summary-scroll');
+  const ftf=!!table.closest('#doitacProgressTableBox');
+  table.classList.toggle('kpi-fit-ftf',ftf);
+  table.classList.toggle('kpi-fit-master',master);
+  const headings=Array.from(table.tHead.rows[0].cells);
+  const labels=headings.map(cell=>cell.textContent.trim());
+  const mobile=document.documentElement.classList.contains('mobile-layout');
+  const hasFtfArea=ftf&&mobilePgKey_(labels[0])==='trainer'&&mobilePgKey_(labels[1])==='khuvuc';
+  table.classList.toggle('kpi-fit-ftf-area',hasFtfArea);
+  if(ftf)table.style.setProperty('--kpi-ftf-metrics',Math.max(1,headings.filter(cell=>cell.dataset.ftfMetric).length));
+  const ftfLabels={ftfShop:'Shop',ftfHr:'HR',ftfBaiTest:'Test',ftfTuVanAI:'Tư vấn AI',ftfHrPassDemo:'Demo',ftfKhaoSat:'Khảo sát'};
+  headings.forEach((head,index)=>{
+    const label=labels[index],key=mobilePgKey_(label);
+    head.dataset.kpiFitHead=key;
+    let short=label;
+    if(ftf&&head.dataset.ftfMetric){
+      short=ftfLabels[head.dataset.ftfMetric]||label.replace(/^Bài test sản phẩm\s*/i,'Test ');
+    }else if(master&&key==='targetpgs'){
+      short='PGs';
+    }else if(master&&index>=3&&index<=7){
+      short='M'+(index-2);
+    }else if(headings.length>=5&&/\/\s*Target/i.test(label)){
+      short=mobileProgressLabel_(label);
+    }
+    if(short!==label){
+      head.title=label;
+      head.dataset.kpiFitShort=short;
+    }
+  });
+
+  for(const value of tracks){
+    if(value.classList.contains('kpi-fit-value'))continue;
+    const track=value.parentElement;
+    track.classList.add('kpi-fit-track');
+    if(track.parentElement.tagName==='DIV')track.parentElement.classList.add('kpi-fit-bar-shell');
+    value.classList.add('kpi-fit-value');
+    const original=value.textContent.trim();
+    value.title=original;
+    const match=original.match(/^(.+?)\s*·\s*((?:[\d.,-]+|—)%)\s*(👍)?$/u);
+    if(!match)continue;
+    const count=document.createElement('span');
+    count.className='kpi-fit-count';
+    count.textContent=match[1].replace(/\s*\/\s*/g,'/');
+    const rate=document.createElement('span');
+    rate.className='kpi-fit-rate';
+    rate.textContent=match[2];
+    rate.dataset.kpiRate=match[2]==='—%'?'unknown':Number.parseFloat(match[2].replace(',','.'))>=100?'complete':'progress';
+    const divider=document.createElement('span');
+    divider.className='kpi-fit-separator';
+    divider.textContent=' · ';
+    value.replaceChildren(count,divider,rate);
+    if(match[3]){
+      const badge=document.createElement('span');
+      badge.className='kpi-fit-achieved';
+      badge.textContent=' '+match[3];
+      value.append(badge);
+    }
+  }
+
+  if(ftf){
+    const channelIndex=hasFtfArea?2:1;
+    for(const body of table.tBodies)mobileTableRows_(body.rows,(row,cells,inherited)=>{
+      const columns=Array.from(inherited);
+      cells.forEach(({cell,column})=>{columns[column]=cell;});
+      const channel=columns[channelIndex];
+      if(!channel)return;
+      row.classList.toggle('kpi-fit-ftf-start',!inherited[0]);
+      if(hasFtfArea&&!inherited[0]){
+        const region=columns[1];
+        columns[0].dataset.kpiFitArea=region.dataset.areaFull||region.textContent.trim();
+        region.classList.add('kpi-fit-ftf-region');
+      }
+      channel.classList.add('kpi-fit-ftf-channel');
+      channel.dataset.mobileDetailTrigger='1';
+      channel.dataset.mobileDetailTitle=columns.slice(0,channelIndex+1).map(cell=>cell.textContent.trim()).join(' · ');
+      row._mobileRecordFields=columns.map((cell,index)=>({cell,label:labels[index]||''}));
+      if(mobile){
+        channel.setAttribute('role','button');
+        channel.setAttribute('tabindex','0');
+      }else{
+        channel.removeAttribute('role');
+        channel.removeAttribute('tabindex');
+      }
+    });
+  }
+  return true;
+}
+
 function fitMobileDashboardTable_(table){
+  if(fitKpiProgressTable_(table))return;
  if(!document.documentElement.classList.contains('mobile-layout'))return;
  if(table.matches('.hct-table,.pg-table,.pgmoi-table,.coaching-table,.mobile-record-table,.mobile-compact-pg,.mobile-progress-table,#pgsmProgressTable')||table.closest('.pgsm-summary-scroll')){
   if(table.hasAttribute('data-mobile-table-layout'))delete table.dataset.mobileTableLayout;
@@ -26582,6 +26679,8 @@ const host=document.getElementById('hrStarsTestHost'),root=host.attachShadow({mo
 const $=id=>id==='region'?document.getElementById('ovFilterRegion'):id==='trainer'?document.getElementById('ovFilterTrainer'):root.getElementById(id);
 const mobileStyles=document.createElement('style');
 mobileStyles.textContent=":host([data-mobile-dashboard]) .table-scroll>table:not([data-mobile-table-layout],.hct-table){min-width:0!important;max-width:100%;}\n:host([data-mobile-dashboard]) .table-scroll:has(>table[data-mobile-table-layout]){overflow-x:visible!important;}\n:host([data-mobile-dashboard]) .table-scroll:has(>table[data-mobile-table-layout])::before,\n:host([data-mobile-dashboard]) .hct-scroll::before{display:none!important;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout]{\n width:100%!important;min-width:0!important;max-width:100%!important;\n margin-inline:0!important;table-layout:fixed!important;\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout] :is(th,td,col){\n min-width:0!important;max-width:100%!important;width:auto!important;box-sizing:border-box;\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout] :is(th,td){\n padding:5px 6px!important;font-size:11px!important;line-height:1.3!important;\n white-space:normal!important;overflow-wrap:anywhere!important;\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout] :is(td,th) :is(button,select,input,textarea){\n max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout] :is(td,th) button{height:auto;min-height:26px;padding:3px 5px;font-size:10px!important;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout] :is(td,th) :is(select,input,textarea){font-size:11px!important;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout] :is(td,th) :is(small,a,strong,b,.status-badge,.pill,.channel-tag){max-width:100%;white-space:normal!important;overflow-wrap:anywhere;}\n\n/* Wide tables keep their original cells and actions in labeled rows. */\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"]{display:block;position:relative;overflow:visible!important;border-spacing:0;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] :is(tbody,tfoot,thead){display:block;width:100%;min-width:0;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"]>colgroup{display:none;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] :is(tbody,tfoot)>tr{\n display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;\n gap:4px 7px;padding:6px;min-width:0;max-width:100%;border-bottom:1px solid var(--line,#e0e9e5);\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"]>thead>tr[data-mobile-table-head-controls]{display:flex;flex-wrap:wrap;gap:4px;padding:3px 5px;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"]>thead>tr:not([data-mobile-table-head-controls]),\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"]>thead>tr[data-mobile-table-head-controls]>:not([data-mobile-table-control]){\n position:absolute!important;top:0;left:0;width:1px!important;height:1px!important;padding:0!important;\n margin:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%);pointer-events:none;\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] :is(tbody,tfoot)>tr>:is(th,td){\n position:static!important;height:auto!important;min-height:0!important;padding:1px 0!important;\n border:0!important;text-align:left!important;box-shadow:none!important;font-variant-numeric:tabular-nums;\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] [data-mobile-table-label]:not([data-mobile-table-label=\"\"]):not([data-mobile-table-identity])::before{\n content:attr(data-mobile-table-label);display:block;margin-bottom:1px;font-size:9px;font-weight:650;line-height:1.2;color:var(--muted,#506672);\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] :is([data-mobile-table-identity],[data-mobile-table-full]){grid-column:1/-1;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] [data-mobile-table-identity]{font-weight:750;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] tr[data-mobile-table-context]::before{\n content:attr(data-mobile-table-context);grid-column:1/-1;font-size:10px;font-weight:650;overflow-wrap:anywhere;color:var(--muted,#506672);\n}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] tr>:is(td,th)[data-mobile-table-label]>*{max-width:100%;min-width:0;}\n:host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] :is(tbody,tfoot)>tr>* > div[style*=\"display:flex\"]{flex-wrap:wrap;}\n\n@media(max-width:360px){\n :host([data-mobile-dashboard]) table[data-mobile-table-layout=\"cards\"] :is(tbody,tfoot)>tr{grid-template-columns:repeat(2,minmax(0,1fr));}\n}\n\n:host([data-mobile-dashboard]) .quality-bar{max-width:100%}\n:host([data-mobile-dashboard]) .hr-stars-status{min-width:0;overflow-wrap:anywhere}\n:host([data-mobile-dashboard]) :is(.filterbar,.events-filters,.tabs){flex-wrap:wrap}\n:host([data-mobile-dashboard]) .event-table{max-width:100%}\n";
+mobileStyles.textContent += "\n/* The HR stars panel uses a shadow root and inherits the same phone tokens. */\n:host([data-mobile-dashboard]) .stars-app {\n  font: var(--phone-text)/1.4 var(--phone-font);\n}\n:host([data-mobile-dashboard]) h1 {\n  font-size: var(--phone-title);\n  line-height: 1.25;\n}\n:host([data-mobile-dashboard]) h2 {\n  font-size: var(--phone-section);\n  line-height: 1.3;\n}\n:host([data-mobile-dashboard]) :is(.metric-main strong, .metric:first-child .metric-main strong, .flow-value) {\n  font-size: var(--phone-value);\n  line-height: 1.15;\n  font-variant-numeric: tabular-nums;\n}\n:host([data-mobile-dashboard]) :is(.metric-unit, .ratio, .flow-row b, .event-person, .btn, .quality-name, table) {\n  font-size: var(--phone-table);\n}\n:host([data-mobile-dashboard]) :is(.metric-label, .metric:first-child .metric-label, .metric-sub, .metric:first-child .metric-sub, .metric-foot, .metric-note, .metric:first-child .metric-note, .desc, .legend, .quality-table th) {\n  font-size: var(--phone-caption);\n  line-height: 1.3;\n}\n";
+mobileStyles.textContent += "\n:host([data-mobile-dashboard]) :is(.btn, .segmented button) {\n  box-sizing: border-box;\n  min-height: var(--phone-action-height);\n  height: auto;\n  padding: 3px 6px;\n  font-size: var(--phone-caption);\n  line-height: 1.2;\n}\n:host([data-mobile-dashboard]) :is(.filterbar, .events-filters) :is(input:not([type=checkbox],[type=radio]), select) {\n  box-sizing: border-box;\n  min-height: var(--phone-filter-height);\n  height: var(--phone-filter-height);\n  padding-block: 3px;\n  font-size: var(--phone-table);\n}\n";
 root.append(mobileStyles);
 function fitStarsTable_(table){
  const mobile=document.documentElement.classList.contains('mobile-layout');
@@ -27033,6 +27132,653 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
 
 @media(max-width:360px){
  .mobile-layout table[data-mobile-table-layout="cards"] :is(tbody,tfoot)>tr{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+</style>
+<style id="mobile-typography-20261220">
+html.mobile-layout {
+  --phone-font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --phone-title: clamp(16px, 4.4vw, 18px);
+  --phone-section: 14px;
+  --phone-text: 12px;
+  --phone-table: 11px;
+  --phone-caption: 10px;
+  --phone-dense: 9px;
+  --phone-value: 20px;
+  --phone-compact-value: 17px;
+  --phone-gutter: clamp(8px, 2.5vw, 14px);
+  --body: var(--phone-text);
+  --cap: var(--phone-table);
+  --tag: var(--phone-caption);
+  --title: var(--phone-title);
+}
+
+/* Use the phone's sans-serif typeface and one scale across the dashboard. */
+html.mobile-layout,
+html.mobile-layout body {
+  font-family: var(--phone-font);
+  font-size: var(--phone-text);
+  line-height: 1.4;
+}
+.mobile-layout body :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+.mobile-layout #mainApp {
+  padding-inline: var(--phone-gutter);
+}
+.mobile-layout :is(.section-title, .home-banner-title, .home-section-h, .login-box h2) {
+  font-size: var(--phone-title) !important;
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: normal;
+}
+.mobile-layout body :is(.main-content, .modal-box, .channel-dialog, .pgb-detail-dialog) h3,
+.mobile-layout :is(.hct-card, .hcd-dialog) h2,
+.mobile-layout :is(#homePanelProgress, #homePanelRegion, #homePanelAttention) h4,
+.mobile-layout :is(#tab-settings, #tab-data, #tab-account) .cfg-card h3 {
+  font-size: var(--phone-section) !important;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.mobile-layout .main-content h4 {
+  font-size: var(--phone-text);
+  line-height: 1.3;
+}
+.mobile-layout :is(.section-title, .home-section-h) {
+  margin-block: 7px 8px;
+}
+.mobile-layout body :is(.section-desc, .campaign-context, .login-box .sub, .modal-text) {
+  font-size: var(--phone-table) !important;
+  line-height: 1.4;
+}
+.mobile-layout :is(.form-card, .cfg-card, .modal-box, .login-box) label,
+.mobile-layout :is(#tab-settings, #tab-data, #tab-account) :is(.form-card, .cfg-card) label {
+  font-size: var(--phone-table);
+  line-height: 1.35;
+}
+.mobile-layout :is(.form-card, .cfg-card, .modal-box) :is(input:not([type=checkbox]):not([type=radio]), select, textarea),
+.mobile-layout :is(#tab-settings, #tab-data, #tab-account) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) {
+  font-size: var(--phone-text) !important;
+  min-height: 34px;
+  line-height: 1.3;
+}
+.mobile-layout :is(#tab-settings, #tab-data, #tab-account) input[type=file]::file-selector-button {
+  font-size: var(--phone-caption);
+}
+.mobile-layout body :is(button.primary, button.secondary, button.danger, button.ghost) {
+  font-size: var(--phone-table);
+  line-height: 1.25;
+}
+.mobile-layout body .main-content :is(.subnav, .so-stats-pages, .mobile-home-chart-tabs) > button,
+.mobile-layout #tab-kpi :is(.kpi-primary-nav, .kpi-subtype-nav) > button {
+  font-size: var(--phone-table);
+  line-height: 1.2;
+}
+.mobile-layout nav.tabs button .nav-short {
+  font-size: var(--phone-dense);
+  line-height: 1.2;
+}
+.mobile-layout header.top .uname,
+.mobile-layout header.top #monthPicker {
+  font-size: var(--phone-table);
+}
+.mobile-layout header.top :is(.role-pill, #logoutBtn),
+.mobile-layout #monthStatusBar,
+.mobile-layout #monthStatusBar button {
+  font-size: var(--phone-caption);
+  line-height: 1.25;
+}
+.mobile-layout .main-content :is(.scope-filters, .mobile-filter-grid) :is(select, input:not([type=checkbox],[type=radio])),
+.mobile-layout #pgsmProgressContent .mobile-filter-two-rows :is(input:not([type=checkbox],[type=radio]), select, button) {
+  font-size: var(--phone-table) !important;
+}
+.mobile-layout .main-content :is(.scope-label, .mobile-filter-two-rows label, .mobile-filter-grid label),
+.mobile-layout #pgsmProgressContent .pgsm-progress-filters label {
+  font-size: var(--phone-caption) !important;
+  line-height: 1.25;
+}
+.mobile-layout #mainApp #pgsmProgressContent .pgsm-progress-filters.mobile-filter-two-rows {
+  grid-auto-flow: row !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(85px, 100%), 1fr)) !important;
+  grid-template-rows: none !important;
+  grid-auto-columns: minmax(0, 1fr) !important;
+  overflow: visible;
+}
+
+/* KPI cards and totals retain a strong, consistent numeric hierarchy. */
+.mobile-layout :is(.kpi-card .label, .kpi-card .frac, .kpi-card .sub, .hsc-lbl, .hsc-sub) {
+  font-size: var(--phone-caption) !important;
+  line-height: 1.3;
+}
+.mobile-layout :is(.kpi-card .value, .hsc-val, .pro-donut-inner strong) {
+  font-size: var(--phone-value) !important;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-layout .kpi-card .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mobile-layout .kpi-card .frac {
+  font-variant-numeric: tabular-nums;
+}
+.mobile-layout #mainApp .kpi-row.ftf-summary-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+.mobile-layout .ftf-summary-row .kpi-card .value {
+  font-size: var(--phone-compact-value) !important;
+}
+.mobile-layout .ftf-summary-row::before,
+.mobile-layout :is(.pro-donut-inner span, .pro-footer, .pro-region-name, .hp-legend-row) {
+  font-size: var(--phone-caption);
+}
+.mobile-layout .home-trainer-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+.mobile-layout .home-trainer-grid .home-tcard-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--phone-text) !important;
+  line-height: 1.25 !important;
+}
+.mobile-layout .home-trainer-grid .home-tcard-region {
+  font-size: var(--phone-caption) !important;
+  line-height: 1.2;
+}
+.mobile-layout .home-trainer-grid :is(.home-tcard-name, .home-tcard-region)::after,
+.mobile-layout .home-trainer-grid .home-kpilabel > span:first-child::after {
+  content: none;
+}
+.mobile-layout .home-trainer-grid .home-tcard-total span::after,
+.mobile-layout .home-trainer-grid .home-kpilabel > span:is(:first-child, :last-child) {
+  font-size: var(--phone-caption);
+  line-height: 1.2;
+}
+.mobile-layout .home-trainer-grid .home-tcard-total strong {
+  font-size: var(--phone-compact-value);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-layout .home-trainer-grid .home-btn-detail {
+  font-size: var(--phone-caption) !important;
+  min-height: 28px !important;
+}
+.mobile-layout #homeDetailOverlay #homeDetailName {
+  font: 750 var(--phone-title)/1.25 var(--phone-font) !important;
+}
+.mobile-layout #homeDetailOverlay #homeDetailTotalPct {
+  font: 750 var(--phone-value)/1.15 var(--phone-font) !important;
+}
+.mobile-layout .hct-table .hct-campaign-cell > strong,
+.mobile-layout .hct-campaign-link {
+  font-size: var(--phone-table);
+  line-height: 1.3;
+}
+.mobile-layout .hct-table :is(.hct-campaign-meta, .hct-mobile-dates, .hct-mobile-state) {
+  font-size: var(--phone-caption);
+  line-height: 1.25;
+}
+.mobile-layout :is(.hct-day-grid>span>b, .hct-track .hct-bar>.hct-bar-dates) {
+  font-size: var(--phone-dense);
+}
+
+/* Keep table contents legible while preserving their narrow-screen layouts. */
+.mobile-layout .main-content table[data-mobile-table-layout],
+.mobile-layout .main-content table[data-mobile-table-layout] td {
+  font-size: var(--phone-table) !important;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-layout .main-content table[data-mobile-table-layout] th,
+.mobile-layout :is(.table-scroll, .main-content) table[data-mobile-table-layout] td small {
+  font-size: var(--phone-caption) !important;
+  line-height: 1.25;
+}
+.mobile-layout table[data-mobile-table-layout="cards"] [data-mobile-table-identity] {
+  font-size: var(--phone-text) !important;
+  line-height: 1.25;
+}
+.mobile-layout table[data-mobile-table-layout="cards"] [data-mobile-table-label]:not([data-mobile-table-label=""]):not([data-mobile-table-identity])::before,
+.mobile-layout .mobile-admin-table tbody td::before,
+.mobile-layout .mobile-progress-table tr.mobile-progress-row > td::before,
+.mobile-layout .mobile-record-heading > span {
+  font-size: var(--phone-dense);
+  line-height: 1.2;
+}
+.mobile-layout #doitacProgressTableBox .mobile-ftf-row > td::before {
+  font-size: var(--phone-dense);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mobile-layout #doitacProgressTableBox .mobile-ftf-value::after {
+  font-size: var(--phone-dense);
+}
+.mobile-layout .mobile-pg-detail-overlay dl {
+  font-size: var(--phone-table);
+}
+
+/* Channel building includes the PGs workspace, Trainer workspace and backup view. */
+.mobile-layout #tab-pgbuild {
+  --pgb-mobile-text: var(--phone-text);
+  --pgb-mobile-muted: var(--phone-caption);
+}
+.mobile-layout #tab-pgbuild .pgb-hero h2,
+.mobile-layout :is(#pgBuildTrainers, #extensionChannelSlot) .channel-compact-heading h2 {
+  font-size: var(--phone-title) !important;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+.mobile-layout #tab-pgbuild :is(#pgBuildStatus, #pgBuildJob, .pgb-stage-line, .pgb-progress-caption) {
+  font-size: var(--phone-table);
+  line-height: 1.35;
+}
+.mobile-layout #tab-pgbuild #pgBuildPGs :is(input:not([type=checkbox],[type=radio]), select, textarea),
+.mobile-layout :is(#pgBuildTrainers, #extensionChannelSlot) #channelTool .channel-toolbar .channel-filter-fields :is(input, select) {
+  font-size: var(--phone-text) !important;
+  line-height: 1.3;
+}
+.mobile-layout #tab-pgbuild :is(.pgb-card .label, .pgb-card small, .pgb-mini>span, .pgb-mini>small, .pgb-pillar>span, .pgb-pillar small),
+.mobile-layout :is(#pgBuildTrainers, #extensionChannelSlot) .channel-summary-compact > .channel-stat > :is(span, small) {
+  font-size: var(--phone-caption);
+  line-height: 1.3;
+}
+.mobile-layout #tab-pgbuild .pgb-card .value {
+  font-size: var(--phone-value);
+  line-height: 1.15;
+  letter-spacing: normal;
+}
+.mobile-layout #tab-pgbuild :is(.pgb-card .value.long-value, .pgb-mini>strong, .pgb-pillar>strong),
+.mobile-layout :is(#pgBuildTrainers, #extensionChannelSlot) .channel-summary-compact > .channel-stat > strong {
+  font-size: var(--phone-compact-value);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-layout #tab-pgbuild .pgb-card .value.long-value,
+.mobile-layout #pgBuildTrainers .channel-summary-compact > .trainer-stat-average > strong {
+  font-size: clamp(14px, 4.35vw, var(--phone-compact-value));
+}
+.mobile-layout #tab-pgbuild :is(#pgBuildGroups, #pgBuildTrainers) table[data-mobile-table-layout="cards"] :is(tbody,tfoot)>tr>:is(td,th) {
+  font-size: var(--phone-table) !important;
+}
+.mobile-layout #tab-pgbuild :is(#pgBuildGroups, #pgBuildTrainers) table[data-mobile-table-layout="cards"] [data-mobile-table-identity] {
+  font-size: var(--phone-text) !important;
+}
+.mobile-layout :is(.channel-overlay .channel-dialog, .pgb-detail-dialog) :is(select, textarea, input:not([type=checkbox],[type=radio])) {
+  font-size: var(--phone-text);
+}
+
+@media (max-width: 360px) {
+  .mobile-layout .home-trainer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 430px) {
+  .mobile-layout #pgBuildTrainers .channel-compact-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 560px) {
+  .mobile-layout .home-trainer-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  .mobile-layout body :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]), select, textarea):focus {
+    --phone-text: 16px;
+    --phone-table: 16px;
+    font-size: 16px !important;
+  }
+}
+</style>
+<style id="mobile-controls-20261220">
+html.mobile-layout {
+  --phone-action-height: 28px;
+  --phone-filter-height: 30px;
+  --phone-control-gap: 4px;
+}
+
+/* Keep common actions compact wherever they appear in a panel or dialog. */
+.mobile-layout :is(#mainApp, .modal-box, .pgb-detail-dialog, .channel-dialog, .hcd-dialog)
+  :is(button.primary, button.secondary, button.danger, button.ghost):not(.icon-btn,.channel-stat-info,[aria-label="Đóng"]) {
+  box-sizing: border-box;
+  min-height: var(--phone-action-height) !important;
+  height: auto !important;
+  padding: 3px 7px !important;
+  font-size: var(--phone-table) !important;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mobile-layout #mainApp .mobile-campaign-tools > button.primary {
+  flex: 0 1 auto !important;
+}
+.mobile-layout #mainApp :is(.pgb-actions, .pgb-capture-tools, .channel-heading-actions, .ftf-target-import-tools, .ftf-extra-actions) {
+  gap: var(--phone-control-gap);
+}
+.mobile-layout #mainApp .pgb-capture-tools svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Filters align on the same row while the existing narrow-screen grids can wrap. */
+.mobile-layout #mainApp :is(.scope-filters, .mobile-filter-grid, .pgsm-progress-filters, .pgb-controls, .pgb-time-toolbar, .pgb-stage-line, .channel-filter-fields)
+  :is(select:not([multiple]), input:is([type=text],[type=search],[type=number],[type=date],[type=week],[type=month]), input:not([type])),
+.mobile-layout #mainApp :is(#targetCampaignSelect,#targetMonthFilter,#dataSubSelect) {
+  box-sizing: border-box;
+  min-height: var(--phone-filter-height) !important;
+  height: var(--phone-filter-height) !important;
+  padding-block: 3px !important;
+  font-size: var(--phone-table) !important;
+  line-height: 1.2;
+}
+.mobile-layout #mainApp :is(.scope-filters:not(.channel-toolbar), .pgb-controls, .pgb-time-toolbar) {
+  padding: 4px 6px !important;
+  gap: var(--phone-control-gap) !important;
+}
+.mobile-layout #mainApp #channelTool .channel-toolbar.scope-filters,
+.mobile-layout #mainApp #channelTool .channel-filter-fields {
+  gap: var(--phone-control-gap) !important;
+}
+.mobile-layout #mainApp #channelTool .channel-toolbar.scope-filters {
+  padding: 4px 6px !important;
+}
+.mobile-layout #mainApp :is(.scope-label, label.pgb-label) {
+  margin-bottom: 0;
+}
+
+/* Primary navigation remains aligned with the smaller controls. */
+.mobile-layout #mainApp header.top :is(#monthPicker, #logoutBtn) {
+  min-height: var(--phone-action-height);
+  height: var(--phone-action-height);
+  padding-block: 3px;
+}
+.mobile-layout #mainApp nav.tabs button {
+  min-height: 30px !important;
+  height: 30px;
+  padding: 2px 1px !important;
+}
+.mobile-layout #mainApp nav.tabs .nav-ic {
+  width: 13px;
+  height: 13px;
+  font-size: 13px;
+  line-height: 13px;
+}
+.mobile-layout #mainApp :is(.subnav, .so-stats-pages, .mobile-home-chart-tabs, .pgb-workspaces, .pgb-tabs, .pgb-progress-tabs, .pgb-group-modes, .pgb-retail-filter, .channel-modes) > button,
+.mobile-layout #mainApp :is(.channel-hashtag-tags, .channel-hashtag-pagination) button,
+.mobile-layout #mainApp .channel-management > summary {
+  box-sizing: border-box;
+  min-height: var(--phone-action-height) !important;
+  height: auto !important;
+  padding: 3px 6px !important;
+  font-size: var(--phone-caption) !important;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mobile-layout #mainApp :is(.pgb-workspaces, .pgb-tabs, .pgb-progress-tabs, .pgb-group-modes, .channel-modes) {
+  gap: 3px;
+  padding: 2px;
+}
+.mobile-layout #mainApp #tab-pgbuild .pgb-workspaces {
+  width: max-content;
+  grid-template-columns: repeat(2, minmax(62px, 1fr));
+}
+.mobile-layout #mainApp #tab-pgbuild .pgb-workspaces button {
+  min-width: 0;
+}
+.mobile-layout #mainApp :is(.pgb-tabs, .pgb-actions) button svg {
+  width: 13px;
+  height: 13px;
+}
+.mobile-layout #mainApp .hct-card .hct-toggle {
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 5px;
+}
+.mobile-layout #mainApp #tab-pgbuild {
+  --pgb-mobile-control: var(--phone-filter-height);
+}
+</style>
+<style id="kpi-progress-fit-20261220">
+#tab-kpi .kpi-fit-progress-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: 10px;
+}
+#tab-kpi .kpi-fit-progress-wrap::before { display: none; }
+#tab-kpi table.kpi-fit-progress {
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+#tab-kpi .kpi-fit-progress :is(th, td) {
+  min-width: 0 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#tab-kpi .kpi-fit-progress .kpi-fit-value {
+  max-width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: normal !important;
+}
+#tab-kpi .kpi-fit-progress textarea {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+.mobile-layout #tab-kpi .kpi-fit-progress-wrap {
+  overflow: visible !important;
+  margin-bottom: 7px;
+  border: 0;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress {
+  --kpi-fit-text: clamp(8.8px, 2.5vw, 11px);
+  --kpi-fit-number: clamp(8.5px, 2.35vw, 10.5px);
+  display: table;
+  border-collapse: collapse;
+  background: #fff;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress :is(thead, tbody, colgroup) { width: auto; }
+.mobile-layout #tab-kpi .kpi-fit-progress thead { display: table-header-group; }
+.mobile-layout #tab-kpi .kpi-fit-progress tbody { display: table-row-group; }
+.mobile-layout #tab-kpi .kpi-fit-progress colgroup { display: table-column-group; }
+.mobile-layout #tab-kpi .kpi-fit-progress tr { display: table-row; }
+.mobile-layout #tab-kpi .kpi-fit-progress :is(th, td) {
+  display: table-cell;
+  padding: 3px 4px !important;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--kpi-fit-text) !important;
+  line-height: 1.2;
+  vertical-align: middle;
+  white-space: normal !important;
+  overflow: visible;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress th {
+  position: static;
+  color: var(--green-dark);
+  background: var(--green-pale);
+}
+.mobile-layout #tab-kpi .kpi-fit-progress [data-kpi-fit-short] { font-size: 0 !important; }
+.mobile-layout #tab-kpi .kpi-fit-progress [data-kpi-fit-short]::after {
+  content: attr(data-kpi-fit-short);
+  display: block;
+  font-size: var(--kpi-fit-text);
+  line-height: 1.15;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress th[data-kpi-fit-head="trainer"] { width: 30%; }
+.mobile-layout #tab-kpi .kpi-fit-progress th[data-kpi-fit-head="khuvuc"] { width: 18%; }
+.mobile-layout #tab-kpi .kpi-fit-progress th[data-kpi-fit-head="chiendich"] { width: 38%; }
+.mobile-layout #tab-kpi .kpi-fit-progress th[data-kpi-fit-head="tongpgs"] { width: 11%; }
+.mobile-layout #tab-kpi .kpi-fit-progress th[data-kpi-fit-head="capnhat"] { width: 12%; }
+.mobile-layout #tab-kpi .kpi-fit-progress th[data-kpi-fit-head="note"] { width: 22%; }
+.mobile-layout #tab-kpi .kpi-fit-progress textarea {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 28px;
+  height: 30px;
+  padding: 2px 3px;
+  font-size: var(--kpi-fit-text) !important;
+  line-height: 1.2;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress :is(.kpi-fit-separator, .kpi-fit-achieved, .kpi-fit-bar-shell > span) { display: none; }
+.mobile-layout #tab-kpi .kpi-fit-progress .kpi-fit-bar-shell { display: block !important; }
+.mobile-layout #tab-kpi .kpi-fit-progress .kpi-fit-track {
+  box-sizing: border-box;
+  isolation: isolate;
+  height: auto !important;
+  min-height: 16px;
+  min-width: 0;
+  padding: 0 0 5px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress .kpi-fit-track::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 3px;
+  background: #e5eeea;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress .kpi-fit-track > :first-child {
+  top: auto !important;
+  height: 3px;
+  border-radius: 3px;
+}
+.mobile-layout #tab-kpi .kpi-fit-progress .kpi-fit-value {
+  position: relative;
+  inset: auto;
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 4px;
+  height: auto !important;
+  margin: 0;
+  padding: 0;
+  color: var(--text) !important;
+  font-size: var(--kpi-fit-number) !important;
+  text-align: center;
+  text-shadow: none !important;
+  line-height: 1.12;
+}
+.mobile-layout #tab-kpi .kpi-fit-count,
+.mobile-layout #tab-kpi .kpi-fit-rate { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.mobile-layout #tab-kpi .kpi-fit-rate { color: #53695c; font-weight: 650; }
+.mobile-layout #tab-kpi .kpi-fit-rate[data-kpi-rate="complete"] { color: var(--green-dark); }
+
+.mobile-layout #tab-kpi :is(.kpi-fit-ftf, .kpi-fit-master) {
+  --kpi-fit-text: clamp(8px, 2.2vw, 10px);
+  --kpi-fit-number: clamp(8px, 2.15vw, 10px);
+}
+.mobile-layout #tab-kpi :is(.kpi-fit-ftf, .kpi-fit-master) :is(th, td) { padding: 2px !important; }
+.mobile-layout #tab-kpi .kpi-fit-ftf th[data-kpi-fit-head="kenh"] { width: 9%; white-space: nowrap !important; }
+.mobile-layout #tab-kpi .kpi-fit-ftf th[data-kpi-fit-head="trainer"],
+.mobile-layout #tab-kpi .kpi-fit-ftf:not(.kpi-fit-ftf-area) th[data-kpi-fit-head="khuvuc"] { width: 19%; }
+.mobile-layout #tab-kpi .kpi-fit-ftf th[data-ftf-metric] { width: calc(72% / var(--kpi-ftf-metrics)) !important; }
+.mobile-layout #tab-kpi .kpi-fit-ftf :is(th, td)[data-ftf-metric] { padding: 1px !important; }
+.mobile-layout #tab-kpi .kpi-fit-ftf-area th[data-kpi-fit-head="khuvuc"],
+.mobile-layout #tab-kpi .kpi-fit-ftf-area .kpi-fit-ftf-region { display: none; }
+.mobile-layout #tab-kpi .kpi-fit-ftf [data-kpi-fit-area]::after {
+  content: attr(data-kpi-fit-area);
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.mobile-layout #tab-kpi .kpi-fit-ftf .kpi-fit-ftf-channel {
+  color: var(--green-dark) !important;
+  cursor: pointer;
+  white-space: nowrap !important;
+}
+.mobile-layout #tab-kpi .kpi-fit-ftf-start > td { border-top: 1px solid #bcd9ca; }
+.mobile-layout #tab-kpi :is(.kpi-fit-ftf, .kpi-fit-master) .kpi-fit-value { gap: 0 2px; }
+.mobile-layout #tab-kpi .kpi-fit-master col:nth-child(1) { width: 5% !important; }
+.mobile-layout #tab-kpi .kpi-fit-master col:nth-child(2) { width: 21% !important; }
+.mobile-layout #tab-kpi .kpi-fit-master col:nth-child(3) { width: 9% !important; }
+.mobile-layout #tab-kpi .kpi-fit-master col:nth-child(n+4) { width: 10.83% !important; }
+.mobile-layout #tab-kpi .kpi-fit-master th[data-kpi-fit-head="stt"] { font-size: 7px !important; white-space: nowrap !important; }
+.mobile-layout #tab-kpi .kpi-fit-master tr::before,
+.mobile-layout #tab-kpi .kpi-fit-master td::before { content: none; }
+
+.mobile-layout #tab-kpi .kpi-section-title { margin-top: 11px; margin-bottom: 5px; }
+.mobile-layout #tab-kpi .progress-capture-tools { margin: 3px 0 4px; }
+</style>
+<style id="kpi-summary-cards-20261221">
+#tab-kpi .kpi-row {
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+
+#tab-kpi .kpi-row:has(> .kpi-card:only-child) {
+  grid-template-columns: minmax(0, max-content) !important;
+}
+
+#tab-kpi .kpi-row > .kpi-card {
+  display: flex !important;
+  flex-flow: row wrap;
+  align-content: start;
+  align-items: baseline;
+  gap: 1px 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 8px !important;
+  border-radius: 8px;
+}
+
+#tab-kpi .kpi-card > :is(.label, .value, .frac) {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#tab-kpi .kpi-card > .label {
+  flex-basis: 100%;
+  display: block;
+  min-height: 0;
+  font-size: 10.5px !important;
+  letter-spacing: 0;
+  overflow: visible;
+}
+
+#tab-kpi .kpi-row > .kpi-card:only-child > .label { flex-basis: auto; }
+#tab-kpi .kpi-card > .value { font-size: 17px !important; }
+#tab-kpi .kpi-card > .value > span { font-size: .75em !important; }
+#tab-kpi .kpi-card > .frac { font-size: 10px !important; }
+#tab-kpi .ftf-summary-row .kpi-card > .value + div:not(.frac) { display: none; }
+
+.mobile-layout #tab-kpi .kpi-row {
+  gap: 4px !important;
+  margin-bottom: 6px !important;
+}
+
+.mobile-layout #tab-kpi .kpi-row > .kpi-card {
+  padding: 4px 6px !important;
+  column-gap: 4px;
+  border-radius: 7px;
+}
+
+.mobile-layout #tab-kpi .kpi-card > .label { font-size: 9px !important; }
+.mobile-layout #tab-kpi .kpi-card > .value { font-size: clamp(13px, 3.6vw, 15px) !important; }
+.mobile-layout #tab-kpi .kpi-card > .frac { font-size: 9px !important; }
+</style>
+<style id="ftf-summary-fit-20261221">
+.mobile-layout #tab-kpi .kpi-row.ftf-summary-row:has(> .kpi-card:nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
 </style>
 </body>
