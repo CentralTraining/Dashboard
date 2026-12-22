@@ -8166,17 +8166,118 @@ async function updateMediaDoitacFromOtraining_(){
     renderMediaDoitacShopList_();
   }catch(err){ show('Lỗi: '+(err&&err.message?err.message:err),'var(--red)'); }
 }
-let mediaDoitacFilters_={search:'',region:'',province:'',channel:'',trainer:'',noPost:false,shopType:''};
+function kpiSaleName_(value){
+  const name=String(value??'').trim().replace(/\s+/g,' ');
+  return /^(?:[-—–]+|#N\/?A|N\/A)$/i.test(name)?'':name;
+}
+function kpiSaleKey_(value){return kpiSaleName_(value).normalize('NFC').toLocaleLowerCase('vi');}
+function kpiSaleRegion_(row){
+  return normalizeRegionLoose_(row.region||row.area||trainerOf(row.trainerId)?.region||'');
+}
+function kpiSaleInScope_(row){
+  if(isAdmin())return true;
+  if(!isTrainer())return false;
+  const area=normalizeRegionLoose_(session.region||trainerOf(session.trainerId)?.region||'');
+  return !!area&&area===kpiSaleRegion_(row);
+}
+function createKpiSaleResolver_(){
+  const assignedById=new Map(),assignedByName=new Map();
+  const hrByCode=new Map(),hrById=new Map(),hrByName=new Map();
+  const shopIdentity=row=>({
+    id:partnerErpShopId_(row.shopId||row.storeId||row.erpShopId||row.shopCode),
+    name:_normShopKey(row.shop||row.shopName||row.storeName||'')
+  });
+  const saleName=row=>kpiSaleName_(row.sale)||kpiSaleName_(row.saleName);
+  const key=(area,value)=>JSON.stringify([area,value]);
+  const add=(index,area,value,entry)=>{
+    if(!value)return;
+    const k=key(area,value);
+    if(!index.has(k))index.set(k,[]);
+    index.get(k).push(entry);
+  };
+  for(const shop of shopTrainerMap){
+    const area=kpiSaleRegion_(shop);
+    if(!area||!kpiSaleInScope_(shop))continue;
+    const entry={...shopIdentity(shop),sale:saleName(shop)};
+    add(assignedById,area,entry.id,entry);
+    add(assignedByName,area,entry.name,entry);
+  }
+  for(const pg of pgs){
+    const area=kpiSaleRegion_(pg);
+    if(!area||pg.brand!=='OPPO'||!kpiSaleInScope_(pg))continue;
+    const entry={...shopIdentity(pg),sale:saleName(pg)};
+    add(hrByCode,area,normalizeCode_(pg.code),entry);
+    if(pg.status!=='Đang làm')continue;
+    add(hrById,area,entry.id,entry);
+    add(hrByName,area,entry.name,entry);
+  }
+  function uniqueSale(entries){
+    const names=new Map(entries.map(p=>[kpiSaleKey_(p.sale),p.sale]).filter(([k])=>k));
+    return names.size===1?names.values().next().value:'';
+  }
+  return row=>{
+    const direct=saleName(row);
+    if(direct)return direct;
+    const area=kpiSaleRegion_(row),{id,name}=shopIdentity(row);
+    if(!area)return '';
+    const hr=(hrByCode.get(key(area,normalizeCode_(row.code)))||[]).filter(p=>{
+      if(p.id&&id)return p.id===id;
+      return name?p.name===name:!id;
+    });
+    if(hr.length===1&&hr[0].sale)return hr[0].sale;
+    const ids=assignedById.get(key(area,id))||[],names=assignedByName.get(key(area,name))||[];
+    // A repeated name needs an exact shop ID. If ID and name point to different shops, leave the Sale unset.
+    if(ids.length>1||(!ids.length&&names.length>1)||(ids.length===1&&names.length===1&&ids[0]!==names[0]))return '';
+    const assigned=ids[0]||names[0];
+    if(assigned?.sale)return assigned.sale;
+    const byShopId=hrById.get(key(area,assigned?.id||id));
+    if(byShopId)return uniqueSale(byShopId);
+    const byShopName=hrByName.get(key(area,name))||[];
+    const knownIds=new Set(byShopName.map(p=>p.id).filter(Boolean));
+    if(knownIds.size>1)return '';
+    return uniqueSale(byShopName);
+  };
+}
+function kpiSaleMatches_(row,value,saleOf){
+  return !value||(kpiSaleInScope_(row)&&kpiSaleKey_(saleOf(row))===value);
+}
+function kpiSaleFilter_(rows,selected,saleOf){
+  const names=new Map();
+  for(const row of rows){
+    if(!kpiSaleInScope_(row))continue;
+    const name=saleOf(row),key=kpiSaleKey_(name);
+    if(key&&!names.has(key))names.set(key,name);
+  }
+  const value=names.has(selected)?selected:'';
+  const options='<option value="">Tất cả Sale</option>'+[...names].sort((a,b)=>a[1].localeCompare(b[1],'vi'))
+    .map(([key,name])=>`<option value="${escapeHtml(key)}" ${key===value?'selected':''}>${escapeHtml(name)}</option>`).join('');
+  return {value,options,matches:row=>kpiSaleMatches_(row,value,saleOf)};
+}
+function kpiSaleSelect_(id,options='<option value="">Tất cả Sale</option>'){
+  return `<select id="${id}" class="kpi-sale-select" aria-label="Sale quản lý">${options}</select>`;
+}
+function kpiSaleLabeledSelect_(id,options){
+  return `<div><label class="kpi-sale-label" for="${id}">Sale quản lý</label>${kpiSaleSelect_(id,options)}</div>`;
+}
+
+let mediaDoitacFilters_={search:'',region:'',province:'',channel:'',trainer:'',sale:'',noPost:false,shopType:''};
+let mediaDoitacRenderId_=0;
 let mediaDoitacPage_=1; const MEDIA_DT_PAGE=10;
 let mediaDoitacStatMode_='region'; // thống kê xem theo region|trainer
 async function renderMediaDoitacShopList_(){
   const host=document.getElementById('mediaDoitacShopBox'); if(!host) return;
+  const renderId=++mediaDoitacRenderId_;
+  const scopeKey=mediaScopeKey;
+  const isCurrent=()=>host.isConnected&&renderId===mediaDoitacRenderId_&&scopeKey===mediaScopeKey;
+  const exportButton=host.querySelector('#mdtShopExportBtn');
+  if(exportButton)exportButton.disabled=true;
   const camp=campaigns.find(c=>c.id===mediaScopeKey)||campaigns.find(c=>c.month===currentMonth&&c.group==='truyenthong'&&campaignSubtype(c)==='doitac');
   if(!mediaDoitacEmps_.length && camp){ try{ mediaDoitacEmps_=(await dbGet('mediaDoitacEmps:'+(mediaScopeKey||camp.id)))||[]; }catch(e){} }
   // Index bài TT theo Mã NV
   const baiByCode={}; mediaDoitacEmps_.forEach(e=>{ if(e.code) baiByCode[e.code]=(baiByCode[e.code]||0)+e.approved; });
   // NV đối tác -> shop (từ partnerList mục Đối tác), nhóm bài theo shop
   if(!partnerList.length){ try{ partnerList=(await dbGet('partnerList'))||[]; }catch(e){} }
+  if(!isCurrent())return;
   const partnerByCode={}; partnerList.forEach(p=>{ if(p.code) partnerByCode[String(p.code).trim()]=p; });
   // Gom shop: từ DS gán shop PGs (shopTrainerMap) — mỗi shop có PGs OPPO
   const shops={};
@@ -8259,12 +8360,13 @@ async function renderMediaDoitacShopList_(){
   const opt=(field,getter)=>[...new Set(arr.filter(s=>passExcept(s,field)).map(getter).map(x=>(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
   const regions=opt('region',s=>s.region), provinces=opt('province',s=>s.province), channels=[...new Set(arr.filter(s=>passExcept(s,'channel')).map(s=>channelGroup(s.channel)).filter(Boolean))].sort(), trainers=opt('trainer',s=>trainerNameOf(s.trainerId));
 
+  const sales=kpiSaleFilter_(arr.filter(s=>(!f.region||s.region===f.region)&&(!f.trainer||trainerNameOf(s.trainerId)===f.trainer)),f.sale,createKpiSaleResolver_());
+  f.sale=sales.value;
   let list=arr.filter(s=>{
     if(f.search){ const q=f.search.toLowerCase(); if(!(String(s.shopName).toLowerCase().includes(q)||String(s.shopId).toLowerCase().includes(q))) return false; }
-    return passExcept(s,null);
+    return passExcept(s,null)&&sales.matches(s);
   }).sort((a,b)=>a.region.localeCompare(b.region,'vi')||a.shopName.localeCompare(b.shopName,'vi'));
 
-  window.__mediaDoitacFilteredShops=list;
   const total=list.length, pages=Math.max(1,Math.ceil(total/MEDIA_DT_PAGE));
   mediaDoitacPage_=Math.max(1,Math.min(mediaDoitacPage_,pages));
   const page=list.slice((mediaDoitacPage_-1)*MEDIA_DT_PAGE,(mediaDoitacPage_-1)*MEDIA_DT_PAGE+MEDIA_DT_PAGE);
@@ -8286,6 +8388,8 @@ async function renderMediaDoitacShopList_(){
   });
   // Target chiến dịch: luôn đọc đúng cấu hình Admin theo ID chiến dịch đang xem.
   const campaignTargetsForStats = camp ? ((await dbGet('mediaTargets:'+camp.id)) || {}) : {};
+  if(!isCurrent())return;
+  window.__mediaDoitacFilteredShops=list;
   // Target: cộng target Admin của từng Trainer vào đúng nhóm.
   (config.trainers||[]).forEach(t=>{
     if(isTrainer() && session.trainerId && t.id!==session.trainerId) return;
@@ -8342,16 +8446,17 @@ async function renderMediaDoitacShopList_(){
   if(statHostEl) statHostEl.innerHTML=html;
   html=``;
   html+=`<h3 class="kpi-section-title">Danh sách Shop có PGs — Truyền thông Đối tác</h3>`;
-  html+=`<div class="scope-filters" style="flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+  html+=`<div class="scope-filters kpi-sale-filters" style="flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+    <select id="mdtF-trainer" style="${sel}"><option value="">Tất cả Trainer</option>${trainers.map(t=>`<option ${f.trainer===t?'selected':''}>${escapeHtml(t)}</option>`).join('')}</select>
+    ${kpiSaleSelect_('mdtF-sale',sales.options)}
     <input type="text" id="mdtF-search" placeholder="Tìm Tên/ID shop..." value="${escapeHtml(f.search)}" style="${sel}min-width:180px;">
     <select id="mdtF-region" style="${sel}"><option value="">Tất cả Khu vực</option>${regions.map(r=>`<option ${f.region===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
     <select id="mdtF-province" style="${sel}"><option value="">Tất cả Tỉnh</option>${provinces.map(p=>`<option ${f.province===p?'selected':''}>${escapeHtml(p)}</option>`).join('')}</select>
     <select id="mdtF-channel" style="${sel}"><option value="">Tất cả Kênh</option>${channels.map(c=>`<option ${f.channel===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select>
-    <select id="mdtF-trainer" style="${sel}"><option value="">Tất cả Trainer</option>${trainers.map(t=>`<option ${f.trainer===t?'selected':''}>${escapeHtml(t)}</option>`).join('')}</select>
     <select id="mdtF-shoptype" style="${sel}"><option value="">Loại shop: tất cả</option><option value="pg" ${f.shopType==='pg'?'selected':''}>Có PGs</option><option value="nopg" ${f.shopType==='nopg'?'selected':''}>Không PGs</option></select>
-    <label style="display:inline-flex;align-items:center;gap:6px;font-size:var(--cap);cursor:pointer;white-space:nowrap;"><input type="checkbox" id="mdtF-nopost" ${f.noPost?'checked':''}> Shop chưa có bài TT hợp lệ</label>
+    <label class="kpi-sale-checkbox" style="display:inline-flex;align-items:center;gap:6px;font-size:var(--cap);cursor:pointer;"><input type="checkbox" id="mdtF-nopost" ${f.noPost?'checked':''}> Shop chưa có bài TT hợp lệ</label>
   </div>`;
-  html+=`<div style="display:flex;justify-content:flex-end;margin:8px 0;"><button type="button" class="primary" onclick="exportMediaDoitacShopExcel_()">⬇ Xuất Excel shop chưa đủ bài</button></div>`;
+  html+=`<div style="display:flex;justify-content:flex-end;margin:8px 0;"><button type="button" class="primary" id="mdtShopExportBtn" onclick="exportMediaDoitacShopExcel_()">⬇ Xuất Excel shop chưa đủ bài</button></div>`;
   html+=`<div class="table-scroll"><table><thead><tr><th>Khu vực</th><th>Shop</th><th>Tỉnh</th><th>Kênh</th><th>PGs OPPO</th><th>Bài TT / Push gợi ý</th><th>Trainer</th></tr></thead><tbody>`;
   if(!page.length) html+=`<tr><td colspan="7" class="empty">Chưa có dữ liệu. Bấm "↻ Cập nhật Truyền thông từ hệ thống".</td></tr>`;
   else page.forEach((s,i)=>{
@@ -8377,7 +8482,7 @@ async function renderMediaDoitacShopList_(){
   host.innerHTML=html;
 
   const bindF=(id,fn)=>{ const el=host.querySelector('#'+id); if(el) el.onchange=e=>{fn(e.target.value);mediaDoitacPage_=1;renderMediaDoitacShopList_();}; };
-  bindF('mdtF-region',v=>f.region=v); bindF('mdtF-province',v=>f.province=v); bindF('mdtF-channel',v=>f.channel=v); bindF('mdtF-trainer',v=>f.trainer=v); bindF('mdtF-shoptype',v=>f.shopType=v);
+  bindF('mdtF-region',v=>f.region=v); bindF('mdtF-province',v=>f.province=v); bindF('mdtF-channel',v=>f.channel=v); bindF('mdtF-trainer',v=>f.trainer=v); bindF('mdtF-sale',v=>f.sale=v); bindF('mdtF-shoptype',v=>f.shopType=v);
   const sm=document.getElementById('mdtStatMode'); if(sm) sm.onchange=e=>{ mediaDoitacStatMode_=e.target.value; renderMediaDoitacShopList_(); };
   const si=host.querySelector('#mdtF-search'); if(si) si.oninput=e=>{f.search=e.target.value;mediaDoitacPage_=1;renderMediaDoitacShopList_();};
   const np=host.querySelector('#mdtF-nopost'); if(np) np.onchange=e=>{f.noPost=e.target.checked;mediaDoitacPage_=1;renderMediaDoitacShopList_();};
@@ -8704,7 +8809,7 @@ function getMediaNotDonePgs_(){
   const doneCodesSet = new Set(mediaResponses.map(m=>normalizeCode_(m.code)).filter(Boolean));
   return scopedActivePgs('OPPO').filter(p=> !doneCodesSet.has(normalizeCode_(p.code)));
 }
-function visibleMediaNotDonePgs_(){
+function visibleMediaNotDonePgs_(saleOf){
   let list = getMediaNotDonePgs_();
   const term = (document.getElementById('mediaNotDoneSearchInput')?.value||'').trim().toLowerCase();
   const fRegion = document.getElementById('mediaNotDoneFilterRegion')?.value||'';
@@ -8712,9 +8817,14 @@ function visibleMediaNotDonePgs_(){
   if(term) list = list.filter(p=> (p.code||'').toLowerCase().includes(term) || (p.name||'').toLowerCase().includes(term));
   if(fRegion) list = list.filter(p=>{ const tr=trainerOf(p.trainerId); return tr && tr.region===fRegion; });
   if(fTrainer) list = list.filter(p=> p.trainerId===fTrainer);
+  const sale=document.getElementById('mediaNotDoneFilterSale')?.value||'';
+  if(sale){
+    const resolve=saleOf||createKpiSaleResolver_();
+    list=list.filter(p=>kpiSaleMatches_(p,sale,resolve));
+  }
   return list;
 }
-function populateMediaNotDoneFilters_(){
+function populateMediaNotDoneFilters_(saleOf){
   const fullList = getMediaNotDonePgs_();
   const fRegion = document.getElementById('mediaNotDoneFilterRegion').value;
   const fillSelect = (id, values, curVal)=>{
@@ -8731,6 +8841,11 @@ function populateMediaNotDoneFilters_(){
   const trainerIds = Array.from(new Set(afterRegion.map(p=>p.trainerId).filter(Boolean)));
   const fTrainer = document.getElementById('mediaNotDoneFilterTrainer').value;
   fillSelect('mediaNotDoneFilterTrainer', trainerIds.map(id=>{ const t=trainerOf(id); return {value:id,label:t?t.name:id}; }).sort((a,b)=>a.label.localeCompare(b.label)), fTrainer);
+  const saleSel=document.getElementById('mediaNotDoneFilterSale');
+  const region=document.getElementById('mediaNotDoneFilterRegion').value;
+  const trainer=document.getElementById('mediaNotDoneFilterTrainer').value;
+  const subset=fullList.filter(p=>(!region||trainerOf(p.trainerId)?.region===region)&&(!trainer||p.trainerId===trainer));
+  saleSel.innerHTML=kpiSaleFilter_(subset,saleSel.value,saleOf).options;
 }
 function renderMediaNotDoneList(){
   const box = document.getElementById('mediaNotDoneBox');
@@ -8739,11 +8854,12 @@ function renderMediaNotDoneList(){
   if(headerCountEl) headerCountEl.textContent = `(${getMediaNotDonePgs_().length})`;
   box.innerHTML = `
     <div class="media-report-export-toolbar"><button type="button" class="secondary" id="mediaReportExportBtn" ${mediaReportExportBusy_||(!isAdmin()&&!isTrainer())?'disabled':''}>${mediaReportExportBusy_?'Đang xuất…':'⇩ Xuất Excel truyền thông (2 sheet)'}</button><span id="mediaReportExportMsg" role="status">Xuất toàn bộ PG Đang làm khớp bộ lọc, gồm đã và chưa hoàn thành; không giới hạn trang đang xem.</span></div>
-    <div class="scope-filters" style="flex-wrap:wrap;gap:10px;margin-bottom:6px;justify-content:space-between;">
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        <input type="text" id="mediaNotDoneSearchInput" placeholder="Tìm theo Code hoặc Tên PGs..." style="min-width:200px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:var(--cap);">
-        <select id="mediaNotDoneFilterRegion" style="padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:var(--cap);"><option value="">Tất cả Khu vực</option></select>
+    <div class="scope-filters kpi-sale-filters" style="flex-wrap:wrap;gap:10px;margin-bottom:6px;justify-content:space-between;">
+      <div class="kpi-sale-fields">
         <select id="mediaNotDoneFilterTrainer" style="padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:var(--cap);"><option value="">Tất cả Trainer</option></select>
+        ${kpiSaleSelect_('mediaNotDoneFilterSale')}
+        <select id="mediaNotDoneFilterRegion" style="padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:var(--cap);"><option value="">Tất cả Khu vực</option></select>
+        <input type="text" id="mediaNotDoneSearchInput" placeholder="Tìm theo Code hoặc Tên PGs..." style="min-width:200px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:var(--cap);">
       </div>
       <div style="display:flex;align-items:center;gap:10px;"><span id="mediaNotDoneCount" style="font-weight:800;color:var(--red);font-size:var(--body);"></span><button type="button" class="primary" onclick="exportMediaNotDoneExcel_()">⬇ Xuất Excel PGs chưa hoàn thành</button></div>
     </div>
@@ -8755,15 +8871,17 @@ function renderMediaNotDoneList(){
   document.getElementById('mediaNotDoneSearchInput').addEventListener('input', ()=>{ mediaNotDonePage=1; renderMediaNotDoneRows_(); });
   document.getElementById('mediaNotDoneFilterRegion').addEventListener('change', ()=>{ mediaNotDonePage=1; renderMediaNotDoneRows_(); });
   document.getElementById('mediaNotDoneFilterTrainer').addEventListener('change', ()=>{ mediaNotDonePage=1; renderMediaNotDoneRows_(); });
+  document.getElementById('mediaNotDoneFilterSale').addEventListener('change',()=>{mediaNotDonePage=1;renderMediaNotDoneRows_();});
   renderMediaNotDoneRows_();
 }
 const MEDIA_NOTDONE_PAGE_SIZE = 10;
 let mediaNotDonePage = 1;
 function renderMediaNotDoneRows_(){
-  populateMediaNotDoneFilters_();
   const body = document.getElementById('mediaNotDoneBody');
   if(!body) return;
-  const fullList = visibleMediaNotDonePgs_();
+  const saleOf=createKpiSaleResolver_();
+  populateMediaNotDoneFilters_(saleOf);
+  const fullList = visibleMediaNotDonePgs_(saleOf);
   const countEl = document.getElementById('mediaNotDoneCount');
   if(countEl) countEl.textContent = `${fullList.length} PGs chưa hoàn thành`;
   if(fullList.length===0){
@@ -9773,6 +9891,7 @@ function ftfShopSizeOf_(shop){
 }
 let ftfShopListPage_ = 1;
 const FTF_SHOP_PAGE_SIZE = 10;
+let ftfShopFilterSale_ = '';
 let ftfShopFilterTrainer_ = '';
 let ftfShopFilterStatus_ = '';
 let ftfShopFilterChannel_ = ''; // lọc theo loại kênh (MWG/K.A/IND)
@@ -9791,7 +9910,10 @@ function renderFtfShopListBox(){
   }
 
   // Áp bộ lọc: Trainer, Trạng thái (Đã Training = Done hay chưa), Shop chưa đủ Test/Khảo sát
-  list = ftfExportFilter_(list);
+  const saleOf=createKpiSaleResolver_();
+  const sales=kpiSaleFilter_(list.filter(s=>!ftfShopFilterTrainer_||s.trainerId===ftfShopFilterTrainer_),ftfShopFilterSale_,saleOf);
+  ftfShopFilterSale_=sales.value;
+  list = ftfExportFilter_(list,saleOf);
 
   const totalItems = list.length;
   const totalPages = Math.max(1, Math.ceil(totalItems/FTF_SHOP_PAGE_SIZE));
@@ -9803,8 +9925,9 @@ function renderFtfShopListBox(){
   const trainerOptions = tList.slice().sort((a,b)=>a.name.localeCompare(b.name,'vi'))
     .map(t=>`<option value="${t.id}" ${ftfShopFilterTrainer_===t.id?'selected':''}>${t.name}</option>`).join('');
 
-  let html = `<div class="ftf-export-toolbar"><button type="button" class="secondary" id="ftfShopExportExcelBtn" ${ftfExcelExportBusy_||!list.length?'disabled':''}>${ftfExcelExportBusy_?'Đang xuất…':'⇩ Xuất Excel (2 sheet)'}</button><span id="ftfShopExportMsg" role="status">Xuất tất cả shop khớp bộ lọc, không giới hạn trang đang mở.</span></div><div class="scope-filters" style="margin-bottom:12px;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;">
+  let html = `<div class="ftf-export-toolbar"><button type="button" class="secondary" id="ftfShopExportExcelBtn" ${ftfExcelExportBusy_||!list.length?'disabled':''}>${ftfExcelExportBusy_?'Đang xuất…':'⇩ Xuất Excel (2 sheet)'}</button><span id="ftfShopExportMsg" role="status">Xuất tất cả shop khớp bộ lọc, không giới hạn trang đang mở.</span></div><div class="scope-filters kpi-sale-filters" style="margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
     <select id="ftfShopFilterTrainerSel" style="flex:0 0 auto;"><option value="">Tất cả Trainer</option>${trainerOptions}</select>
+    ${kpiSaleSelect_('ftfShopFilterSaleSel',sales.options)}
     <select id="ftfShopFilterChannelSel" style="flex:0 0 auto;">
       <option value="" ${ftfShopFilterChannel_===''?'selected':''}>Tất cả kênh</option>
       <option value="MWG" ${ftfShopFilterChannel_==='MWG'?'selected':''}>MWG</option>
@@ -9816,7 +9939,7 @@ function renderFtfShopListBox(){
       <option value="done" ${ftfShopFilterStatus_==='done'?'selected':''}>Done</option>
       <option value="chua" ${ftfShopFilterStatus_==='chua'?'selected':''}>Chưa Done</option>
     </select>
-    <label style="flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--cap);cursor:pointer;white-space:nowrap;">
+    <label class="kpi-sale-checkbox" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--cap);cursor:pointer;">
       <input type="checkbox" id="ftfShopFilterIncompleteChk" ${ftfShopFilterIncomplete_&&ftfDemoHasIncomplete_()?'checked':''} ${ftfDemoHasIncomplete_()?'':'disabled'}> Chưa đủ Test/KS đã chọn
     </label>
   </div>`;
@@ -9861,6 +9984,9 @@ function renderFtfShopListBox(){
   box.querySelector('#ftfShopExportExcelBtn')?.addEventListener('click',exportFtfShopExcel_);
   const trainerSel = document.getElementById('ftfShopFilterTrainerSel');
   if(trainerSel) trainerSel.addEventListener('change', ()=>{ ftfShopFilterTrainer_=trainerSel.value; ftfShopListPage_=1; renderFtfShopListBox(); });
+  box.querySelector('#ftfShopFilterSaleSel')?.addEventListener('change',e=>{
+    ftfShopFilterSale_=e.target.value;ftfShopListPage_=1;renderFtfShopListBox();
+  });
   const statusSel = document.getElementById('ftfShopFilterStatusSel');
   if(statusSel) statusSel.addEventListener('change', ()=>{ ftfShopFilterStatus_=statusSel.value; ftfShopListPage_=1; renderFtfShopListBox(); });
   const channelSel = document.getElementById('ftfShopFilterChannelSel');
@@ -14526,13 +14652,14 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
 
     const box=document.getElementById('testOnlineIncompleteListBox');
     const loadPageNotes=bindFrequencyPgNotes_(box,camp);
-    let page=1, filterTrainer='', filterRegion='', filterStatus='incomplete';
+    let page=1, filterTrainer='',filterSale='', filterRegion='', filterStatus='incomplete';
     const pageSize=10;
     const regionOfPg_=(p)=>{ const tr=trainerOf(p.trainerId); return (p.region||tr?.region||'').trim(); };
+    const saleOf=createKpiSaleResolver_();
+    const inScope=p=>(!filterTrainer||p.trainerId===filterTrainer)&&(!filterRegion||regionOfPg_(p)===filterRegion);
     const filtered_=()=>activePgs.filter(p=>{
+      if(!inScope(p))return false;
       const ok=Number(progress[frequencyPgKey_(p)]||0)>=x;
-      if(filterTrainer&&p.trainerId!==filterTrainer) return false;
-      if(filterRegion&&regionOfPg_(p)!==filterRegion) return false;
       if(filterStatus==='complete'&&!ok) return false;
       if(filterStatus==='incomplete'&&ok) return false;
       return true;
@@ -14540,11 +14667,14 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
     const renderPage=()=>{
       const allTrainerOptions=visibleTrainers().filter(t=>activePgs.some(p=>p.trainerId===t.id));
       const allRegions=Array.from(new Set(activePgs.map(regionOfPg_).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'vi'));
-      const list=filtered_(); const totalPages=Math.max(1,Math.ceil(list.length/pageSize));
+      const sales=kpiSaleFilter_(activePgs.filter(inScope),filterSale,saleOf);
+      filterSale=sales.value;
+      const list=filtered_().filter(sales.matches); const totalPages=Math.max(1,Math.ceil(list.length/pageSize));
       page=Math.max(1,Math.min(page,totalPages));
       const start=(page-1)*pageSize, pageRows=list.slice(start,start+pageSize);
-      let t=`<div class="form-card" style="max-width:none;margin:0 0 12px;padding:12px 14px;"><div class="mobile-filter-grid" data-mobile-scroll tabindex="0" style="display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:10px;align-items:end;">`;
+      let t=`<div class="form-card" style="max-width:none;margin:0 0 12px;padding:12px 14px;"><div class="mobile-filter-grid kpi-sale-filters" tabindex="0" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;">`;
       t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trainer</label><select id="testOnlineFilterTrainer"><option value="">Tất cả Trainer</option>${allTrainerOptions.map(o=>`<option value="${o.id}" ${filterTrainer===o.id?'selected':''}>${o.name}</option>`).join('')}</select></div>`;
+      t+=kpiSaleLabeledSelect_('testOnlineFilterSale',sales.options);
       t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Khu vực</label><select id="testOnlineFilterRegion"><option value="">Tất cả khu vực</option>${allRegions.map(r=>`<option value="${r}" ${filterRegion===r?'selected':''}>${r}</option>`).join('')}</select></div>`;
       t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái</label><select id="testOnlineFilterStatus"><option value="incomplete" ${filterStatus==='incomplete'?'selected':''}>Chưa đạt</option><option value="complete" ${filterStatus==='complete'?'selected':''}>Đạt</option><option value="all" ${filterStatus==='all'?'selected':''}>Tất cả</option></select></div></div></div>`;
       t+=`<div class="frequency-pg-note-feedback" role="status"></div><div class="table-scroll"><table class="frequency-pg-table"><thead><tr><th style="width:58px;">STT</th><th>Code</th><th>Họ và Tên</th><th scope="col">Ngày vào làm</th><th>Trainer</th><th>Khu vực</th><th>Số lần hoàn thành</th><th>Trạng thái</th><th scope="col">Ghi chú giải trình</th></tr></thead><tbody>`;
@@ -14562,6 +14692,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
       }
       box.innerHTML=t;
       box.querySelector('#testOnlineFilterTrainer').onchange=e=>{filterTrainer=e.target.value;page=1;renderPage();};
+      box.querySelector('#testOnlineFilterSale').onchange=e=>{filterSale=e.target.value;page=1;renderPage();};
       box.querySelector('#testOnlineFilterRegion').onchange=e=>{filterRegion=e.target.value;page=1;renderPage();};
       box.querySelector('#testOnlineFilterStatus').onchange=e=>{filterStatus=e.target.value;page=1;renderPage();};
       box.querySelectorAll('.testonline-page-btn').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page)||1;renderPage();});
@@ -14654,7 +14785,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
 
   const box=document.getElementById('aiCheckListBox');
   const loadPageNotes=bindFrequencyPgNotes_(box,camp);
-  let page=1,filterTrainer='',filterRegion='',filterAiStatus='',filterCheckStatus='';
+  let page=1,filterTrainer='',filterSale='',filterRegion='',filterAiStatus='',filterCheckStatus='';
   const pageSize=10;
   const regionOfPg_=(p)=>{const tr=trainerOf(p.trainerId);return (p.region||tr?.region||'').trim();};
   const rowStatus_=(p)=>{
@@ -14662,10 +14793,11 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
     const aiOk=Number(d.aiCount||0)>=aiThreshold, checkOk=Boolean(d.checkPass);
     return {d,aiOk,checkOk,done:aiOk&&checkOk};
   };
+  const saleOf=createKpiSaleResolver_();
+  const inScope=p=>(!filterTrainer||p.trainerId===filterTrainer)&&(!filterRegion||regionOfPg_(p)===filterRegion);
   const filtered_=()=>activePgs.filter(p=>{
+    if(!inScope(p))return false;
     const st=rowStatus_(p);
-    if(filterTrainer&&p.trainerId!==filterTrainer) return false;
-    if(filterRegion&&regionOfPg_(p)!==filterRegion) return false;
     if(filterAiStatus==='pass'&&!st.aiOk) return false;
     if(filterAiStatus==='fail'&&st.aiOk) return false;
     if(filterCheckStatus==='pass'&&!st.checkOk) return false;
@@ -14675,11 +14807,14 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
   const renderPage=()=>{
     const trainersOpt=visibleTrainers().filter(t=>activePgs.some(p=>p.trainerId===t.id));
     const regionsOpt=Array.from(new Set(activePgs.map(regionOfPg_).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'vi'));
-    const list=filtered_(); const totalPages=Math.max(1,Math.ceil(list.length/pageSize));
+    const sales=kpiSaleFilter_(activePgs.filter(inScope),filterSale,saleOf);
+    filterSale=sales.value;
+    const list=filtered_().filter(sales.matches); const totalPages=Math.max(1,Math.ceil(list.length/pageSize));
     page=Math.max(1,Math.min(page,totalPages));
     const start=(page-1)*pageSize,pageRows=list.slice(start,start+pageSize);
-    let t=`<div class="form-card" style="max-width:none;margin:0 0 12px;padding:12px 14px;"><div class="mobile-filter-grid" data-mobile-scroll tabindex="0" style="display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:10px;align-items:end;">`;
+    let t=`<div class="form-card" style="max-width:none;margin:0 0 12px;padding:12px 14px;"><div class="mobile-filter-grid kpi-sale-filters" tabindex="0" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;">`;
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trainer</label><select id="aiCheckFilterTrainer"><option value="">Tất cả Trainer</option>${trainersOpt.map(o=>`<option value="${o.id}" ${filterTrainer===o.id?'selected':''}>${o.name}</option>`).join('')}</select></div>`;
+    t+=kpiSaleLabeledSelect_('aiCheckFilterSale',sales.options);
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Khu vực</label><select id="aiCheckFilterRegion"><option value="">Tất cả khu vực</option>${regionsOpt.map(r=>`<option value="${r}" ${filterRegion===r?'selected':''}>${r}</option>`).join('')}</select></div>`;
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái Tư vấn AI</label><select id="aiCheckFilterAiStatus"><option value="" ${filterAiStatus===''?'selected':''}>Tất cả</option><option value="pass" ${filterAiStatus==='pass'?'selected':''}>Đạt</option><option value="fail" ${filterAiStatus==='fail'?'selected':''}>Chưa đạt</option></select></div>`;
     t+=`<div><label style="display:block;font-size:var(--cap);font-weight:700;margin-bottom:5px;">Trạng thái Check shop</label><select id="aiCheckFilterCheckStatus"><option value="" ${filterCheckStatus===''?'selected':''}>Tất cả</option><option value="pass" ${filterCheckStatus==='pass'?'selected':''}>Đạt</option><option value="fail" ${filterCheckStatus==='fail'?'selected':''}>Chưa đạt</option></select></div></div></div>`;
@@ -14701,6 +14836,7 @@ async function renderFrequencyNoiboCampaign_(container,camp,subtype){
     } else t+=`<div style="text-align:right;margin-top:8px;font-size:var(--cap);color:var(--muted);">${list.length} PG</div>`;
     box.innerHTML=t;
     box.querySelector('#aiCheckFilterTrainer').onchange=e=>{filterTrainer=e.target.value;page=1;renderPage();};
+    box.querySelector('#aiCheckFilterSale').onchange=e=>{filterSale=e.target.value;page=1;renderPage();};
     box.querySelector('#aiCheckFilterRegion').onchange=e=>{filterRegion=e.target.value;page=1;renderPage();};
     box.querySelector('#aiCheckFilterAiStatus').onchange=e=>{filterAiStatus=e.target.value;page=1;renderPage();};
     box.querySelector('#aiCheckFilterCheckStatus').onchange=e=>{filterCheckStatus=e.target.value;page=1;renderPage();};
@@ -23452,25 +23588,18 @@ function exportMediaNotDoneExcel_(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'PGs chua hoan thanh');
   XLSX.writeFile(wb,'TruyenThong_NoiBo_PGs_ChuaHoanThanh_'+currentMonth+'.xlsx');
 }
-function saleCareFromShopAssignment_(s){
-  // Ưu tiên ID shop, sau đó khớp tên shop chuẩn hóa từ DATA > Gán Shop Trainer - Sale.
-  const src=shopTrainerMap||[];
-  const id=String(s.shopId||'').trim().toLowerCase();
-  const byId=id&&src.find(x=>String(x.shopId||'').trim().toLowerCase()===id);
-  const byName=src.find(x=>_normShopKey(x.shopName||'')===_normShopKey(s.shopName||''));
-  return String((byId||byName)?.sale||'').trim();
-}
 function exportMediaDoitacShopExcel_(){
   if(typeof XLSX==='undefined'){alert('Chưa tải được thư viện Excel.');return;}
   const shops=(window.__mediaDoitacFilteredShops||[]).filter(s=>canExportMediaTrainerRecord_(s.trainerId,s.region)&&s.bai<(s.pgs.length>0?2:1));
   if(!shops.length){alert('Không có shop chưa đủ bài trong bộ lọc hiện tại.');return;}
+  const saleOf=createKpiSaleResolver_();
   const rows=shops.map((s,i)=>{
     const need=s.pgs.length>0?2:1;
     const tr=(config.trainers||[]).find(t=>t.id===s.trainerId);
     return {'STT':i+1,'Khu vực':s.region||'','Store ID':s.shopId||'','Tên Shop':s.shopName||'',
       'Tỉnh':s.province||'','Kênh':s.channel||'','Số PGs OPPO':s.pgs.length,
       'Số bài đã có':s.bai,'Số bài cần':need,'Số bài còn thiếu':Math.max(0,need-s.bai),
-      'Trainer':tr?.name||'','Sale care shop':saleCareFromShopAssignment_(s)};
+      'Trainer':tr?.name||'','Sale care shop':saleOf(s)};
   });
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Shop chua du bai');
@@ -24443,9 +24572,10 @@ async function pgsmDrawProgress_(camp){
    <div class="section-desc" style="margin-top:6px">Kết quả M1–M5 được cập nhật duy nhất từ OTraining. Không hỗ trợ nhập hoặc lưu tiến độ thủ công.</div>
  </section>
  <h3 class="pgsm-section-title" style="margin-top:22px">Danh sách PGs Master và tiến độ từng mốc</h3>
- <div class="pgsm-filter-grid pgsm-progress-filters" data-mobile-scroll tabindex="0" aria-label="Bộ lọc tiến độ PGs Master">
-  <label>Khu vực<select id="pgsmProgressRegion"><option value="">Tất cả khu vực</option>${regions.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}</select></label>
+ <div class="pgsm-filter-grid pgsm-progress-filters kpi-sale-filters" tabindex="0" aria-label="Bộ lọc tiến độ PGs Master">
   <label>Trainer<select id="pgsmProgressTrainer"><option value="">Tất cả Trainer</option>${trainerIds.map(id=>`<option value="${escapeHtml(id)}">${escapeHtml(trainerOf(id)?.name||rows.find(r=>String(r.trainerId)===id)?.trainerName||id)}</option>`).join('')}</select></label>
+  <label>Sale quản lý${kpiSaleSelect_('pgsmProgressSale')}</label>
+  <label>Khu vực<select id="pgsmProgressRegion"><option value="">Tất cả khu vực</option>${regions.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}</select></label>
   <label>Kênh<select id="pgsmProgressChannel"><option value="">Tất cả kênh</option></select></label>
   <label>Trạng thái<select id="pgsmProgressStatus"><option value="">Tất cả trạng thái</option><option value="current">Trong danh sách</option><option value="add">Thêm</option><option value="remove">Loại / HR khác Đang làm</option><option value="hr">HR khác Đang làm</option><option value="pending">Chờ duyệt</option></select></label>
   <label>Tên / Code PGs<input id="pgsmProgressPgSearch" placeholder="Tìm mã hoặc tên PGs"></label>
@@ -24457,7 +24587,7 @@ async function pgsmDrawProgress_(camp){
  <div id="pgsmProgressPagination"></div>
  </div><div id="pgsmTrainerChanges"></div></div>`;
  const $=id=>el.querySelector('#'+id);
- const regionSel=$('pgsmProgressRegion'),trainerSel=$('pgsmProgressTrainer'),channelSel=$('pgsmProgressChannel');
+ const regionSel=$('pgsmProgressRegion'),trainerSel=$('pgsmProgressTrainer'),channelSel=$('pgsmProgressChannel'),saleSel=$('pgsmProgressSale');
  const pgInput=$('pgsmProgressPgSearch'),shopInput=$('pgsmProgressShop'),statusSel=$('pgsmProgressStatus');
  const pager=$('pgsmProgressPagination');
  const groupBy=$('pgsmProgressGroupBy');
@@ -24494,20 +24624,24 @@ async function pgsmDrawProgress_(camp){
    trainerSel.innerHTML='<option value="">Tất cả Trainer</option>'+ids.map(id=>`<option value="${escapeHtml(id)}">${escapeHtml(trainerOf(id)?.name||subset.find(r=>String(r.trainerId)===id)?.trainerName||id)}</option>`).join('');
    if(ids.includes(prev))trainerSel.value=prev;
  }
+ const saleOf=createKpiSaleResolver_();
+ const inScope=r=>(!regionSel.value||pgsmNorm_(regionOf(r))===pgsmNorm_(regionSel.value))
+    &&(!trainerSel.value||String(r.trainerId)===trainerSel.value);
  function fillChannel(){
    const prev=channelSel.value;
-   const subset=rows.filter(r=>(!regionSel.value||pgsmNorm_(regionOf(r))===pgsmNorm_(regionSel.value))&&(!trainerSel.value||String(r.trainerId)===trainerSel.value));
+   const subset=rows.filter(inScope);
    const channels=[...new Set(subset.map(r=>String(r.channel||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
    channelSel.innerHTML='<option value="">Tất cả kênh</option>'+channels.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
    if(channels.includes(prev))channelSel.value=prev;
  }
- const filtered=()=>rows.filter(r=>(!regionSel.value||pgsmNorm_(regionOf(r))===pgsmNorm_(regionSel.value))
-   &&(!trainerSel.value||String(r.trainerId)===trainerSel.value)
+ const filtered=()=>rows.filter(r=>inScope(r)
+   &&kpiSaleMatches_(r,saleSel.value,saleOf)
    &&(!channelSel.value||pgsmNorm_(r.channel)===pgsmNorm_(channelSel.value))
    &&(!statusSel.value||(statusSel.value==='pending'?!!r._pgsmChange?.pending:statusSel.value==='hr'?!!r._pgsmHrInactiveStatus:statusSel.value==='remove'?pgsmProgressIsRemoved_(r):statusSel.value==='current'?!r._pgsmChange&&!r._pgsmHrInactiveStatus:r._pgsmChange?.action===statusSel.value))
    &&(!pgInput.value||pgsmNorm_(r.name).includes(pgsmNorm_(pgInput.value))||pgsmNorm_(r.code).includes(pgsmNorm_(pgInput.value)))
    &&(!shopInput.value||pgsmNorm_(r.shop).includes(pgsmNorm_(shopInput.value))||pgsmNorm_(r.shopId).includes(pgsmNorm_(shopInput.value))));
  function draw(){
+   saleSel.innerHTML=kpiSaleFilter_(rows.filter(inScope),saleSel.value,saleOf).options;
    const subset=filtered();page=Math.min(page,Math.max(1,Math.ceil(subset.length/pageSize)));
    const start=(page-1)*pageSize;
    $('pgsmProgressRows').innerHTML=subset.slice(start,start+pageSize).map((r,i)=>{
@@ -24529,6 +24663,7 @@ async function pgsmDrawProgress_(camp){
  regionSel.addEventListener('change',()=>{fillTrainer();fillChannel();page=1;draw();});
  trainerSel.addEventListener('change',()=>{fillChannel();page=1;draw();});
  channelSel.addEventListener('change',()=>{page=1;draw();});
+ saleSel.addEventListener('change',()=>{page=1;draw();});
  statusSel.addEventListener('change',()=>{page=1;draw();});
  pgInput.addEventListener('input',()=>{page=1;draw();});shopInput.addEventListener('input',()=>{page=1;draw();});
  $('pgsmProgressRows').addEventListener('click',async e=>{
@@ -26340,8 +26475,12 @@ function ftfDemoExcelPeople_(camp){
 }
 
 let ftfExcelExportBusy_=false;
-function ftfExportFilter_(list){
+function ftfExportFilter_(list,saleOf){
  if(ftfShopFilterTrainer_)list=list.filter(s=>s.trainerId===ftfShopFilterTrainer_);
+ if(ftfShopFilterSale_){
+  const resolve=saleOf||createKpiSaleResolver_();
+  list=list.filter(s=>kpiSaleMatches_(s,ftfShopFilterSale_,resolve));
+ }
  if(ftfShopFilterStatus_==='done')list=list.filter(s=>s.status==='DONE');else if(ftfShopFilterStatus_==='chua')list=list.filter(s=>s.status!=='DONE');
  if(ftfShopFilterChannel_)list=list.filter(s=>channelGroup(s.channel)===ftfShopFilterChannel_);
  if(ftfShopFilterIncomplete_&&ftfDemoHasIncomplete_())list=list.filter(s=>ftfDemoShopMissing_(s).length>0);return list;
@@ -26354,9 +26493,9 @@ function ftfExportMessage_(message,error=false){const el=document.getElementById
 async function exportFtfShopExcel_(){
  if(ftfExcelExportBusy_)return;const shops=ftfExportVisibleShops_(),month=currentMonth,camp=campaigns.find(c=>c.month===month&&c.group==='doitac'&&campaignSubtype(c)==='ftf');
  if(!shops.length)return ftfExportMessage_('Không có shop khớp bộ lọc để xuất.',true);if(!camp?.otrId)return ftfExportMessage_('Admin chưa cấu hình ID chiến dịch FTF cho tháng đang xem.',true);
- const owner=JSON.stringify([session?.userId,session?.role,session?.region,session?.trainerId]),shopIds=shops.map(s=>String(s.id)),filter=JSON.stringify([ftfShopFilterTrainer_,ftfShopFilterStatus_,ftfShopFilterChannel_,ftfShopFilterIncomplete_]);
+ const owner=JSON.stringify([session?.userId,session?.role,session?.region,session?.trainerId]),shopIds=shops.map(s=>String(s.id)),filter=JSON.stringify([ftfShopFilterTrainer_,ftfShopFilterSale_,ftfShopFilterStatus_,ftfShopFilterChannel_,ftfShopFilterIncomplete_]);
  const same=()=>month===currentMonth&&owner===JSON.stringify([session?.userId,session?.role,session?.region,session?.trainerId])&&String(campaigns.find(c=>c.month===currentMonth&&c.group==='doitac'&&campaignSubtype(c)==='ftf')?.id||'')===String(camp.id)&&String(campaigns.find(c=>c.id===camp.id)?.otrId||'')===String(camp.otrId);
- const current=()=>same()&&filter===JSON.stringify([ftfShopFilterTrainer_,ftfShopFilterStatus_,ftfShopFilterChannel_,ftfShopFilterIncomplete_])&&JSON.stringify(ftfExportVisibleShops_().map(s=>String(s.id)))===JSON.stringify(shopIds);
+ const current=()=>same()&&filter===JSON.stringify([ftfShopFilterTrainer_,ftfShopFilterSale_,ftfShopFilterStatus_,ftfShopFilterChannel_,ftfShopFilterIncomplete_])&&JSON.stringify(ftfExportVisibleShops_().map(s=>String(s.id)))===JSON.stringify(shopIds);
  ftfExcelExportBusy_=true;const b=document.getElementById('ftfShopExportExcelBtn');if(b){b.disabled=true;b.textContent='Đang xuất…';}ftfExportMessage_('Đang lấy dữ liệu tổng hợp và học viên thực tế…');
  try{
   const auth=workshopNoiboToken_(),title=document.querySelector('#wsnbAuthOverlay h3');if(title)title.textContent='Xác thực xuất Excel FTF';const token=await auth;if(!current())return;
@@ -26475,11 +26614,14 @@ async function mediaTargetAModalOpen_(id){
 
 </script><style id="media-report-export-style-20261029">.media-report-export-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;}.media-report-export-toolbar button{max-width:100%;}.media-report-export-toolbar span{font-size:11px;color:var(--muted);line-height:1.6;min-width:0;overflow-wrap:anywhere;}@media(max-width:700px){.media-report-export-toolbar{gap:6px;}.media-report-export-toolbar button{font-size:11px!important;}.media-report-export-toolbar span{font-size:10px;width:100%;}}</style><script id="media-report-export-script-20261029">
 let mediaReportExportBusy_=false;
-function mediaReportExportFilters_(){return {scopeRegion:document.getElementById('ovFilterRegion')?.value||'',scopeTrainer:document.getElementById('ovFilterTrainer')?.value||'',scopeSale:document.getElementById('ovFilterSale')?.value||'',region:document.getElementById('mediaNotDoneFilterRegion')?.value||'',trainer:document.getElementById('mediaNotDoneFilterTrainer')?.value||'',search:(document.getElementById('mediaNotDoneSearchInput')?.value||'').trim()};}
-function mediaReportExportPgs_(){
+function mediaReportExportFilters_(){return {scopeRegion:document.getElementById('ovFilterRegion')?.value||'',scopeTrainer:document.getElementById('ovFilterTrainer')?.value||'',scopeSale:document.getElementById('ovFilterSale')?.value||'',region:document.getElementById('mediaNotDoneFilterRegion')?.value||'',trainer:document.getElementById('mediaNotDoneFilterTrainer')?.value||'',sale:document.getElementById('mediaNotDoneFilterSale')?.value||'',search:(document.getElementById('mediaNotDoneSearchInput')?.value||'').trim()};}
+function mediaReportExportPgs_(applySale=true){
  const f=mediaReportExportFilters_(),seen=new Map();
  scopedActivePgs('OPPO').filter(p=>canExportMediaTrainerRecord_(p.trainerId,trainerOf(p.trainerId)?.region||p.area)).filter(p=>(!f.region||trainerOf(p.trainerId)?.region===f.region)&&(!f.trainer||p.trainerId===f.trainer)&&(!f.search||String(p.code||'').toLowerCase().includes(f.search.toLowerCase())||String(p.name||'').toLowerCase().includes(f.search.toLowerCase()))).forEach(p=>seen.set(normalizeCode_(p.code),p));
- return [...seen.values()];
+ const list=[...seen.values()];
+ if(!applySale||!f.sale)return list;
+ const saleOf=createKpiSaleResolver_();
+ return list.filter(p=>kpiSaleMatches_(p,f.sale,saleOf));
 }
 function mediaReportExportMessage_(message,error=false){const el=document.getElementById('mediaReportExportMsg');if(el){el.textContent=message;el.style.color=error?'var(--red)':'var(--muted)';}}
 async function exportMediaReportExcel_(){
@@ -26488,28 +26630,34 @@ async function exportMediaReportExcel_(){
  const month=currentMonth,camp=campaigns.find(c=>String(c.id)===String(mediaScopeKey)&&c.month===month&&c.group==='truyenthong'&&campaignSubtype(c)==='noibo');
  if(!camp?.otrId)return mediaReportExportMessage_('Admin cần lưu nguồn và ID chiến dịch nội bộ trước khi xuất.',true);
  const list=mediaReportExportPgs_();if(!list.length)return mediaReportExportMessage_('Không có PG Đang làm khớp bộ lọc trong phạm vi được phép xuất.',true);
- const owner=()=>JSON.stringify([session?.userId,session?.role,session?.region,session?.trainerId]),initialOwner=owner(),filters=mediaReportExportFilters_(),codes=list.map(p=>normalizeCode_(p.code)).sort(),campaignSignature=c=>JSON.stringify(c&&[c.id,c.month,c.name,c.otrId,c.programId,c.mediaCampaignType]);
+ const owner=()=>JSON.stringify([session?.userId,session?.role,session?.region,session?.trainerId]),initialOwner=owner(),filters=mediaReportExportFilters_(),campaignSignature=c=>JSON.stringify(c&&[c.id,c.month,c.name,c.otrId,c.programId,c.mediaCampaignType]);
+ const {sale,...serverFilters}=filters;
+ const sourceCodes=()=>mediaReportExportPgs_(false).map(p=>normalizeCode_(p.code)).sort();
+ const codes=sourceCodes(),sourceCodeSet=new Set(codes),selectedCodes=new Set(list.map(p=>normalizeCode_(p.code)));
  const initialCampaign=campaignSignature(camp),initialRoster=JSON.stringify(list.map(p=>[p.code,p.name,p.trainerId,trainerOf(p.trainerId)?.region||p.area]));
  const same=()=>month===currentMonth&&initialOwner===owner()&&String(mediaScopeKey)===String(camp.id)&&mediaActiveSubtype==='noibo'&&initialCampaign===campaignSignature(campaigns.find(c=>String(c.id)===String(camp.id)));
- const current=()=>same()&&JSON.stringify(filters)===JSON.stringify(mediaReportExportFilters_())&&initialRoster===JSON.stringify(mediaReportExportPgs_().map(p=>[p.code,p.name,p.trainerId,trainerOf(p.trainerId)?.region||p.area]));
+ const current=()=>same()&&JSON.stringify(filters)===JSON.stringify(mediaReportExportFilters_())&&JSON.stringify(codes)===JSON.stringify(sourceCodes())&&initialRoster===JSON.stringify(mediaReportExportPgs_().map(p=>[p.code,p.name,p.trainerId,trainerOf(p.trainerId)?.region||p.area]));
  mediaReportExportBusy_=true;const button=document.getElementById('mediaReportExportBtn');if(button){button.disabled=true;button.textContent='Đang xuất…';}mediaReportExportMessage_('Đang lấy tiến độ PG và chi tiết bài đăng…');
  try{
   const pending=workshopNoiboToken_(),title=document.querySelector('#wsnbAuthOverlay h3');if(title)title.textContent='Xác thực xuất Excel truyền thông';const token=await pending;if(!current())return;
   const fn=location.pathname.startsWith('/Test/')?'otraining-media-export-test':'otraining-media-export';
-  const response=await fetch(SUPABASE_URL+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+OTRAINING_ANON_KEY_},body:JSON.stringify({type:'mediaexport',dashboardToken:token,campaignKey:String(camp.id),month,filters}),signal:AbortSignal.timeout(65000)});
+  const response=await fetch(SUPABASE_URL+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+OTRAINING_ANON_KEY_},body:JSON.stringify({type:'mediaexport',dashboardToken:token,campaignKey:String(camp.id),month,filters:serverFilters}),signal:AbortSignal.timeout(65000)});
   let out;try{out=await response.json();}catch{throw Error('Chưa nhận được dữ liệu Excel hợp lệ. Chưa tạo file.');}if(response.status===401)sessionStorage.removeItem('workshop_private_session');if(!response.ok||!out.ok)throw Error(out.error||'Chưa lấy được báo cáo truyền thông.');if(!current())return;
   if(out.source!=='otraining-media-employees'||out.month!==month||out.campaignKey!==String(camp.id)||out.campaignId!==String(camp.otrId)||out.programId!==String(camp.programId||'')||out.campaignType!==(camp.mediaCampaignType||'noibo')||!Array.isArray(out.sheets)||out.sheets.length!==2||out.pgCount!==codes.length)throw Error('Báo cáo chưa khớp chiến dịch hoặc danh sách PG đang chọn. Hãy tải lại rồi xuất.');
   if(typeof XLSX==='undefined')throw Error('Thư viện Excel chưa sẵn sàng. Hãy tải lại trang.');
   const wb=XLSX.utils.book_new(),headers=[['Mã NV','Tên nhân viên','Vùng','Khu vực','Đã duyệt FB','Bị loại FB','Đã duyệt TT','Bị loại TT'],['Mã NV','Tên nhân viên','Vùng','Khu vực','Tên chương trình','Platform','Link','Trạng thái','View','Tim/Like','Comment','Share','Favorite']];
+  let linkCount=0;
   out.sheets.forEach((sheet,i)=>{
    const len=i?13:12;if(sheet.name!==(i?'ChiTietLink':'TienDoTruyenThong')||!Array.isArray(sheet.columns)||sheet.columns.length!==len||!headers[i].every((h,k)=>sheet.columns[k]===h)||!Array.isArray(sheet.rows)||sheet.rows.some(r=>!Array.isArray(r)||r.length!==len||r.some(v=>v!==null&&!['number','string'].includes(typeof v))))throw Error('Cấu trúc hai sheet Excel chưa hợp lệ.');
    if(!i&&JSON.stringify(sheet.rows.map(r=>normalizeCode_(r[0])).sort())!==JSON.stringify(codes))throw Error('Danh sách PG vừa thay đổi. Hãy tải lại trước khi xuất.');
-   if(i&&sheet.rows.some(r=>!codes.includes(normalizeCode_(r[0]))))throw Error('Chi tiết bài đăng chưa khớp danh sách PG.');
-   const ws=XLSX.utils.aoa_to_sheet([sheet.columns,...sheet.rows]);ws['!cols']=(i?[16,30,18,22,42,14,65,18,15,15,15,15,15]:[16,30,18,22,16,16,16,16,30,30,30,30]).map(wch=>({wch}));ws['!rows']=[{hpt:55}];ws['!autofilter']={ref:XLSX.utils.encode_range({r:0,c:0},{r:sheet.rows.length,c:len-1})};XLSX.utils.book_append_sheet(wb,ws,sheet.name);
+   if(i&&sheet.rows.some(r=>!sourceCodeSet.has(normalizeCode_(r[0]))))throw Error('Chi tiết bài đăng chưa khớp danh sách PG.');
+   const rows=sale?sheet.rows.filter(r=>selectedCodes.has(normalizeCode_(r[0]))):sheet.rows;
+   if(i)linkCount=rows.length;
+   const ws=XLSX.utils.aoa_to_sheet([sheet.columns,...rows]);ws['!cols']=(i?[16,30,18,22,42,14,65,18,15,15,15,15,15]:[16,30,18,22,16,16,16,16,30,30,30,30]).map(wch=>({wch}));ws['!rows']=[{hpt:55}];ws['!autofilter']={ref:XLSX.utils.encode_range({r:0,c:0},{r:rows.length,c:len-1})};XLSX.utils.book_append_sheet(wb,ws,sheet.name);
   });
   if(out.sheets[1].rows.length!==out.linkCount)throw Error('Số link báo cáo chưa hợp lệ.');
   wb.Props={Title:'Báo cáo Truyền thông Nội bộ',Subject:camp.name+' · '+month,Author:'Training Central'};if(!current())return;XLSX.writeFile(wb,'TienDoTruyenThong_'+month+'_'+String(camp.id).replace(/[^A-Za-z0-9_-]/g,'')+'.xlsx');
-  const missing=(out.warnings?.missingEmployees||0)+(out.warnings?.missingPrograms||0);mediaReportExportMessage_('Đã xuất '+out.pgCount+' PG và '+out.linkCount+' bài đăng · 2 sheet.'+(missing?' '+missing+' PG chưa có dữ liệu chương trình từ nguồn; các ô số liệu để trống.':''));
+  const missing=sale?0:(out.warnings?.missingEmployees||0)+(out.warnings?.missingPrograms||0);mediaReportExportMessage_('Đã xuất '+list.length+' PG và '+linkCount+' bài đăng · 2 sheet.'+(missing?' '+missing+' PG chưa có dữ liệu chương trình từ nguồn; các ô số liệu để trống.':''));
  }catch(error){if(same())mediaReportExportMessage_(error.message||'Chưa xuất được Excel truyền thông.',true);}
  finally{mediaReportExportBusy_=false;const b=document.getElementById('mediaReportExportBtn');if(b){b.disabled=!isAdmin()&&!isTrainer();b.textContent='⇩ Xuất Excel truyền thông (2 sheet)';}if(same()&&!current())mediaReportExportMessage_('Bộ lọc hoặc danh sách PG vừa thay đổi. Hãy bấm xuất lại theo bảng hiện tại.',true);}
 }
@@ -27779,6 +27927,36 @@ html.mobile-layout {
 <style id="ftf-summary-fit-20261221">
 .mobile-layout #tab-kpi .kpi-row.ftf-summary-row:has(> .kpi-card:nth-child(4)) {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+</style>
+<style id="kpi-sale-filter-style-20261222">
+.kpi-sale-filters { min-width: 0; }
+.kpi-sale-filters > *, .kpi-sale-select { min-width: 0; max-width: 100%; }
+.kpi-sale-label { display: block; margin-bottom: 5px; font-size: var(--cap); font-weight: 700; }
+.kpi-sale-filters select, .kpi-sale-filters input:not([type=checkbox]) { box-sizing: border-box; }
+#pgsmProgressContent .pgsm-progress-filters.kpi-sale-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(118px, 100%), 1fr));
+}
+#mediaNotDoneBox .kpi-sale-fields { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.mobile-layout #mainApp .kpi-sale-filters,
+.mobile-layout #mainApp #pgsmProgressContent .pgsm-progress-filters.kpi-sale-filters,
+.mobile-layout #mainApp #mediaNotDoneBox .kpi-sale-fields {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-columns: minmax(0, 1fr) !important;
+  grid-auto-flow: row !important;
+  gap: var(--phone-control-gap, 5px) !important;
+  overflow: visible;
+}
+.mobile-layout #mainApp #mediaNotDoneBox .kpi-sale-filters,
+.mobile-layout #mainApp .kpi-sale-filters > .kpi-sale-checkbox {
+  grid-column: 1 / -1;
+}
+.mobile-layout #mainApp #mediaNotDoneBox .kpi-sale-filters { grid-template-columns: minmax(0, 1fr) !important; }
+.mobile-layout #mainApp .kpi-sale-filters :is(select, input:not([type=checkbox])) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
 }
 </style>
 </body>
