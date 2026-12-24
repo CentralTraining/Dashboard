@@ -16968,7 +16968,7 @@ const pgBuildQueryKey_=()=>JSON.stringify([pgBuildContext_(),pgBuildState_.tab,p
 function pgBuildButtons_(){
   const st=pgBuildState_,allowed=pgBuildAllowed_(),ready=allowed&&st.context===pgBuildContext_()&&st.report&&st.reportKey===pgBuildQueryKey_();
   for(const id of ['pgBuildRefresh','pgBuildScan'])pgb_(id).disabled=!allowed||st.busy;
-  for(const b of document.querySelectorAll('[data-pgb-capture]'))b.disabled=!ready||st.busy||st.mutating||b.dataset.captureBusy==='1';
+  for(const b of document.querySelectorAll('[data-pgb-capture]'))b.disabled=!ready||st.mutating||b.dataset.captureBusy==='1';
   pgb_('pgBuildExport').disabled=!ready||st.busy;pgb_('pgBuildApplyTime').disabled=!allowed||st.mutating;pgb_('pgBuildSettings').hidden=!isAdmin();
   for(const id of ['pgBuildSaveStage','pgBuildEditStage','pgBuildNewStage','pgBuildSaveAuto','pgBuildTrendSave','pgBuildTrendNew','pgBuildTrendDelete'])pgb_(id).disabled=!isAdmin()||st.busy||!ready;
   document.querySelectorAll('[data-pg-build-tab]').forEach(b=>b.disabled=st.mutating);
@@ -26968,6 +26968,30 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
 
 })();
 </script>
+<style id="pg-build-capture-preview-20261223-style">
+ .pgb-capture-preview{width:min(900px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:14px;color:var(--text);background:#fff;overflow:hidden}
+ .pgb-capture-preview[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+ .pgb-capture-preview::backdrop{background:#142a31b3}
+ .pgb-capture-preview header,.pgb-capture-preview footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px}
+ .pgb-capture-preview h3{font-size:14px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+ .pgb-capture-preview footer{border-top:1px solid var(--line)}
+ .pgb-capture-preview button,.pgb-capture-preview a{font-size:12px;min-height:34px;padding:5px 10px}
+ .pgb-capture-preview a{display:inline-flex;align-items:center;color:#fff;background:var(--green-dark,#075e38);border-radius:8px;font-weight:700;text-decoration:none}
+ .pgb-capture-preview-image{min-height:0;overflow:auto;overscroll-behavior:contain;background:#f5fafb}
+ .pgb-capture-preview-image img{display:block;width:100%;height:auto}
+ .pgb-capture-preview-image.zoomed img{width:1440px;max-width:none}
+</style>
+<dialog id="pgBuildCapturePreview" class="pgb-capture-preview" aria-labelledby="pgBuildCaptureTitle">
+ <header>
+  <h3 id="pgBuildCaptureTitle"></h3>
+  <button type="button" class="secondary" id="pgBuildCaptureClose" aria-label="Đóng ảnh" autofocus>×</button>
+ </header>
+ <div class="pgb-capture-preview-image"><img id="pgBuildCaptureImage" alt="Ảnh báo cáo Xây kênh"></div>
+ <footer>
+  <button type="button" class="secondary" id="pgBuildCaptureZoom" aria-pressed="false">Phóng to</button>
+  <a id="pgBuildCaptureSave" download>Tải PNG</a>
+ </footer>
+</dialog>
 <script id="pg-build-capture-20261130-script">
 /* XAY KENH image reports · 2026-11-30. Render only the already authorized,
    filtered report. No API calls, tracking scans or business-data writes. */
@@ -26978,14 +27002,19 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
  const slugs={allocation:'Phan-bo',progress:'Tien-do',ranking:'Bang-xep-hang'};
  const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
  const get=id=>document.getElementById(id);
- let busy=false,noticeTimer;
+ const preview=get('pgBuildCapturePreview'),previewImage=get('pgBuildCaptureImage');
+ const previewSave=get('pgBuildCaptureSave'),previewZoom=get('pgBuildCaptureZoom');
+ let busy=false,noticeTimer,previewState;
  function notice(message,error=false){
   document.getElementById('pgBuildCaptureNotice')?.remove();clearTimeout(noticeTimer);
   const node=document.createElement('div');node.id='pgBuildCaptureNotice';node.className='pgb-capture-notice'+(error?' error':'');node.setAttribute('role',error?'alert':'status');node.textContent=message;document.body.append(node);
   noticeTimer=setTimeout(()=>node.remove(),9000);
  }
+ function showing(tab){
+  return pgBuildAllowed_()&&currentTabId_()==='pgbuild'&&pgBuildArea_==='pgs'&&pgBuildState_.tab===tab;
+ }
  function ready(tab){
-  const s=pgBuildState_;return pgBuildAllowed_()&&s.tab===tab&&!s.busy&&!s.mutating&&s.context===pgBuildContext_()&&s.report&&s.reportKey===pgBuildQueryKey_();
+  const s=pgBuildState_;return showing(tab)&&!s.mutating&&s.context===pgBuildContext_()&&s.report&&s.reportKey===pgBuildQueryKey_();
  }
  function signature(){
   const s=pgBuildState_;return JSON.stringify([pgBuildContext_(),pgBuildQueryKey_(),pgBuildFilters_(),s.tab,s.progressView,s.retailChannel,s.trackingView,s.trackingMetric,s.scriptScope,s.group,s.overviewGroup,s.overviewPage,s.videoBand,s.pages,s.kinds]);
@@ -27027,6 +27056,7 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
  function copy(source,doc){
   if(!source)throw Error('Chưa có bảng chỉ số. Anh đợi tải dữ liệu rồi chụp lại.');
   const node=source.cloneNode(true);node.removeAttribute('hidden');
+  for(const cell of node.querySelectorAll('[data-area-full]'))cell.textContent=cell.dataset.areaFull;
   for(const el of node.querySelectorAll('script,style,iframe,object,embed,img,video,audio,form,[data-pgb-private-list],.pgb-progress-nav,.pgb-capture-tools,.pgb-band-action,#pgBuildSettings,.pgb-board-footer,.pgb-group-modes'))el.remove();
   for(const row of node.querySelectorAll('.pgb-person'))row.lastElementChild?.remove();
   for(const el of node.querySelectorAll('select,input,textarea,button')){
@@ -27082,9 +27112,40 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
    return {frame,report};
   }catch(error){frame.remove();throw error;}
  }
+ function matchesView(tab,owner){
+  return showing(tab)&&signature()===owner;
+ }
+ function showPreview(url,name,title,tab,owner){
+  previewState={url,tab,owner};
+  get('pgBuildCaptureTitle').textContent=title;
+  previewImage.src=url;previewSave.href=url;previewSave.download=name;
+  preview.showModal();
+ }
+ function zoomPreview(zoom){
+  const scroller=previewImage.parentElement;
+  scroller.classList.toggle('zoomed',zoom);
+  previewZoom.setAttribute('aria-pressed',String(zoom));
+  previewZoom.textContent=zoom?'Thu nhỏ':'Phóng to';
+  scroller.scrollTo(0,0);
+ }
+ get('pgBuildCaptureClose').onclick=()=>preview.close();
+ previewZoom.onclick=()=>zoomPreview(previewZoom.getAttribute('aria-pressed')!=='true');
+ preview.addEventListener('close',()=>{
+  if(previewState)URL.revokeObjectURL(previewState.url);
+  previewState=null;previewImage.removeAttribute('src');previewSave.removeAttribute('href');zoomPreview(false);
+ });
+ previewSave.addEventListener('click',event=>{
+  if(previewState&&matchesView(previewState.tab,previewState.owner))return;
+  event.preventDefault();preview.close();notice('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.',true);
+ });
  async function capture(tab,button){
   if(busy)return;if(!ready(tab)){notice('Dữ liệu đang thay đổi. Anh đợi tải xong rồi chụp lại.',true);return;}
-  busy=true;const original=button.innerHTML,owner=signature(),source=pgBuildState_.report;let shot,canvas,url;
+  get('pgBuildCaptureNotice')?.remove();clearTimeout(noticeTimer);
+  const original=button.innerHTML,owner=signature(),month=pgBuildState_.report.month;
+  const region=clean(get('pgBuildRegion').selectedOptions[0]?.textContent)||'Miền Trung';
+  const regionKey=normalizeImportHeader_(pgBuildFilters_().region?region:'Miền Trung').replace(/ /g,'-')||'khu-vuc';
+  const mobile=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+  busy=true;let shot,canvas,url;
   try{
    for(const b of root.querySelectorAll('[data-pgb-capture]')){b.dataset.captureBusy='1';b.disabled=true;}
    button.setAttribute('aria-busy','true');button.lastElementChild.textContent='Đang chụp…';
@@ -27094,14 +27155,23 @@ $('exportBtn').onclick=()=>{const events=selectedEvents();if(state.payload.histo
    if(height>24000||height*width>30000000)throw Error('Bảng quá dài để chụp một ảnh. Anh lọc theo Khu vực, Trainer hoặc Sale rồi chụp lại.');
    shot.frame.style.height=height+'px';
    if(typeof window.html2canvas!=='function')throw Error('Chưa sẵn sàng công cụ chụp ảnh. Anh tải lại trang rồi thử lại.');
-   const scale=Math.min(1.5,Math.sqrt(24000000/(width*height)));
+   const pixelBudget=mobile?12000000:24000000;
+   const scale=Math.min(1.5,Math.sqrt(pixelBudget/(width*height)));
    canvas=await window.html2canvas(shot.report,{scale,backgroundColor:'#f5fafb',logging:false,useCORS:false,allowTaint:false,imageTimeout:0,width,height,windowWidth:width,windowHeight:height,scrollX:0,scrollY:0});
-   if(!ready(tab)||signature()!==owner||pgBuildState_.report!==source)throw Error('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.');
+   // The image uses the authorized snapshot taken at the start of this capture.
+   if(!matchesView(tab,owner))throw Error('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.');
    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được file PNG. Anh thử lại.')),'image/png'));
-   if(!ready(tab)||signature()!==owner||pgBuildState_.report!==source)throw Error('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.');
+   if(!matchesView(tab,owner))throw Error('Bộ lọc hoặc tài khoản đã thay đổi. Anh chụp lại để lấy đúng số liệu.');
    const stamp=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(/[^0-9]/g,'');
-   url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Xay-kenh-'+slugs[tab]+'-'+source.month+'-'+stamp+'.png';document.body.append(link);link.click();link.remove();
-   const release=url;setTimeout(()=>URL.revokeObjectURL(release),60000);url=null;notice('Đã tạo ảnh '+titles[tab]+'. File PNG đang được tải về máy.');
+   const name='Xay-kenh-'+slugs[tab]+'-'+regionKey+'-'+month+'-'+stamp+'.png';
+   url=URL.createObjectURL(blob);
+   if(mobile&&typeof preview.showModal==='function'){
+    showPreview(url,name,'Ảnh '+titles[tab]+' · '+region,tab,owner);url=null;
+   }else{
+    const link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
+    const release=url;setTimeout(()=>URL.revokeObjectURL(release),60000);url=null;
+    notice('Đã tạo ảnh '+titles[tab]+'. File PNG đang được tải về máy.');
+   }
   }catch(error){notice(error?.message||'Chưa tạo được ảnh. Anh thử lại.',true);}
   finally{
    if(url)URL.revokeObjectURL(url);shot?.frame.remove();if(canvas){canvas.width=0;canvas.height=0;}
