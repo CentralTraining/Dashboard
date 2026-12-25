@@ -29,3 +29,8 @@ jobs:
         env:
           OLLIE_KPI_CONFIG_JSON: ${{ secrets.OLLIE_KPI_CONFIG_JSON }}
         run: python hr_notify.py
+      - name: Verify shop assignment queue authorization without sending
+        working-directory: automation/ollie
+        env:
+          OLLIE_KPI_CONFIG_JSON: ${{ secrets.OLLIE_KPI_CONFIG_JSON }}
+        run: python hr_notify.py --shop

@@ -9,6 +9,10 @@ from tracker import DeliveryError
 CONFIG={'credentials':{'appKey':'SYNTHETIC_ROBOT','appSecret':'SYNTHETIC_SECRET'},'state':{'robot_code':'SYNTHETIC_ROBOT','leader_staff_id':'SYNTHETIC_LEADER'},'source':{'url':h.BASE,'anon_key':'SYNTHETIC_PUBLIC'}}
 NOTICE={'kind':'hr_data_updated','version':1,'runId':'11111111-1111-4111-8111-111111111111','claimId':'22222222-2222-4222-8222-222222222222','month':'2026-11','completedAt':'2026-11-08T17:01:00Z','noticeDay':'2026-11-09'}
 REPORT={**NOTICE,'kind':'hr_data_sync_report','version':2,'runStatus':'succeeded','coreVerified':True,'historyVerified':True,'verifiedSources':['assign','stars','on','off','promotions'],'historyRecords':1080}
+SHOP={**NOTICE,'kind':'shop_owners_updated','day':'2026-11-08','targetSheet':'SyntheticTestWorkbookIdentifier',
+      'targetGid':123,'changes':2,'shops':1,'sample':[
+          {'row':2,'id':'100','name':'Shop kiểm thử','column':10,'old':'Trainer A','new':'Trainer B'},
+          {'row':2,'id':'100','name':'Shop kiểm thử','column':11,'old':'','new':'Sale B'}]}
 class Api:
  def __init__(self,notice=NOTICE):self.notice=copy.deepcopy(notice);self.calls=[];self.ack_fail=0;self.start_fail=False;self.unknown=0;self.rejected=0
  def call(self,action,**extra):
@@ -103,5 +107,22 @@ class NoticeTests(unittest.TestCase):
    s.send.assert_not_called()
  def test_null_block_reason_preserves_existing_reports(self):
   self.assertEqual(h.message(REPORT),h.message({**REPORT,'blockReason':None}))
+ def test_shop_notice_only_private_with_confirmed_receipt(self):
+  api=Api(SHOP);s=self.sender()
+  result=h.run(CONFIG,True,api,s,shop=True)
+  self.assertEqual(result['accepted'],1)
+  self.assertEqual(s.send.call_args.args[:2],('dm','SYNTHETIC_LEADER'))
+  self.assertIn('Trainer Trainer A → Trainer B',s.send.call_args.args[2])
+  self.assertIn('Sale chưa gán → Sale B',s.send.call_args.args[2])
+  self.assertEqual([a for a,_ in api.calls],['claim','sending','ack','claim','status'])
+ def test_shop_notice_no_send_without_valid_plan(self):
+  for difference in [{'changes':0},{'shops':0},{'day':'26/11'},{'kind':'hr_data_updated'}]:
+   s=self.sender()
+   with self.assertRaises(h.NoticeError):h.run(CONFIG,True,Api({**SHOP,**difference}),s,shop=True)
+   s.send.assert_not_called()
+ def test_shop_notice_ambiguous_send_preserves_no_retry_rule(self):
+  s=self.sender();s.send.side_effect=DeliveryError('ambiguous',ambiguous=True)
+  self.assertEqual(h.run(CONFIG,True,Api(SHOP),s,shop=True)['unknown'],1)
+  s.send.assert_called_once()
 if __name__=='__main__':unittest.main()
 

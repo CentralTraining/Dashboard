@@ -73,13 +73,14 @@ def oidc_token():
 
 
 class NoticeApi:
-    def __init__(self, config):
+    def __init__(self, config, shop=False):
         self.key = gateway_key(config)
         self.token = oidc_token()
+        self.prefix = 'shop_' if shop else ''
 
     def call(self, action, **extra):
         try:
-            r = requests.post(ENDPOINT, json={'action': action, 'reportToken': self.token, **extra},
+            r = requests.post(ENDPOINT, json={'action': self.prefix + action, 'reportToken': self.token, **extra},
                               headers={'apikey': self.key, 'Authorization': 'Bearer ' + self.key},
                               timeout=25, allow_redirects=False)
             data = r.json()
@@ -158,6 +159,48 @@ def message(notice):
         raise NoticeError('notice_proof_invalid') from None
 
 
+def shop_message(notice):
+    try:
+        if (notice['kind'] != 'shop_owners_updated' or not UUID.fullmatch(notice['runId'])
+                or not UUID.fullmatch(notice['claimId'])
+                or not re.fullmatch(r'[A-Za-z0-9_-]{20,100}', notice['targetSheet'])
+                or type(notice['targetGid']) is not int or notice['targetGid'] < 0
+                or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}', notice['day'])):
+            raise ValueError()
+        day = datetime.fromisoformat(notice['day']).strftime('%d/%m/%Y')
+        shops, count, sample = notice['shops'], notice['changes'], notice['sample']
+        if (type(shops) is not int or type(count) is not int or not 1 <= shops <= count <= shops * 2
+                or not isinstance(sample, list) or not 1 <= len(sample) <= min(14, count)):
+            raise ValueError()
+
+        def plain(value, length):
+            return ' '.join(value.split()).replace('@', '＠')[:length]
+
+        by_shop = {}
+        for item in sample:
+            row = item['row']
+            if type(row) is not int or row < 2 or not plain(item['new'], 65):
+                raise ValueError()
+            group = by_shop.setdefault(row, (plain(item['id'], 24), plain(item['name'], 72), []))
+            label = {10: 'Trainer', 11: 'Sale'}[item['column']]
+            group[2].append(f"{label} {plain(item['old'], 65) or 'chưa gán'} → {plain(item['new'], 65)}")
+        heading = f'📌 Cập nhật gán Shop ngày {day}\n{shops} shop có {count} thay đổi Trainer hoặc Sale.'
+        link = f"https://docs.google.com/spreadsheets/d/{notice['targetSheet']}/edit?gid={notice['targetGid']}"
+        lines = [f'• {sid} {name} · ' + ' · '.join(fields) for sid, name, fields in by_shop.values()]
+        # Bound the DM size while retaining the total and the link to every changed cell.
+        selected = []
+        for line in lines:
+            if len((heading + link + '\n'.join(selected + [line])).encode('utf-8')) > 1700:
+                break
+            selected.append(line)
+        shown = sum(len(fields) for _, _, fields in list(by_shop.values())[:len(selected)])
+        if count > shown:
+            selected.append(f'Xem thêm {count - shown} thay đổi trong bảng Gán Shop.')
+        return '\n'.join([heading, *selected, link])
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise NoticeError('shop_notice_proof_invalid') from None
+
+
 def acknowledge(api, notice, **result):
     # Retry only the receipt write, never the message send.
     for attempt in range(2):
@@ -168,8 +211,8 @@ def acknowledge(api, notice, **result):
                 raise
 
 
-def run(config, send=False, api=None, sender=None):
-    api = api or NoticeApi(config)
+def run(config, send=False, api=None, sender=None, shop=False):
+    api = api or NoticeApi(config, shop=shop)
     sender = sender or DingTalkSender(config['credentials'], {'robot_code': config['state']['robot_code']})
     if not send:
         state = api.call('status')
@@ -180,7 +223,7 @@ def run(config, send=False, api=None, sender=None):
         notice = api.call('claim').get('notice')
         if notice is None:
             break
-        text = message(notice)
+        text = shop_message(notice) if shop else message(notice)
         try:
             sender.access_token()  # Do not start a send if bot authorization fails.
         except (DeliveryError, ValueError):
@@ -213,14 +256,16 @@ def run(config, send=False, api=None, sender=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--send', action='store_true')
+    parser.add_argument('--shop', action='store_true')
     args = parser.parse_args()
+    log_key = 'shop_notice' if args.shop else 'hr_notice'
     try:
-        result = run(configuration(os.environ.get('OLLIE_KPI_CONFIG_JSON', '')), send=args.send)
-        print(json.dumps({'hr_notice': result}))
+        result = run(configuration(os.environ.get('OLLIE_KPI_CONFIG_JSON', '')), send=args.send, shop=args.shop)
+        print(json.dumps({log_key: result}))
         return int(bool(result.get('rejected') or result.get('unknown') or result.get('unresolved') or result.get('due')))
     except Exception as e:
         # No exception bodies, credentials, destination IDs, content or receipts in logs.
-        print(json.dumps({'hr_notice': {'ok': False, 'error_type': type(e).__name__}}))
+        print(json.dumps({log_key: {'ok': False, 'error_type': type(e).__name__}}))
         return 1
 
 if __name__ == '__main__':
