@@ -3261,7 +3261,7 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
     <div class="userbox">
       <button id="uiViewToggleBtn" type="button">🖥 Tự động</button>
       <button class="ghost" id="pendingTargetBellBtn" style="display:none;color:var(--red);border-color:var(--red);">🔔 <span id="pendingTargetCount">0</span> chờ duyệt Target</button>
-      <button class="ghost" id="pendingPgStatusBellBtn" style="display:none;color:var(--amber);border-color:var(--amber);">🔔 <span id="pendingPgStatusCount">0</span> chờ duyệt PG</button>
+      <button class="ghost" id="pendingPgStatusBellBtn" style="display:none;color:var(--amber);border-color:var(--amber);">🔔 <span id="pendingPgStatusCount">0</span> <span class="pg-status-bell-label">chờ duyệt PG</span></button>
       <button class="ghost" id="courseLeadTaskBellBtn" style="display:none;color:var(--green-dark);border-color:var(--green-dark);">🔔 <span id="courseLeadTaskCount">0</span> nhiệm vụ Lead khoá</button>
       <div class="avatar-circle" id="avatarInitials">--</div>
       <div class="userinfo">
@@ -5809,6 +5809,135 @@ function pgStatusModalFeedback_(text){
   if(!msg){msg=document.createElement('div');msg.className='pg-status-modal-feedback';msg.setAttribute('role','alert');box.prepend(msg);}
   msg.textContent=text;msg.style.cssText='color:var(--red);font-size:12px;margin-bottom:10px;';
 }
+const PG_OTRAINING_PAGE_='https://otraining.io.vn/quanly.html';
+let pgOtrainingAuthPending_=null;
+
+function pgOtrainingReminder_(status){
+  if(!status||status==='Đang làm')return null;
+  const note=document.createElement('div');note.className='pg-otraining-note';
+  const title=document.createElement('strong');title.textContent='Cập nhật OTraining trước khi gửi duyệt';
+  const body=document.createElement('span');body.textContent='Cần cập nhật PGs sang trạng thái “'+status+'” trên OTraining trước khi gửi yêu cầu cho Admin.';
+  const link=document.createElement('a');link.href=PG_OTRAINING_PAGE_;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Mở OTraining ↗';
+  note.append(title,body,link);return note;
+}
+function pgOtrainingToken_(){
+  if(!pgOtrainingAuthPending_){
+    const request=workshopNoiboToken_();
+    const overlay=document.getElementById('wsnbAuthOverlay');
+    if(overlay){overlay.style.zIndex='10020';overlay.querySelector('h3').textContent='Xác thực đối chiếu OTraining';}
+    pgOtrainingAuthPending_=request.finally(()=>{pgOtrainingAuthPending_=null;});
+  }
+  return pgOtrainingAuthPending_;
+}
+function pgApprovalReview_(id){
+  if(!isAdmin())return null;
+  const month=currentMonth,userId=session?.userId,context=pgStatusContext_();
+  const selection=()=>pendingPgStatusRequests.find(row=>String(row.id)===id&&row.month===month);
+  const request=selection();if(!request)return null;
+  const stamp=row=>JSON.stringify([row?.pgId,row?.onoffId,row?.pgCode,row?.trainerId,row?.newStatus,row?.requestedAt]);
+  const before=stamp(request);
+  const current=()=>isAdmin()&&session?.userId===userId&&pgStatusContext_()===context&&stamp(selection())===before;
+  return {id,month,request,current};
+}
+
+async function readPgApprovalOtraining_(review,includeProfile=false){
+  const token=await pgOtrainingToken_();
+  if(!review.current())throw Error('Yêu cầu đã thay đổi. Hãy mở lại danh sách chờ duyệt.');
+  const {id,month,request}=review;
+  const response=await fetch(SUPABASE_URL+'/functions/v1/otraining-pg-status-check',{
+    method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY},
+    body:JSON.stringify({month,requestId:id,dashboardToken:token,...(includeProfile?{includeProfile:true}:{})}),signal:AbortSignal.timeout(45000),
+  });
+  const out=await response.json().catch(()=>null);
+  if(!review.current())throw Error('Yêu cầu đã thay đổi. Hãy mở lại danh sách chờ duyệt.');
+  if(response.status===401)sessionStorage.removeItem('workshop_private_session');
+  if(!response.ok||!out?.ok)throw Error(out?.error||'Chưa đọc được dữ liệu OTraining. Hãy thử lại.');
+  if(out.source!=='otraining-pg-status'||out.requestId!==id||out.month!==month
+      ||out.requestedStatus!==request.newStatus||out.requestedAt!==String(request.requestedAt||'').trim()){
+    throw Error('Yêu cầu đã thay đổi. Hãy mở lại danh sách chờ duyệt.');
+  }
+  return out;
+}
+
+function paintPgApprovalStatus_(node,text,kind){
+  node.hidden=false;node.dataset.kind=kind;node.textContent=text;
+}
+
+function showPgApprovalOtraining_(node,out){
+  const messages={not_found:'Chưa tìm thấy mã NV trong danh sách PGs OTraining.',ambiguous:'Mã NV có nhiều hồ sơ trên OTraining. Cần kiểm tra lại.',
+    unavailable:out.statusError||'Chưa đọc được trạng thái trên OTraining.'};
+  if(Object.hasOwn(messages,out.state)){paintPgApprovalStatus_(node,messages[out.state],'warning');return;}
+  if(out.state==='unrecognized'){
+    paintPgApprovalStatus_(node,out.status?'OTraining đang ghi “'+out.status+'”. Cần xác minh trạng thái này.':'OTraining chưa có giá trị trạng thái cho mã NV này.','warning');
+    return;
+  }
+  if(!['match','mismatch'].includes(out.state)||typeof out.status!=='string'||!out.status)throw Error('OTraining trả kết quả đối chiếu chưa hợp lệ.');
+  const date=new Date(out.checkedAt);
+  const time=Number.isFinite(+date)?' · '+date.toLocaleString('vi-VN',{timeZone:'Asia/Saigon'}):'';
+  paintPgApprovalStatus_(node,'OTraining đang ghi “'+out.status+'” · '+(out.state==='match'?'Khớp trạng thái yêu cầu':'Lệch trạng thái yêu cầu')+time,out.state);
+}
+
+async function checkPgStatusOnOtraining_(button){
+  if(button.disabled)return;
+  const review=pgApprovalReview_(button.dataset.comparePgsr);
+  const result=button.closest('.form-card')?.querySelector('[data-pg-approval-result]');
+  if(!review||!result)return;
+  button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Đang đối chiếu…';
+  paintPgApprovalStatus_(result,'Đang lấy trạng thái PGs trên OTraining…','loading');
+  try{
+    const data=await readPgApprovalOtraining_(review);
+    if(button.isConnected&&review.current())showPgApprovalOtraining_(result,data);
+  }catch(error){
+    if(button.isConnected&&review.current())paintPgApprovalStatus_(result,error.message||'Chưa hoàn tất đối chiếu. Hãy thử lại.','warning');
+  }finally{button.removeAttribute('aria-busy');button.textContent='Đối chiếu OTraining';button.disabled=false;}
+}
+
+function renderPgApprovalFields_(body,profile){
+  const format=(value,unit)=>typeof value==='number'&&Number.isFinite(value)?value.toLocaleString('vi-VN')+' '+unit:null;
+  const items=[['Họ tên',profile.name],['Mã NV',profile.code],['Shop',profile.shop,true],['Khu vực',profile.region],
+    ['Tỉnh',profile.province],['Sao',format(profile.star,'sao')],['Thâm niên',format(profile.seniority,'tháng')],
+    ['Trạng thái trên Dashboard',profile.dashboardStatus,true]];
+  const fields=document.createElement('dl');fields.className='pg-approval-fields';
+  for(const [label,value,wide] of items){
+    const pair=document.createElement('div');if(wide)pair.className='pg-approval-field-wide';
+    const term=document.createElement('dt');term.textContent=label;
+    const detail=document.createElement('dd');detail.textContent=typeof value==='string'&&value.trim()?value:'Chưa có dữ liệu';
+    pair.append(term,detail);fields.append(pair);
+  }
+  body.replaceChildren(fields);
+  if(!profile.foundHr){
+    const note=document.createElement('p');note.className='pg-approval-missing';
+    note.textContent='Chưa tìm thấy hồ sơ HR khớp với yêu cầu trong tháng đang xem.';body.append(note);
+  }
+}
+
+async function togglePgApprovalProfile_(button){
+  const review=pgApprovalReview_(button.dataset.profilePgsr);
+  const panel=button.closest('.form-card')?.querySelector('.pg-approval-profile');
+  if(!review||!panel)return;
+  const opening=panel.hidden;
+  button.setAttribute('aria-expanded',String(opening));
+  button.textContent=opening?'Thu gọn thông tin':'Thông tin PGs';
+  panel.hidden=!opening;
+  panel.replaceChildren();
+  if(!opening)return;
+
+  const body=document.createElement('div'),status=document.createElement('p');
+  status.className='pg-otraining-result';status.setAttribute('role','status');
+  body.append(status);panel.append(body);
+  paintPgApprovalStatus_(status,'Đang đọc hồ sơ PGs và trạng thái OTraining…','loading');
+  const current=()=>body.isConnected&&!panel.hidden&&review.current();
+  try{
+    const data=await readPgApprovalOtraining_(review,true);
+    if(!current())return;
+    if(!data.profile||typeof data.profile!=='object'||Array.isArray(data.profile))throw Error('Chưa đọc được thẻ thông tin PGs. Hãy thử lại.');
+    renderPgApprovalFields_(body,data.profile);body.append(status);
+    showPgApprovalOtraining_(status,data);
+  }catch(error){
+    if(current())paintPgApprovalStatus_(status,error.message||'Chưa hoàn tất kiểm tra thông tin PGs. Hãy thử lại.','warning');
+  }
+}
+
 function statusSelectHtml_(p,canEdit,roster=null){
   const cur=pgStatusCurrent_(p,roster),editable=canEdit&&pgStatusCanEdit_(p,roster);
   const pending=pendingPgStatusRequests.find(r=>pgStatusMatches_(r,p,roster));
@@ -5858,7 +5987,8 @@ async function confirmAndUpdatePgStatus_(pg,newStatus,selectEl,onDone,roster=nul
   try{
     const cancel=oldStatus===newStatus;
     const message=cancel?'Hủy yêu cầu đổi trạng thái đang chờ duyệt?':`${isTrainer()?'Gửi yêu cầu cho Admin duyệt đổi':'Xác nhận đổi'} trạng thái của "${(roster||pg).name||'PGs'}" (${(roster||pg).code||'—'}) từ "${oldStatus}" sang "${newStatus}"?`;
-    if(!await showConfirm(message)){if(selectEl)selectEl.value=oldStatus;return;}
+    const reminder=!cancel&&isTrainer()?pgOtrainingReminder_(newStatus):null;
+    if(!await showConfirm(message,reminder)){if(selectEl)selectEl.value=oldStatus;return;}
     if(context!==pgStatusContext_()||!pgStatusCanEdit_(pg,roster))throw Error('Tháng hoặc tài khoản đã thay đổi. Hãy thực hiện lại.');
     const trainer=isTrainer();
     if(trainer){if(!await requestPgStatusChange_(pg,newStatus,roster))throw Error('Không gửi được yêu cầu. Kiểm tra quyền phụ trách PGs.');}
@@ -11777,10 +11907,13 @@ function renderPendingPgStatusBell_(){
   const btn=document.getElementById('pendingPgStatusBellBtn');
   if(!btn) return;
   const items=pendingPgStatusRequests.filter(r=>r.month===currentMonth);
-  if(isAdmin() && items.length){
-    btn.style.display='inline-flex';
+  const visible=isAdmin()&&items.length>0;
+  btn.toggleAttribute('data-pg-status-queue',visible);
+  btn.style.display=visible?'inline-flex':'none';
+  if(visible){
     document.getElementById('pendingPgStatusCount').textContent=items.length;
-  }else btn.style.display='none';
+    btn.setAttribute('aria-label',items.length+' yêu cầu trạng thái PGs chờ duyệt');
+  }
 }
 function syncApprovedPgStatusToOnOff_(pg,newStatus){
   // Đồng bộ note sang roster On/Off để các thống kê/Target dựa trên roster cũng loại PG không còn "Đang làm".
@@ -11822,6 +11955,7 @@ async function rejectPgStatusRequest_(id){
   }catch(error){pgStatusModalFeedback_(error.message||'Không từ chối được yêu cầu. Hãy thử lại.');}
 }
 function renderPendingPgStatusModal_(){
+  if(!isAdmin())return;
   const box=document.getElementById('pendingPgStatusModalBody');
   if(!box) return;
   const items=pendingPgStatusRequests.filter(r=>r.month===currentMonth).sort((a,b)=>String(b.requestedAt||'').localeCompare(String(a.requestedAt||'')));
@@ -11835,10 +11969,16 @@ function renderPendingPgStatusModal_(){
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
       <button class="primary" data-approve-pgsr="${escapeHtml(it.id)}" ${monthLocked?'disabled':''}>✓ Duyệt thay đổi</button>
       <button class="secondary" data-reject-pgsr="${escapeHtml(it.id)}" ${monthLocked?'disabled':''}>Từ chối</button>
+      <button type="button" class="secondary" data-compare-pgsr="${escapeHtml(it.id)}">Đối chiếu OTraining</button>
+      <button type="button" class="secondary" data-profile-pgsr="${escapeHtml(it.id)}" aria-expanded="false" aria-controls="pgApproval-${escapeHtml(it.id)}">Thông tin PGs</button>
     </div>
+    <p class="pg-otraining-result" data-pg-approval-result role="status" aria-live="polite" hidden></p>
+    <section class="pg-approval-profile" id="pgApproval-${escapeHtml(it.id)}" aria-label="Thông tin PGs" hidden></section>
   </div>`).join('');
   box.querySelectorAll('[data-approve-pgsr]').forEach(b=>b.addEventListener('click',()=>approvePgStatusRequest_(b.getAttribute('data-approve-pgsr'))));
   box.querySelectorAll('[data-reject-pgsr]').forEach(b=>b.addEventListener('click',()=>rejectPgStatusRequest_(b.getAttribute('data-reject-pgsr'))));
+  box.querySelectorAll('[data-compare-pgsr]').forEach(b=>b.addEventListener('click',()=>checkPgStatusOnOtraining_(b)));
+  box.querySelectorAll('[data-profile-pgsr]').forEach(b=>b.addEventListener('click',()=>togglePgApprovalProfile_(b)));
 }
 /* Review the exact HR edit against the latest saved record before one guarded write. */
 let pgEditReviewBusy_=false;
@@ -11880,11 +12020,14 @@ function pgEditReview_(person,rows,{context,pendingStatus}){
     </style><div class="modal-box pg-edit-review"><h3 id="pgEditReviewTitle">Xác nhận cập nhật nhân sự</h3><p class="pg-edit-meta"></p><div class="pg-edit-table" role="table" aria-label="Các trường nhân sự thay đổi"><div class="pg-edit-head" role="row"><div class="pg-edit-cell" role="columnheader">Trường dữ liệu</div><div class="pg-edit-cell" role="columnheader">Đang lưu</div><div class="pg-edit-cell" role="columnheader">Sau xác nhận</div></div><div class="pg-edit-rows" role="rowgroup"></div></div><p class="pg-edit-note"></p><div class="pg-edit-actions"><button type="button" class="secondary" data-pg-edit-back>Quay lại</button><button type="button" class="primary" data-pg-edit-confirm>Xác nhận cập nhật</button></div></div>`;
     overlay.querySelector('.pg-edit-meta').textContent=(person.name||'PGs')+' · Code '+(person.code||'Chưa có')+' · '+monthLabel(currentMonth)+' · Trạng thái đang lưu: '+(person.status||'Chưa có')+' · '+rows.length+' trường thay đổi';
     overlay.querySelector('.pg-edit-note').textContent=pendingStatus?'Thay đổi thông tin được lưu sau khi xác nhận. Trạng thái mới được gửi cho Admin duyệt; trạng thái chính thức chỉ đổi khi Admin duyệt.':'Kiểm tra giá trị đang lưu và giá trị mới trước khi xác nhận.';
+    const reminder=pgOtrainingReminder_(pendingStatus);
+    if(reminder)overlay.querySelector('.pg-edit-note').before(reminder);
     const body=overlay.querySelector('.pg-edit-rows');
     for(const row of rows){const tr=document.createElement('div');tr.className='pg-edit-row';tr.setAttribute('role','row');tr.dataset.field=row.key;for(const [i,value] of [row.label,row.before,row.after].entries()){const cell=document.createElement('div');cell.className='pg-edit-cell';cell.setAttribute('role','cell');cell.textContent=value;if(i)cell.dataset.label=i===1?'Đang lưu':'Sau xác nhận';tr.appendChild(cell);}body.appendChild(tr);}
-    const back=overlay.querySelector('[data-pg-edit-back]'),confirm=overlay.querySelector('[data-pg-edit-confirm]');let done=false;
+    const back=overlay.querySelector('[data-pg-edit-back]'),confirm=overlay.querySelector('[data-pg-edit-confirm]');
+    const first=reminder?.querySelector('a')||back;let done=false;
     const cleanup=result=>{if(done)return;done=true;clearInterval(timer);overlay.remove();document.removeEventListener('keydown',keyboard,true);if(pgEditContext_()===context)setTimeout(()=>previousFocus?.focus(),0);resolve(result);};
-    const keyboard=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cleanup(false);}else if(e.key==='Tab'){const target=e.shiftKey?confirm:back;if((e.shiftKey&&document.activeElement===back)||(!e.shiftKey&&document.activeElement===confirm)){e.preventDefault();target.focus();}}};
+    const keyboard=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cleanup(false);}else if(e.key==='Tab'){const target=e.shiftKey?confirm:first;if((e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===confirm)){e.preventDefault();target.focus();}}};
     back.onclick=()=>cleanup(false);confirm.onclick=()=>cleanup(true);overlay.onclick=e=>{if(e.target===overlay)cleanup(false);};
     const timer=setInterval(()=>{if(pgEditContext_()!==context||monthLocked)cleanup(false);},200);
     document.addEventListener('keydown',keyboard,true);document.body.appendChild(overlay);back.focus();
@@ -11916,7 +12059,7 @@ document.getElementById('savePgBtn').addEventListener('click', async ()=>{
     const changes=fresh?pgEditDiff_(fresh,proposed,admin,explicitStatusChange):[];
     if(fresh){
       if(!changes.length){feedback('Thông tin chưa thay đổi. Chưa cần cập nhật.');return;}
-      if(!await pgEditReview_(fresh,changes,{context,pendingStatus:trainer&&explicitStatusChange})){
+      if(!await pgEditReview_(fresh,changes,{context,pendingStatus:trainer&&explicitStatusChange?draft.status:''})){
         if(current())feedback('Chưa lưu. Anh có thể tiếp tục chỉnh sửa.');return;
       }
       if(!current())throw Error('Tháng, tài khoản hoặc nhân sự đang sửa đã thay đổi. Chưa lưu.');
@@ -20596,15 +20739,17 @@ function showFormModal_(title, bodyHtml, onSubmit){
     cancelBtn.addEventListener('click', onCancel);
   });
 }
-function showConfirm(message){
+function showConfirm(message,reminder=null){
   return new Promise(resolve=>{
     const modal=document.getElementById('confirmModal');
-    document.getElementById('confirmModalText').textContent=message;
+    const content=document.getElementById('confirmModalText');content.textContent=message;
+    if(reminder)content.after(reminder);
     modal.style.display='flex';
     const yesBtn=document.getElementById('confirmModalYes');
     const noBtn=document.getElementById('confirmModalNo');
     const cleanup=(result)=>{
       modal.style.display='none';
+      reminder?.remove();
       yesBtn.removeEventListener('click', onYes);
       noBtn.removeEventListener('click', onNo);
       resolve(result);
@@ -21819,6 +21964,7 @@ document.addEventListener('click', (e)=>{
 });
 
 document.getElementById('pendingPgStatusBellBtn').addEventListener('click', ()=>{
+  if(!isAdmin())return;
   renderPendingPgStatusModal_();
   const modal=document.getElementById('pendingPgStatusModal');
   modal.style.display='flex';
@@ -28028,6 +28174,29 @@ html.mobile-layout {
   min-width: 0 !important;
   max-width: 100% !important;
 }
+</style>
+<style id="pg-status-otraining-20261225">
+.pg-otraining-note,.pg-otraining-result{box-sizing:border-box;margin:8px 0 12px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:var(--cap);line-height:1.5;overflow-wrap:anywhere}
+.pg-otraining-note,.pg-otraining-result[data-kind=warning],.pg-otraining-result[data-kind=mismatch]{background:#fff8e5;color:#754905;border-color:#ead9af}
+.pg-otraining-note strong,.pg-otraining-note span{display:block}
+.pg-otraining-note a{color:var(--green-dark);font-weight:700;display:inline-block;margin-top:3px}
+.pg-otraining-result[data-kind=loading]{background:#f1f6f3;color:var(--muted)}
+.pg-otraining-result[data-kind=match]{background:var(--green-pale);color:var(--green-dark)}
+@media(max-width:860px){
+  header.top #pendingPgStatusBellBtn[data-pg-status-queue]{display:inline-flex!important;align-items:center;gap:3px;flex:0 0 auto;min-height:28px;padding:3px 5px;font-size:10px;white-space:nowrap;color:#fff!important;border-color:#ffffff66!important}
+  #pendingPgStatusBellBtn .pg-status-bell-label{display:none}
+}
+</style>
+<style id="pg-approval-profile-20261225">
+.pg-approval-profile{margin-top:12px;padding:11px 12px;min-width:0;border:1px solid var(--line);border-radius:10px;background:#f4f8f6;overflow-wrap:anywhere}
+.pg-approval-profile[hidden]{display:none}
+.pg-approval-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;margin:0;font-size:var(--cap);line-height:1.4}
+.pg-approval-fields>div{min-width:0}
+.pg-approval-field-wide{grid-column:1/-1}
+.pg-approval-fields dt{font-weight:700;color:var(--muted)}
+.pg-approval-fields dd{margin:2px 0 0;color:var(--text)}
+.pg-approval-missing{margin:8px 0 0;font-size:var(--cap);color:var(--muted)}
+.pg-approval-profile .pg-otraining-result{margin:8px 0 0}
 </style>
 </body>
 </html>
