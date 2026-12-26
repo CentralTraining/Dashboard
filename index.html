@@ -1160,6 +1160,11 @@
 .pgsm-fm-fail{background:#f2f4f2;color:#64776c}
 .pgsm-fm-unknown{background:#fff3dc;color:#866020}
 
+  #onoffChartFrame.onoff-tenure-chart{height:420px!important;}
+  @media(max-width:700px){
+    #onoffChartFrame.onoff-tenure-chart{height:360px!important;}
+  }
+
   /* OFF tenure filter stays usable with the compact mobile scope-filter layout. */
   #panel-ov-onoff .onoff-tenure-filters{flex-wrap:wrap!important;overflow:visible;}
   #onoffTenureControls[hidden]{display:none!important;}
@@ -3509,7 +3514,7 @@ nav.tabs .nav-ic svg{display:block;width:100%;height:100%;flex-shrink:0;}
           </select>
           <span style="font-size:var(--cap);color:var(--muted);">Áp dụng cho OFF: thẻ số liệu, biểu đồ, danh sách và Excel.</span>
         </div>
-        <div class="chart-wrap" style="height:340px;"><canvas id="chartRecruitAttrition"></canvas></div>
+        <div id="onoffChartFrame" class="chart-wrap" style="height:340px;"><canvas id="chartRecruitAttrition" role="img" aria-labelledby="onoffChartTitle" aria-describedby="onoffAttritionNote"></canvas></div>
         <div id="onoffAttritionNote" style="font-size:var(--cap);color:var(--muted);margin-top:8px;"></div>
         <div id="onoffRateStatus" aria-live="polite" style="font-size:var(--cap);color:var(--muted);margin-top:6px;" hidden></div>
       </div>
@@ -12211,12 +12216,12 @@ function monthsDiff(d1,d2){
   return Math.max(0,(d2.getFullYear()-d1.getFullYear())*12 + (d2.getMonth()-d1.getMonth()));
 }
 const ONOFF_TENURE_GROUPS_ = [
-  {value:'lt3', label:'<3T', color:'#E9A23B'},
-  {value:'3to6', label:'3T–6T', color:'#E67F32'},
-  {value:'6to12', label:'6T–1N', color:'#D4574E'},
-  {value:'12to36', label:'1N–3N', color:'#A84668'},
-  {value:'gte36', label:'>3N', color:'#6C4B8C'},
-  {value:'unknown', label:'Chưa xác định', color:'#87938D'},
+  {value:'lt3', label:'<3T', color:'#087365'},
+  {value:'3to6', label:'3T–6T', color:'#9C5200'},
+  {value:'6to12', label:'6T–1N', color:'#315EAA'},
+  {value:'12to36', label:'1N–3N', color:'#AD345A'},
+  {value:'gte36', label:'>3N', color:'#654397'},
+  {value:'unknown', label:'Chưa xác định', color:'#4D5C58'},
 ];
 let onoffTenureFilter_ = '';
 let onoffChartView_ = 'trend';
@@ -12462,6 +12467,31 @@ function onoffRateTooltip_(rate,model,index){
     ...(stats.total===0 ? ['Không tính tỷ lệ khi tổng PGs bằng 0.'] : [])];
 }
 
+const ONOFF_TENURE_PERCENT_ = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
+function onoffTenureBarBounds_(context){
+  const {chart,datasetIndex,dataIndex}=context;
+  return chart.getDatasetMeta(datasetIndex).data[dataIndex].getProps(['height','width'],true);
+}
+function onoffTenureLabelFont_(context){
+  const {height}=onoffTenureBarBounds_(context);
+  const size=Math.max(8,Math.min(context.chart.width<520?8:11,Math.floor((height-1)/2)));
+  return {family:'Arial, sans-serif',size,weight:'bold',lineHeight:1};
+}
+function onoffTenureBarLabel_(value,context){
+  if(!(value>0)) return null;
+  const {chart,dataset,dataIndex}=context;
+  const {height,width}=onoffTenureBarBounds_(context);
+  const font=onoffTenureLabelFont_(context);
+  const count=String(value),share=ONOFF_TENURE_PERCENT_.format(dataset.pctData[dataIndex])+'%';
+  const lineHeight=font.size*font.lineHeight;
+  chart.ctx.save();
+  chart.ctx.font=`${font.weight} ${font.size}px ${font.family}`;
+  const countWidth=chart.ctx.measureText(count).width,shareWidth=chart.ctx.measureText(share).width;
+  chart.ctx.restore();
+  if(height<lineHeight+1 || width<countWidth+1) return null;
+  return height>=2*lineHeight+1 && width>=shareWidth+1 ? [count,share] : count;
+}
+
 function renderRecruitAttritionChart(){
   const tenureMode=onoffChartView_==='tenure', effectiveTenure=onoffEffectiveTenure_();
   document.getElementById('onoffTenureControls').hidden=!tenureMode;
@@ -12482,7 +12512,7 @@ function renderRecruitAttritionChart(){
     noteEl.textContent=tenureMode
       ? `${monthLabel(currentMonth)} · ${scope.label} · ${tenureLabel}: ${model.offCount} OFF / ${model.activeCount} PGs OPPO đang làm` +
         (model.activeCount ? ` = ${pct(model.offCount,model.activeCount)}.` : '. Chưa có PGs đang làm để tính tỷ lệ.') +
-        ' Cột: số PGs OFF theo thâm niên tại ngày nghỉ. Đường: OFF đang chọn / PGs đang làm của đúng từng tháng (trục % bên phải). Rê chuột để xem tổng PGs theo khu vực.'
+        ' Phần trăm dưới số OFF là tỷ trọng của nhóm trong tổng OFF tháng theo phạm vi đang xem. Đường xanh thể hiện số OFF đang chọn chia cho số PGs đang làm cùng tháng. Chạm hoặc rê chuột vào cột để xem chi tiết.'
       : `${monthLabel(currentMonth)} · ${scope.label}: ON ${model.onCount} (${pct(model.onCount,model.activeCount)}) · OFF ${model.offCount} (${pct(model.offCount,model.activeCount)}). ` +
         `Tỷ lệ trên biểu đồ tính trên ${model.activeCount} PGs OPPO đang làm của ${monthLabel(currentMonth)} trong phạm vi đang chọn.`;
   }
@@ -12515,7 +12545,7 @@ function renderRecruitAttritionChart(){
   const frac=n=>card.activeCount ? `${pct(n,card.activeCount)} trên tổng ${card.activeCount} PGs OPPO đang làm (${cardScope.label})` : `0 PGs OPPO đang làm — chưa tính tỷ lệ (${cardScope.label})`;
   document.getElementById('onoffSummaryOnFrac').textContent=frac(card.onCount);
   document.getElementById('onoffSummaryOffFrac').textContent=frac(card.offCount);
-  const datasets=tenureMode ? model.datasets.map(d=>({...d,yAxisID:'y',order:2})) : [
+  const datasets=tenureMode ? model.datasets.map(d=>({...d,yAxisID:'y',order:2,categoryPercentage:0.96,barPercentage:1})) : [
     {label:'On (tuyển mới)',data:model.onData,borderColor:'#016C38',backgroundColor:'#016C38',tension:0.25,fill:false,pointRadius:4,datalabels:{align:'bottom',offset:6}},
     {label:'Off (nghỉ việc)',data:model.offTotals,borderColor:'#B23A32',backgroundColor:'#B23A32',tension:0.25,fill:false,pointRadius:4,datalabels:{align:'top',offset:6}},
   ].map(d=>({...d,pctData:d.data.map(n=>model.activeCount ? Math.round(n/model.activeCount*1000)/10 : 0)}));
@@ -12531,17 +12561,19 @@ function renderRecruitAttritionChart(){
     });
   }
   if(chartRecruitAttritionInstance) chartRecruitAttritionInstance.destroy();
-  chartRecruitAttritionInstance=new Chart(document.getElementById('chartRecruitAttrition'),{
+  const canvas=document.getElementById('chartRecruitAttrition');
+  canvas.parentElement.classList.toggle('onoff-tenure-chart',tenureMode);
+  chartRecruitAttritionInstance=new Chart(canvas,{
     type:tenureMode ? 'bar' : 'line',
     data:{labels:months.map(monthLabel),datasets},
     options:{
       responsive:true,maintainAspectRatio:false,
       interaction:{mode:'index',intersect:false},
-      layout:{padding:{top:tenureMode?30:26,right:16,bottom:tenureMode?0:22}},
+      layout:{padding:({chart})=>({top:tenureMode?30:26,right:tenureMode&&chart.width<520?4:16,bottom:tenureMode?0:22})},
       plugins:{
         legend:{position:'bottom',labels:{font:{size:11},boxWidth:12,padding:16}},
         datalabels:tenureMode
-          ? {color:'#FFFFFF',font:{size:11,weight:'bold'},anchor:'center',align:'center',clamp:true,formatter:v=>v>0?v:''}
+          ? {color:'#FFFFFF',font:onoffTenureLabelFont_,anchor:'center',align:'center',textAlign:'center',padding:0,clamp:true,clip:true,formatter:onoffTenureBarLabel_}
           : {color:'#333333',font:{size:9,weight:'bold'},clamp:true,formatter:(v,ctx)=>{
               const value=ctx.dataset.pctData[ctx.dataIndex];return value>0 ? value+'%' : '';
             }},
@@ -12549,20 +12581,22 @@ function renderRecruitAttritionChart(){
           label:ctx=>ctx.dataset.isOffRate
             ? `Tỷ lệ OFF: ${ctx.parsed.y.toLocaleString('vi-VN',{maximumFractionDigits:1})}%`
             : tenureMode
-            ? `${ctx.dataset.label}: ${ctx.parsed.y} PGs (${ctx.dataset.pctData[ctx.dataIndex]}% tổng OFF tháng)`
+            ? `${ctx.dataset.label} · ${ctx.parsed.y} PGs · ${ONOFF_TENURE_PERCENT_.format(ctx.dataset.pctData[ctx.dataIndex])}% tổng OFF tháng`
             : `${ctx.dataset.label}: ${ctx.parsed.y} PGs (${model.activeCount ? ctx.dataset.pctData[ctx.dataIndex]+'%' : 'chưa có mẫu số'})`,
           afterBody:items=>tenureMode && items.length ? onoffRateTooltip_(rate,model,items[0].dataIndex) : [],
           footer:items=>tenureMode && items.length ? `Tổng OFF tháng: ${model.offTotals[items[0].dataIndex]} PGs` : '',
         }},
       },
       scales:{
-        x:{stacked:tenureMode,ticks:{font:{size:10}},grid:{display:false}},
+        x:{stacked:tenureMode,ticks:{font:{size:10},callback:function(value){
+          return tenureMode && this.chart.width<520 ? 'T'+months[value].slice(5) : this.getLabelForValue(value);
+        }},grid:{display:false}},
         y:{stacked:tenureMode,beginAtZero:true,
           suggestedMax:Math.max(1,...months.map((_,i)=>tenureMode ? model.datasets.reduce((sum,d)=>sum+d.data[i],0) : Math.max(...datasets.map(d=>d.data[i]))))*(tenureMode?1:1.3),
-          title:{display:tenureMode,text:'Số PGs OFF'},ticks:{precision:0,font:{size:10}},grid:{color:'#EDF1EF'}},
+          title:{display:({chart})=>tenureMode&&chart.width>=520,text:'Số PGs OFF'},ticks:{precision:0,font:{size:10}},grid:{color:'#EDF1EF'}},
         ...(tenureMode ? {yOffRate:{position:'right',stacked:false,beginAtZero:true,
           suggestedMax:Math.max(5,...rate.percentages.filter(v=>v!==null).map(v=>v*1.3)),
-          title:{display:true,text:'Tỷ lệ OFF (%)',color:'#125E85'},
+          title:{display:({chart})=>chart.width>=520,text:'Tỷ lệ OFF (%)',color:'#125E85'},
           ticks:{font:{size:10},color:'#125E85',callback:v=>Number(v).toLocaleString('vi-VN')+'%'},grid:{drawOnChartArea:false}}} : {}),
       },
     },
