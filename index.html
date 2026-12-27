@@ -9319,7 +9319,7 @@ let ftfDemoTargetRender_=0;
 function ftfDemoOperation_(camp){
  if(ftfDemoOperations_.size)return null;
  ftfDemoOperations_.add(camp.id);
- const fields=[...document.querySelectorAll('#targetCampaignContext input,#targetCampaignContext button,#targetTableBody input,#saveTargetBtn,#editTargetBtn,#ftfDemoProgressUpdate,#ftfExtraTestProgressUpdate')].map(node=>({node,disabled:node.disabled}));
+ const fields=[...document.querySelectorAll('#targetCampaignContext input,#targetCampaignContext button,#targetTableBody input,#saveTargetBtn,#editTargetBtn,#ftfDemoProgressUpdate,.ftf-extra-test input,.ftf-extra-test button')].map(node=>({node,disabled:node.disabled}));
  fields.forEach(({node})=>node.disabled=true);
  return ()=>{ftfDemoOperations_.delete(camp.id);fields.forEach(({node,disabled})=>{if(node.isConnected)node.disabled=disabled;});};
 }
@@ -9336,32 +9336,11 @@ const FtfExtraTestModel=(()=>{
     const id=Number(text(value));
     return /^\d+$/.test(text(value))&&Number.isSafeInteger(id)&&id>0?String(id):'';
   };
-  function maxAttempts(value){
-    const raw=text(value);
-    if(!/^\d+(?:[.,]0+)?$/.test(raw))return null;
-    const count=Number(raw.replace(',','.'));
-    return Number.isSafeInteger(count)?count:null;
-  }
-  const columns={
-    code:['Mã NV','Mã nhân viên','employee_code','Code'],
-    max:['Lần đạt điểm max','Số lần đạt điểm max','Số lần đạt điểm tối đa'],
-    shop:['Cửa hàng','Tên Shop','Shop','Store name'],
-    shopId:['Mã Shop','Shop ID','ERP Shop ID'],
-    area:['Khu vực','KV','Area'],
-  };
+  const lessonIds=value=>({KA:campaignId(value?.KA),MWG:campaignId(value?.MWG)});
+  const channels=[['KA','K.A'],['MWG','MWG']];
 
-  function tally(rows,roster,index,normalization){
+  function tally(reports,roster,index,normalization){
     const {norm,region}=normalization;
-    if(!rows.length)throw Error('oTraining chưa trả về dòng bài test nào cho ID đã lưu.');
-    const keys=new Set(rows.flatMap(row=>Object.keys(row||{})));
-    const fields=Object.fromEntries(Object.entries(columns).map(([name,aliases])=>{
-      const labels=new Set(aliases.map(norm));
-      const hits=[...keys].filter(key=>labels.has(norm(key)));
-      if(hits.length>1)throw Error('Báo cáo oTraining có nhiều cột cùng nghĩa '+aliases[0]+'.');
-      return [name,hits[0]];
-    }));
-    if(!fields.code||!fields.max)throw Error('Báo cáo oTraining cần có cột Mã NV và Lần đạt điểm max.');
-
     const globalNames=new Map();
     for(const shop of index.byId.values()){
       for(const name of shop.names){
@@ -9370,11 +9349,10 @@ const FtfExtraTestModel=(()=>{
         globalNames.get(key).add(shop.id);
       }
     }
-    const nameHits=(name,area)=>area?index.byName.get(area+'|'+norm(name)):globalNames.get(norm(name));
     function shopFor(name,shopId,areaValue){
-      const id=identifier(shopId),area=region(areaValue),hasName=!!norm(name);
+      const id=identifier(shopId),area=region(areaValue);
       if(text(areaValue)&&!area)return null;
-      const hits=hasName?nameHits(name,area):null;
+      const hits=norm(name)?area?index.byName.get(area+'|'+norm(name)):globalNames.get(norm(name)):null;
       if(id){
         const known=index.byId.get(id);
         if(!known||(area&&known.region!==area)||(hits?.size&&!hits.has(id)))return null;
@@ -9393,22 +9371,26 @@ const FtfExtraTestModel=(()=>{
     }
 
     const results=new Map(),conflicts=new Set();
-    let unresolvedRows=0,duplicateRows=0;
-    for(const row of rows){
-      const code=employeeCode(row?.[fields.code]),id=partners.get(code);
-      if(!id){unresolvedRows++;continue;}
-      const shop=index.byId.get(id);
-      const sourceName=row[fields.shop],sourceId=row[fields.shopId],sourceArea=row[fields.area];
-      const sameArea=!text(sourceArea)||region(sourceArea)===shop.region;
-      const hasShop=!!(text(sourceName)||text(sourceId));
-      if(!sameArea||(hasShop&&shopFor(sourceName,sourceId,sourceArea||shop.region)?.id!==id)){
-        conflicts.add(code);unresolvedRows++;continue;
+    let sourceRows=0,unresolvedRows=0,duplicateRows=0;
+    for(const [channelKey,channel] of channels){
+      const rows=reports?.[channelKey];
+      if(!Array.isArray(rows))throw Error('Báo cáo oTraining thiếu dữ liệu kênh '+channel+'.');
+      sourceRows+=rows.length;
+      for(const row of rows){
+        if(!employeeCode(row?.code)||typeof row?.passed!=='boolean'){
+          throw Error('Báo cáo oTraining thiếu mã đối tác hoặc kết quả hợp lệ ở kênh '+channel+'.');
+        }
+        const code=employeeCode(row.code),id=partners.get(code),shop=index.byId.get(id);
+        if(!shop||shop.channel!==channel){unresolvedRows++;continue;}
+        const sameArea=!text(row.region)||region(row.region)===shop.region;
+        const hasShop=!!(text(row.shop)||text(row.shopId));
+        if(!sameArea||(hasShop&&shopFor(row.shop,row.shopId,row.region||shop.region)?.id!==id)){
+          conflicts.add(code);unresolvedRows++;continue;
+        }
+        const previous=results.get(code);
+        if(previous){duplicateRows++;previous.passed ||= row.passed;previous.rows++;}
+        else results.set(code,{id,passed:row.passed,rows:1});
       }
-      const count=maxAttempts(row[fields.max]);
-      if(count===null){unresolvedRows++;continue;}
-      const previous=results.get(code);
-      if(previous){duplicateRows++;previous.count=Math.max(previous.count,count);previous.rows++;}
-      else results.set(code,{id,count,rows:1});
     }
     const shops=new Map();
     for(const [code,result] of results){
@@ -9419,18 +9401,19 @@ const FtfExtraTestModel=(()=>{
       }
       const shop=shops.get(result.id)||{shopId:result.id,matched:0,passed:0};
       shop.matched++;
-      if(result.count>0)shop.passed++;
+      if(result.passed)shop.passed++;
       shops.set(result.id,shop);
     }
     const byShop=[...shops.values()];
     const matched=byShop.reduce((sum,shop)=>sum+shop.matched,0);
     const passed=byShop.reduce((sum,shop)=>sum+shop.passed,0);
-    if(!matched)throw Error('Không có Mã NV đối tác khớp Shop Target FTF và có điểm hợp lệ trong '+rows.length+' dòng oTraining.');
-    return {byShop,matched,passed,sourceRows:rows.length,unresolvedRows,duplicateRows};
+    if(!matched)throw Error('Không có Mã NV đối tác khớp kênh bài test và Shop Target FTF trong '+sourceRows+' dòng oTraining.');
+    return {byShop,matched,passed,sourceRows,unresolvedRows,duplicateRows};
   }
-  return {text,campaignId,tally};
+  return {text,campaignId,lessonIds,tally};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FtfExtraTestModel;
+
 
 const FTF_EXTRA_TEST_KEY_='ftfExtraTest';
 const ftfExtraTestConfigKey_=camp=>'ftfExtraTestConfig:'+FTF_DEMO_ENV_+':'+camp.id;
@@ -9438,26 +9421,39 @@ const ftfExtraTestTargetsKey_=camp=>'ftfExtraTestTargets:'+FTF_DEMO_ENV_+':'+cam
 const ftfExtraTestDataKey_=camp=>'ftfExtraTestData:'+FTF_DEMO_ENV_+':'+camp.id;
 function ftfExtraTestConfig_(camp,stored=ftfDemoStates_.get(camp?.id)?.extraConfig){
   return {enabled:stored?.enabled===true,productName:FtfExtraTestModel.text(stored?.productName),
-    sourceCampaignId:FtfExtraTestModel.campaignId(stored?.sourceCampaignId)};
+    sourceCampaignId:FtfExtraTestModel.campaignId(stored?.sourceCampaignId),lessonIds:FtfExtraTestModel.lessonIds(stored?.lessonIds)};
+}
+function ftfExtraTestDraft_(camp,cfg){
+  if(camp.id==='cp_rjcuf75'&&camp.month==='2026-12'&&cfg.enabled&&/^watch\s*5$/i.test(cfg.productName)&&
+    cfg.sourceCampaignId==='25'&&!cfg.lessonIds.KA&&!cfg.lessonIds.MWG){
+    return {...cfg,lessonIds:{KA:'32',MWG:'31'}};
+  }
+  return cfg;
 }
 function ftfExtraTestLabel_(camp){
   const name=ftfExtraTestConfig_(camp).productName;
   return name?'Bài test sản phẩm '+name:'Test thêm';
 }
 function ftfExtraTestSource_(camp,cfg){
-  return cfg.enabled&&cfg.productName&&cfg.sourceCampaignId!==FtfExtraTestModel.campaignId(camp.otrId)
-    ?cfg.sourceCampaignId:'';
+  const {sourceCampaignId,lessonIds}=cfg;
+  if(!cfg.enabled||!cfg.productName||!sourceCampaignId||sourceCampaignId===FtfExtraTestModel.campaignId(camp.otrId)||
+    !lessonIds.KA||!lessonIds.MWG||lessonIds.KA===lessonIds.MWG)return null;
+  return {sourceCampaignId,lessonIds};
+}
+function ftfExtraTestMatchesSource_(value,source){
+  return value?.sourceCampaignId===source.sourceCampaignId&&
+    value?.lessonIds?.KA===source.lessonIds.KA&&value?.lessonIds?.MWG===source.lessonIds.MWG;
 }
 function ftfExtraTestStatus_(camp=ftfDemoCampaign_()){
   const state=ftfDemoStates_.get(camp?.id),cfg=ftfExtraTestConfig_(camp),data=state?.extraData;
   if(!camp||!cfg.enabled)return {text:'Cột bài test thêm đang ẩn.'};
-  const sourceId=ftfExtraTestSource_(camp,cfg);
-  if(!sourceId)return {text:'Cần tên sản phẩm và ID oTraining riêng cho bài test thêm.'};
+  const source=ftfExtraTestSource_(camp,cfg);
+  if(!source)return {text:'Cần lưu Campaign ID và Lesson ID riêng của K.A, MWG.'};
   if(!state?.index)return {text:'Cần danh sách Shop Target FTF hợp lệ để đối chiếu.'};
   if(!data)return {text:'Chưa cập nhật kết quả bài test thêm từ oTraining.'};
-  if(data.version!==1||data.campaignId!==camp.id||data.month!==camp.month||data.sourceCampaignId!==sourceId||
+  if(data.version!==2||data.campaignId!==camp.id||data.month!==camp.month||!ftfExtraTestMatchesSource_(data,source)||
     data.mappingKey!==state.index.fingerprint||!Array.isArray(data.byShop)){
-    return {text:'ID bài test hoặc danh sách Shop Target FTF đã đổi. Hãy cập nhật lại kết quả.'};
+    return {text:'Hãy cập nhật lại kết quả theo Campaign ID, Lesson ID và danh sách Shop Target hiện tại.'};
   }
   return {state,data,text:'Đã cập nhật '+new Date(data.updatedAt).toLocaleString('vi-VN',{timeZone:'Asia/Saigon'})};
 }
@@ -9482,6 +9478,26 @@ function ftfExtraTestChannelCounts_(camp,trainerIds){
   return out;
 }
 
+function ftfExtraTestSourceFields_(prefix,cfg){
+  const disabled=monthLocked?'disabled':'';
+  const field=(id,key,label,value,placeholder)=>`<label>${label}<input id="${prefix+id}" data-ftf-extra-source="${key}"
+    type="text" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="${placeholder}" value="${escapeHtml(value)}" ${disabled}></label>`;
+  return field('Id','campaign','Campaign ID bài test',cfg.sourceCampaignId,'Ví dụ 25')+
+    field('LessonKa','KA','Lesson ID K.A',cfg.lessonIds.KA,'Ví dụ 32')+
+    field('LessonMwg','MWG','Lesson ID MWG',cfg.lessonIds.MWG,'Ví dụ 31');
+}
+function ftfExtraTestReadSource_(box,cfg){
+  const value=key=>box.querySelector(`[data-ftf-extra-source="${key}"]`).value;
+  return {...cfg,sourceCampaignId:FtfExtraTestModel.campaignId(value('campaign')),
+    lessonIds:FtfExtraTestModel.lessonIds({KA:value('KA'),MWG:value('MWG')})};
+}
+function ftfExtraTestSourceError_(camp,cfg){
+  if(!cfg.productName||cfg.productName.length>48)return 'Nhập tên sản phẩm tối đa 48 ký tự.';
+  if(!cfg.sourceCampaignId||!cfg.lessonIds.KA||!cfg.lessonIds.MWG)return 'Nhập Campaign ID và cả hai Lesson ID K.A, MWG bằng số nguyên dương.';
+  if(cfg.sourceCampaignId===FtfExtraTestModel.campaignId(camp.otrId))return 'Campaign ID bài test thêm phải khác Campaign ID của chiến dịch FTF.';
+  if(cfg.lessonIds.KA===cfg.lessonIds.MWG)return 'Lesson ID của K.A và MWG phải khác nhau.';
+  return '';
+}
 function renderFtfExtraTestSettings_(camp,container){
   if(!isAdmin())return;
   const cfg=ftfExtraTestConfig_(camp),box=document.createElement('div');
@@ -9490,9 +9506,8 @@ function renderFtfExtraTestSettings_(camp,container){
     <label class="ftf-extra-toggle"><input id="ftfExtraTestEnabled" type="checkbox" ${cfg.enabled?'checked':''} ${monthLocked?'disabled':''}>Hiện cột bài test sản phẩm khác</label>
     <div class="ftf-extra-fields" ${cfg.enabled?'':'hidden'}>
       <label>Tên sản phẩm<input id="ftfExtraTestProduct" type="text" maxlength="48" autocomplete="off" placeholder="Ví dụ Watch5" value="${escapeHtml(cfg.productName)}" ${monthLocked?'disabled':''}></label>
-      <label>ID chiến dịch bài test trên oTraining<input id="ftfExtraTestId" type="text" inputmode="numeric" maxlength="16" autocomplete="off" value="${escapeHtml(cfg.sourceCampaignId)}" ${monthLocked?'disabled':''}></label>
+      ${ftfExtraTestSourceFields_('ftfExtraTest',ftfExtraTestDraft_(camp,cfg))}
     </div>
-    <p class="section-desc">Mỗi đối tác khớp Shop Target FTF được tính một lần khi có ít nhất một lượt đạt điểm tối đa.</p>
     <div class="ftf-extra-actions">
       <button type="button" class="primary" id="ftfExtraTestSave" ${monthLocked?'disabled':''}>Lưu cấu hình bài test thêm</button>
       <button type="button" class="secondary" id="ftfExtraTestUpdate">Cập nhật từ oTraining</button>
@@ -9500,28 +9515,25 @@ function renderFtfExtraTestSettings_(camp,container){
     <p id="ftfExtraTestSettingsMsg" role="status">${escapeHtml(ftfExtraTestStatus_(camp).text)}</p>`;
   container.appendChild(box);
   const enabled=box.querySelector('#ftfExtraTestEnabled'),product=box.querySelector('#ftfExtraTestProduct');
-  const id=box.querySelector('#ftfExtraTestId'),update=box.querySelector('#ftfExtraTestUpdate');
-  const message=box.querySelector('#ftfExtraTestSettingsMsg'),fields=box.querySelector('.ftf-extra-fields');
+  const update=box.querySelector('#ftfExtraTestUpdate'),message=box.querySelector('#ftfExtraTestSettingsMsg');
+  const fields=box.querySelector('.ftf-extra-fields');
   const owner=ftfDemoOwner_(),current=()=>box.isConnected&&ftfTargetCurrent_(camp,owner);
+  const draft=()=>enabled.checked?ftfExtraTestReadSource_(box,{...cfg,enabled:true,productName:FtfExtraTestModel.text(product.value)}):{...cfg,enabled:false};
   const sync=()=>{
     fields.hidden=!enabled.checked;
-    update.disabled=monthLocked||!ftfExtraTestSource_(camp,cfg)||!enabled.checked||
-      product.value.trim()!==cfg.productName||id.value.trim()!==cfg.sourceCampaignId;
+    update.disabled=monthLocked||!ftfExtraTestSource_(camp,cfg)||JSON.stringify(draft())!==JSON.stringify(cfg);
   };
-  enabled.onchange=sync;product.oninput=sync;id.oninput=sync;sync();
+  enabled.onchange=sync;fields.oninput=sync;sync();
   box.querySelector('#ftfExtraTestSave').onclick=async()=>{
     if(!current())return;
-    const next=enabled.checked?{enabled:true,productName:FtfExtraTestModel.text(product.value),
-      sourceCampaignId:FtfExtraTestModel.campaignId(id.value)}:{...cfg,enabled:false};
-    if(next.enabled&&(!next.productName||next.productName.length>48||!next.sourceCampaignId)){
-      return ftfDemoMessage_('Nhập tên sản phẩm và ID oTraining là số nguyên dương.',true,message);
-    }
+    const next=draft(),error=next.enabled&&ftfExtraTestSourceError_(camp,next);
+    if(error)return ftfDemoMessage_(error,true,message);
     const finish=ftfDemoOperation_(camp);
     if(!finish)return;
     try{
       const key=ftfExtraTestConfigKey_(camp),fresh=await ftfDemoFresh_(camp,[key]);
       if(!current())return;
-      if(next.enabled&&!ftfExtraTestSource_(fresh.camp,next))throw Error('ID bài test thêm phải khác ID oTraining của chiến dịch FTF.');
+      if(next.enabled&&!ftfExtraTestSource_(fresh.camp,next))throw Error(ftfExtraTestSourceError_(fresh.camp,next));
       if(JSON.stringify(cfg)!==JSON.stringify(ftfExtraTestConfig_(camp,fresh.values[key]??{}))){
         throw Error('Cấu hình bài test thêm vừa thay đổi. Hãy tải lại trước khi lưu.');
       }
@@ -9530,11 +9542,11 @@ function renderFtfExtraTestSettings_(camp,container){
       if(!current())return;
       await renderFtfDemoTarget_(camp);
       renderKpiAll();
-      ftfDemoMessage_(next.enabled?'Đã lưu '+ftfExtraTestLabel_(camp)+'. Bấm Cập nhật từ oTraining để nhập kết quả.':'Đã ẩn cột bài test thêm.',false,document.getElementById(message.id));
+      ftfDemoMessage_(next.enabled?'Đã lưu nguồn '+ftfExtraTestLabel_(camp)+'.':'Đã ẩn cột bài test thêm.',false,document.getElementById(message.id));
     }catch(error){if(current())ftfDemoMessage_(error.message,true,message);}
     finally{finish();}
   };
-  update.onclick=()=>updateFtfExtraTest_(camp,update,message,current);
+  update.onclick=()=>updateFtfExtraTest_(camp,cfg,cfg,update,message,current);
 }
 
 function renderFtfExtraTestUpdate_(){
@@ -9543,60 +9555,86 @@ function renderFtfExtraTestUpdate_(){
   const box=document.createElement('div'),cfg=ftfExtraTestConfig_(camp);
   box.className='form-card ftf-extra-test';
   box.innerHTML=`<h3>${escapeHtml(ftfExtraTestLabel_(camp))}</h3>
-    <button type="button" class="secondary" id="ftfExtraTestProgressUpdate" ${monthLocked||!ftfExtraTestSource_(camp,cfg)?'disabled':''}>Cập nhật từ oTraining</button>
+    <div class="ftf-extra-fields">${ftfExtraTestSourceFields_('ftfExtraTestProgress',ftfExtraTestDraft_(camp,cfg))}</div>
+    <div class="ftf-extra-actions"><button type="button" class="secondary" id="ftfExtraTestProgressUpdate" ${monthLocked?'disabled':''}>Cập nhật từ oTraining</button></div>
     <p id="ftfExtraTestProgressMsg" role="status">${escapeHtml(ftfExtraTestStatus_(camp).text)}</p>`;
   container.appendChild(box);
   const owner=ftfDemoOwner_(),button=box.querySelector('button');
   const current=()=>box.isConnected&&isAdmin()&&!monthLocked&&ftfDemoOwner_()===owner&&ftfDemoCampaign_()?.id===camp.id&&camp.month===currentMonth;
-  button.onclick=()=>updateFtfExtraTest_(camp,button,box.querySelector('[role=status]'),current);
+  button.onclick=()=>updateFtfExtraTest_(camp,cfg,ftfExtraTestReadSource_(box,cfg),button,box.querySelector('[role=status]'),current);
 }
 
-async function updateFtfExtraTest_(camp,button,message,current){
+async function fetchFtfExtraTestLessons_(camp,source,current){
+  const pending=workshopNoiboToken_();
+  const title=document.querySelector('#wsnbAuthOverlay h3');
+  if(title)title.textContent='Xác thực để cập nhật bài test FTF';
+  const dashboardToken=await pending;
+  if(!current())return null;
+  const fn=FTF_DEMO_ENV_==='test'?'otraining-ftf-extra-lessons-test':'otraining-ftf-extra-lessons';
+  const response=await fetch(SUPABASE_URL+'/functions/v1/'+fn,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+OTRAINING_ANON_KEY_},
+    body:JSON.stringify({type:'ftfextratest',dashboardToken,campaignKey:camp.id,month:camp.month,...source}),
+    signal:AbortSignal.timeout(65000)
+  });
+  if(response.status===401)sessionStorage.removeItem('workshop_private_session');
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok)throw Error(data?.error||'Chưa đọc được báo cáo bài test từ oTraining. Vui lòng kiểm tra các ID.');
+  if(data.campaignKey!==camp.id||data.month!==camp.month||!ftfExtraTestMatchesSource_(data,source)){
+    throw Error('Phản hồi oTraining không khớp Campaign ID, Lesson ID hoặc chiến dịch FTF.');
+  }
+  return data.channels;
+}
+async function updateFtfExtraTest_(camp,saved,next,button,message,current){
   if(!current()||button.disabled)return;
-  const cfg=ftfExtraTestConfig_(camp),source=ftfExtraTestSource_(camp,cfg),finish=ftfDemoOperation_(camp);
+  const source=ftfExtraTestSource_(camp,next);
+  if(!source)return ftfDemoMessage_(ftfExtraTestSourceError_(camp,next),true,message);
+  const finish=ftfDemoOperation_(camp);
   if(!finish)return;
-  const owner=ftfDemoOwner_();
-  const same=()=>owner===ftfDemoOwner_()&&camp.month===currentMonth;
-  ftfDemoMessage_('Đang đối chiếu kết quả bài test thêm…',false,message);
+  const owner=ftfDemoOwner_(),inSettings=message.id==='ftfExtraTestSettingsMsg';
+  const same=()=>owner===ftfDemoOwner_()&&camp.month===currentMonth&&
+    (inSettings?document.getElementById('targetCampaignSelect')?.value===camp.id:ftfDemoCampaign_()?.id===camp.id);
+  ftfDemoMessage_('Đang tải và đối chiếu bài test K.A, MWG…',false,message);
   try{
     const configKey=ftfExtraTestConfigKey_(camp),targetKey='ftfTargetRows:'+camp.id;
-    const dataKey=ftfExtraTestDataKey_(camp);
-    const initial=await ftfDemoFresh_(camp,[configKey,targetKey,dataKey]);
-    const targetSignature=JSON.stringify(initial.values[targetKey]);
-    const configStillCurrent=fresh=>ftfExtraTestSource_(fresh.camp,ftfExtraTestConfig_(camp,fresh.values[configKey]??{}))===source;
+    const dataKey=ftfExtraTestDataKey_(camp),keys=[configKey,targetKey,dataKey];
+    const initial=await ftfDemoFresh_(camp,keys);
+    const matchesConfig=fresh=>JSON.stringify(saved)===JSON.stringify(ftfExtraTestConfig_(camp,fresh.values[configKey]??{}));
     if(!current())return;
-    if(!source||!configStillCurrent(initial))throw Error('ID bài test thêm đã đổi. Hãy tải lại trước khi cập nhật.');
+    if(!matchesConfig(initial))throw Error('Nguồn bài test thêm đã đổi. Hãy tải lại trước khi cập nhật.');
+    if(!ftfExtraTestSource_(initial.camp,next))throw Error(ftfExtraTestSourceError_(initial.camp,next));
     if(!initial.values[targetKey]?.length)throw Error('Hãy import Target FTF theo Shop trước.');
-    let rows;
-    try{rows=await fetchOtrainingRows_(source,camp.month,'test');}
-    catch{throw Error('Chưa đọc được báo cáo bài test từ oTraining. Hãy kiểm tra ID chiến dịch và thử lại.');}
+    const reports=await fetchFtfExtraTestLessons_(camp,source,current);
     if(!current())return;
-    const fresh=await ftfDemoFresh_(camp,[configKey,targetKey,dataKey,'shopTrainerMap','partnerList']);
+    const fresh=await ftfDemoFresh_(camp,[...keys,'shopTrainerMap','partnerList']);
     if(!current())return;
-    if(!configStillCurrent(fresh)||targetSignature!==JSON.stringify(fresh.values[targetKey])||
+    if(!matchesConfig(fresh)||!ftfExtraTestSource_(fresh.camp,next)||
+      JSON.stringify(initial.values[targetKey])!==JSON.stringify(fresh.values[targetKey])||
       initial.values[dataKey]?.updatedAt!==fresh.values[dataKey]?.updatedAt){
-      throw Error('Nguồn, Target hoặc kết quả đã thay đổi trong lúc đối chiếu. Hãy tải lại trước khi cập nhật.');
+      throw Error('Nguồn, Target hoặc kết quả vừa thay đổi trong lúc cập nhật. Hãy tải lại và thử lại.');
     }
     if(!Array.isArray(fresh.values.partnerList)||!fresh.values.partnerList.length){
       throw Error('Chưa có danh sách đối tác để đối chiếu Mã NV.');
     }
     const index=ftfDemoIndex_(fresh.values[targetKey],[],fresh.values.shopTrainerMap||[]);
-    const totals=FtfExtraTestModel.tally(rows,fresh.values.partnerList,index,FtfDemoModel);
-    const snapshot={...totals,version:1,campaignId:camp.id,month:camp.month,
-      sourceCampaignId:source,mappingKey:index.fingerprint,updatedAt:new Date().toISOString()};
-    await saveCampaignData_([[dataKey,snapshot]]);
+    const totals=FtfExtraTestModel.tally(reports,fresh.values.partnerList,index,FtfDemoModel);
+    const snapshot={...totals,version:2,campaignId:camp.id,month:camp.month,...source,
+      mappingKey:index.fingerprint,updatedAt:new Date().toISOString()};
+    const entries=[[dataKey,snapshot]];
+    if(JSON.stringify(saved)!==JSON.stringify(next))entries.push([configKey,next]);
+    await saveCampaignData_(entries);
     if(!current())return;
-    if(message.id==='ftfExtraTestSettingsMsg'){
+    if(inSettings){
       ftfDemoCaptureTarget_();
       await renderFtfDemoTarget_(camp);
       renderKpiAll();
     }else await renderKpiCategory('doitac');
     if(!same())return;
     const text=`Đã cập nhật ${totals.passed} đối tác đạt / ${totals.matched} đối tác khớp Shop Target FTF.`+
-      (totals.unresolvedRows?` ${totals.unresolvedRows} dòng nguồn ngoài phạm vi hoặc chưa khớp.`:'');
+      (totals.unresolvedRows?` ${totals.unresolvedRows} dòng ngoài phạm vi hoặc chưa khớp Shop, kênh.`:'');
     ftfDemoMessage_(text,false,document.getElementById(message.id));
   }catch(error){
-    if(current())ftfDemoMessage_(error.message+' Kết quả đã lưu được giữ nguyên.',true,message);
+    if(current())ftfDemoMessage_(error.message,true,message);
   }finally{finish();}
 }
 
