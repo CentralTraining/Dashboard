@@ -111,6 +111,9 @@ def sync_result(notice):
         raise ValueError()
     if not history and count is not None:
         raise ValueError()
+    pending = notice.get('pendingTrainerPgs', 0)
+    if type(pending) is not int or not 0 <= pending <= 60000 or (pending and (status != 'succeeded' or not core)):
+        raise ValueError()
     reason = notice.get('blockReason')
     blocked = {
         'SCHEDULE_DISABLED': 'Lịch tự động của kỳ này đang tắt.',
@@ -126,6 +129,12 @@ def sync_result(notice):
                 blocked[reason] + '\nChưa có dữ liệu mới được xác nhận. '
                 'Vui lòng kiểm tra tại Data → Nhân sự → Nội bộ.')
     if status == 'succeeded' and core:
+        if pending:
+            detail = f'Đã nhập dữ liệu đã xác minh từ {len(expected)} nguồn vào Dashboard.'
+            if not history:
+                detail += '\nNguồn LÊN SAO đang chờ xác nhận.'
+            return (f'Data HR đã cập nhật, còn {pending} PG chờ gán Trainer.',
+                    detail + '\nXem shop cần gán Trainer tại Data → Nhân sự → Nội bộ.')
         if history:
             return ('Đã cập nhật Data HR mới thành công!',
                     'Đã đồng bộ đủ 5 tab: DS GÁN SHOP PGS, SAO PGS, ON, OFF và LÊN SAO.\n'
