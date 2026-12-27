@@ -5670,10 +5670,11 @@ function googleSheetUpdateModules_(){
       if(!camp) return {status:'skip', message:'Hãy chọn chiến dịch Đối tác - Hub hoặc Workshop ở Cài đặt → Target trước khi UPDATE tổng'};
       return runGoogleSheetWorkbookUpdate_('partnerTrainingTargetSheetLinkBtn',null, async wb=>processPartnerTrainingTargetWorkbook_(wb,camp));
     }},
-    {key:'workshopActualSheetLinkBtn', label:'Kết quả Nội bộ - Workshop', prepare:()=>{ try{ kpiSubtype.noibo='workshop'; renderKpiCategory('noibo'); }catch(e){} }, run:async()=>{
-      const camp=campaigns.find(c=>c.month===currentMonth && c.group==='noibo' && campaignSubtype(c)==='workshop');
+    {get key(){const camp=workshopNoiboCampaign_();return camp?workshopNoiboSheetKey_(camp):'workshopActualSheetLinkBtn';}, label:'Kết quả Nội bộ - Workshop', prepare:()=>{kpiSubtype.noibo='workshop';return renderKpiCategory('noibo');}, run:async()=>{
+      const camp=workshopNoiboCampaign_();
       if(!camp) return {status:'skip', message:'Chưa có chiến dịch Nội bộ - Workshop trong tháng đang xem'};
-      return runGoogleSheetWorkbookUpdate_('workshopActualSheetLinkBtn',['Data'], async wb=>processWorkshopActualWorkbook_(wb,camp));
+      const active=workshopNoiboProgressContext_(camp);
+      return runGoogleSheetWorkbookUpdate_(workshopNoiboSheetKey_(camp),['Data'], wb=>processWorkshopActualWorkbook_(wb,camp,{active}));
     }},
     {key:'testOnlineSheetLinkBtn', label:'Kết quả Test Online', run:async()=>{
       const camp=frequencyCampaignForSubtype_('testonline');
@@ -13816,9 +13817,9 @@ function otrCampaignForKind_(kind){
  switch(kind){
  case 'testonline':return frequencyCampaignForSubtype_('testonline');
  case 'aicheck':return frequencyCampaignForSubtype_('tuvanai_checkshop');
- case 'wsnoibo':return find('noibo','workshop');
+ case 'wsnoibo':return workshopNoiboCampaign_();
  case 'ftf':return find('doitac','ftf');
- case 'wsdoitac':return find('doitac','workshop');
+ case 'wsdoitac':return partnerWorkshopCampaign_();
  case 'medianoibo':return campaigns.find(c=>c.id===mediaScopeKey&&c.month===currentMonth&&c.group==='truyenthong'&&campaignSubtype(c)==='noibo')||find('truyenthong','noibo');
  case 'mediadoitac':return campaigns.find(c=>c.id===mediaScopeKey&&c.month===currentMonth&&c.group==='truyenthong'&&campaignSubtype(c)==='doitac')||find('truyenthong','doitac');
  }
@@ -13940,7 +13941,7 @@ function renderKpiCategory(catKey){
   } else if(activeSub==='pgsdev' || activeSub==='ftf' || catKey==='truyenthong'){
     renderTask=renderKpiCategoryLegacyBody_(catKey);
   } else {
-    renderKpiSimpleSubtypeBody_(catKey, activeSub);
+    renderTask=renderKpiSimpleSubtypeBody_(catKey, activeSub);
   }
   updateOlieQrWidgetVisibility_();
   queueOtrLockRefresh_();
@@ -13961,7 +13962,16 @@ function progressBarHtml_(valueText, pctVal){
   </div>`;
 }
 /* Bảng "Tiến độ" kiểu WAVE cũ — mỗi Trainer/Khu vực 1 dòng, mỗi metric 1 cột thanh %, toggle Xem theo Trainer/Khu vực. */
-function renderSimpleProgressTable_(catKey, subtype, metrics, mode){
+function sumSimpleProgress_(trainers,key,kind,metricValue){
+  const values=trainers.map(t=>metricValue(t.id,key,kind)).filter(n=>n!==null);
+  return values.length?values.reduce((sum,n)=>sum+n,0):null;
+}
+function simpleProgressBar_(actual,target){
+  const value=actual===null||target===null?null:pct(actual,target);
+  const rate=actual===null||target===null?'—':value??0;
+  return progressBarHtml_(`${actual??'—'}/${target??'—'} · ${rate}%`,value??0);
+}
+function renderSimpleProgressTable_(catKey,subtype,metrics,mode,metricValue=(id,key,kind)=>Number(trainerRecord(id)[key+kind]||0)){
   if(mode==='region'){
     const regions = visibleRegions();
     if(regions.length===0) return `<div class="empty">Chưa có Khu vực trong phạm vi đang xem.</div>`;
@@ -13969,46 +13979,38 @@ function renderSimpleProgressTable_(catKey, subtype, metrics, mode){
       const trainersInRegion = visibleTrainers().filter(t=>t.region===region);
       let sumPct=0;
       const cells = metrics.map(m=>{
-        let t=0,a=0;
-        trainersInRegion.forEach(tr=>{ const rec=trainerRecord(tr.id); t+=Number(rec[m.key+'Target']||0); a+=Number(rec[m.key+'Actual']||0); });
-        const p = pct(a,t); const pv = p===null?0:p;
-        sumPct += pv;
-        return { html: `<td style="min-width:170px;">${progressBarHtml_(`${a}/${t} · ${pv}%`, pv)}</td>`, t, a };
+        const t=sumSimpleProgress_(trainersInRegion,m.key,'Target',metricValue);
+        const a=sumSimpleProgress_(trainersInRegion,m.key,'Actual',metricValue);
+        sumPct+=a===null||t===null?0:pct(a,t)||0;
+        return `<td style="min-width:170px;">${simpleProgressBar_(a,t)}</td>`;
       });
       return { region, cells, avgPct: metrics.length ? sumPct/metrics.length : 0 };
     }).sort((a,b)=>b.avgPct-a.avgPct);
-    const grand = metrics.map((m,i)=>{
-      const t = rows.reduce((s,r)=>s+r.cells[i].t,0);
-      const a = rows.reduce((s,r)=>s+r.cells[i].a,0);
-      const p = pct(a,t); const pv=p===null?0:p;
-      return `<td style="min-width:170px;">${progressBarHtml_(`${a}/${t} · ${pv}%`, pv)}</td>`;
-    }).join('');
+    const trainers=visibleTrainers().filter(t=>regions.includes(t.region));
+    const grand=metrics.map(m=>`<td style="min-width:170px;">${simpleProgressBar_(
+      sumSimpleProgress_(trainers,m.key,'Actual',metricValue),sumSimpleProgress_(trainers,m.key,'Target',metricValue)
+    )}</td>`).join('');
     return `<table><thead><tr><th>Khu vực</th>${metrics.map(m=>`<th>${m.label}</th>`).join('')}</tr></thead><tbody>
-      ${rows.map(r=>`<tr><td><strong>${r.region}</strong></td>${r.cells.map(c=>c.html).join('')}</tr>`).join('')}
+      ${rows.map(r=>`<tr><td><strong>${r.region}</strong></td>${r.cells.join('')}</tr>`).join('')}
       <tr style="background:var(--green-pale);"><td><strong>MIỀN TRUNG</strong></td>${grand}</tr>
     </tbody></table>`;
   } else {
     const trainers = visibleTrainers();
     if(trainers.length===0) return `<div class="empty">Chưa có Trainer trong phạm vi đang xem.</div>`;
     const rows = trainers.map(t=>{
-      const rec = trainerRecord(t.id);
       let sumPct=0;
-      const cells = metrics.map(m=>{
-        const tg=Number(rec[m.key+'Target']||0), ac=Number(rec[m.key+'Actual']||0);
-        const p = pct(ac,tg); const pv = p===null?0:p;
-        sumPct += pv;
-        return { html: `<td style="min-width:170px;">${progressBarHtml_(`${ac}/${tg} · ${pv}%`, pv)}</td>`, tg, ac };
+      const cells=metrics.map(m=>{
+        const a=metricValue(t.id,m.key,'Actual'),target=metricValue(t.id,m.key,'Target');
+        sumPct+=a===null||target===null?0:pct(a,target)||0;
+        return `<td style="min-width:170px;">${simpleProgressBar_(a,target)}</td>`;
       });
       return { t, cells, avgPct: metrics.length ? sumPct/metrics.length : 0 };
     }).sort((a,b)=>b.avgPct-a.avgPct);
-    const grand = metrics.map((m,i)=>{
-      const tg = rows.reduce((s,r)=>s+r.cells[i].tg,0);
-      const ac = rows.reduce((s,r)=>s+r.cells[i].ac,0);
-      const p = pct(ac,tg); const pv=p===null?0:p;
-      return `<td style="min-width:170px;">${progressBarHtml_(`${ac}/${tg} · ${pv}%`, pv)}</td>`;
-    }).join('');
+    const grand=metrics.map(m=>`<td style="min-width:170px;">${simpleProgressBar_(
+      sumSimpleProgress_(trainers,m.key,'Actual',metricValue),sumSimpleProgress_(trainers,m.key,'Target',metricValue)
+    )}</td>`).join('');
     return `<table><thead><tr><th>Trainer</th><th>Khu vực</th>${metrics.map(m=>`<th>${m.label}</th>`).join('')}</tr></thead><tbody>
-      ${rows.map(r=>`<tr><td><strong>${r.t.name}</strong></td><td>${r.t.region||'—'}</td>${r.cells.map(c=>c.html).join('')}</tr>`).join('')}
+      ${rows.map(r=>`<tr><td><strong>${r.t.name}</strong></td><td>${r.t.region||'—'}</td>${r.cells.join('')}</tr>`).join('')}
       <tr style="background:var(--green-pale);"><td colspan="2"><strong>MIỀN TRUNG</strong></td>${grand}</tr>
     </tbody></table>`;
   }
@@ -14245,15 +14247,20 @@ async function updateFtfFromOtraining_(){
     show('Lỗi gọi otraining: '+(err&&err.message?err.message:err),'var(--red)');
   }
 }
-// Riêng Workshop Đối tác: trả {data (tổng hợp), detail (học viên)}.
-async function fetchWsDoitacRows_(campaignId, month){
+// Workshop Đối tác: lấy tổng hợp lớp và, với luồng Kết quả, chi tiết học viên.
+async function fetchWsDoitacRows_(campaignId, month,{targetOnly=false}={}){
   const {start,end}=otrMonthRange_(month);
   const res=await fetch(OTRAINING_FN_URL_,{
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+OTRAINING_ANON_KEY_},
-    body:JSON.stringify({campaignId, startDate:start, endDate:end, type:'wsdoitac'})
+    body:JSON.stringify({campaignId, startDate:start, endDate:end, type:'wsdoitac'}),
+    ...(targetOnly?{signal:AbortSignal.timeout(45000)}:{})
   });
   const out=await res.json();
+  if(targetOnly){
+    if(!res.ok||out?.ok!==true||!Array.isArray(out.data))throw Error('Không đọc được danh sách lớp Workshop từ oTraining. Vui lòng kiểm tra ID chiến dịch và thử lại.');
+    return {data:out.data};
+  }
   if(!res.ok || out.error){ throw new Error((out.error||('HTTP '+res.status))+(out.sample?(' · '+out.sample):'')); }
   // Nếu 0 dòng kèm chẩn đoán -> ném lỗi chi tiết để biết nguyên nhân.
   if(out.diag && !(out.data||[]).length && !(out.detail||[]).length){
@@ -14312,19 +14319,19 @@ async function updateWorkshopFromOtraining_(camp){
   const campaignId=((idInput&&idInput.value||'').trim()) || String((typeof camp!=='undefined'&&camp&&camp.otrId)||'').trim();
   if(!campaignId){ show('Hãy nhập ID chiến dịch (xem trong URL báo cáo otraining).','var(--red)'); if(idInput) idInput.focus(); return; }
   if(!camp || (!isAdmin() && !isTrainer()) || monthLocked) return;
-  const month=camp.month, button=document.getElementById('otrWorkshopBtn');
-  const owner=String(session?.userId||session?.username||'');
+  const button=document.getElementById('otrWorkshopBtn');
+  const active=workshopNoiboProgressContext_(camp);
   if(button?.disabled) return;
   if(button) button.disabled=true;
   show('⏳ Đang lấy danh sách Workshop từ hệ thống...');
   try{
     const arr=await fetchWorkshopNoibo_(camp,campaignId);
-    if(currentMonth!==month || owner!==String(session?.userId||session?.username||'') || !campaigns.some(c=>c.id===camp.id && c.month===month)) return;
+    if(!active()||!button?.isConnected||monthLocked)return;
     if(String(document.getElementById('otrWsCampaignId')?.value||camp.otrId||'').trim()!==campaignId) return;
     if(!arr.length){show('Otraining trả về 0 lớp. Dữ liệu cũ được giữ nguyên; kiểm tra ID chiến dịch và khoảng ngày.','var(--red)');return;}
     const ws=XLSX.utils.json_to_sheet(arr);
     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Data');
-    await processWorkshopActualWorkbook_(wb,camp,{allowEmpty:true,sourceCampaignId:campaignId,scopeRegion:isTrainer()?session.region:''});
+    await processWorkshopActualWorkbook_(wb,camp,{allowEmpty:true,sourceCampaignId:campaignId,scopeRegion:isTrainer()?session.region:'',active});
   }catch(err){
     show('Lỗi gọi otraining: '+(err&&err.message?err.message:err),'var(--red)');
   }finally{if(button?.isConnected) button.disabled=false;}
@@ -15135,12 +15142,20 @@ async function processPartnerTrainingActualWorkbook_(wb,camp,options={}){
   Object.entries(agg).forEach(([r,a])=>{
     full[r]={sessions:Math.round(a.sessions),students:Math.round(a.students),surveyAvg:a.surveyCount?a.surveySum/a.surveyCount:null,surveyCount:a.surveyCount,updatedAt:now};
   });
+  if(options.active&&!options.active())return;
+  const subtype=campaignSubtype(camp);
+  const sameContext=campaignUpdateContext_(camp,'');
   const entries=[[partnerTrainingActualKey_(camp),full],['partnerTrainingActualRows:'+camp.id,rows]];
   if(Array.isArray(options.participants))entries.push(['wsDoitacParticipants:'+camp.id,options.participants]);
+  const savedSource=options.sourceId&&!String(camp.otrId||'').trim()?options.sourceId:null;
+  if(savedSource)entries.push(['campaigns',campaigns.map(c=>c.id===camp.id&&c.month===camp.month?{...c,otrId:savedSource}:c)]);
   await saveCampaignData_(entries);
-  if(Array.isArray(options.participants))delete wsDoitacCache_[camp.id];
-  await renderPartnerTrainingRegionProgress_(campaignSubtype(camp));
-  const msg=document.getElementById('partnerTrainingActualImportMsg-'+campaignSubtype(camp));
+  if(savedSource)camp.otrId=savedSource;
+  if(options.active&&!options.active())return;
+  await renderPartnerTrainingRegionProgress_(subtype);
+  const panel=document.getElementById('partnerTrainingRegionProgressBox-'+subtype);
+  if(options.active&&(!sameContext()||panel?.querySelector('[data-partner-workshop-campaign]')?.dataset.partnerWorkshopCampaign!==String(camp.id)))return;
+  const msg=document.getElementById('partnerTrainingActualImportMsg-'+subtype);
   if(msg){
     msg.style.display='block'; msg.style.color=unmatched?'var(--amber)':'var(--green-ok)';
     msg.textContent=`✅ Đã cập nhật ${campaignSubtype(camp)==='hub'?'Hub':'Workshop'}: ${doneRows} buổi Done · ${Object.values(agg).reduce((x,a)=>x+a.students,0)} học viên thực tế${skippedRows?` · Bỏ qua ${skippedRows} dòng chưa Done`:''}${unmatched?` · ${unmatched} dòng chưa khớp khu vực${unmatchedNames.size?' ('+[...unmatchedNames].slice(0,4).join(', ')+(unmatchedNames.size>4?'…':'')+')':''}`:''}.`;
@@ -15267,19 +15282,52 @@ async function exportPartnerTrainingExcel_(camp,subtype,button,message){
   finally{if(button.isConnected){button.disabled=false;button.textContent=oldText;}}
 }
 
+const partnerWorkshopSelection_=new Map();
+function partnerWorkshopCampaign_(){
+  const choices=campaignsForGroupMonth('doitac').filter(c=>campaignSubtype(c)==='workshop');
+  return choices.find(c=>String(c.id)===partnerWorkshopSelection_.get(currentMonth))||choices[0];
+}
 async function renderPartnerTrainingRegionProgress_(subtype){
-  const box=document.getElementById('partnerTrainingRegionProgressBox-'+subtype) || document.getElementById('partnerWorkshopRegionProgressBox');
-  if(!box) return;
-  const camp=campaignsForGroupMonth('doitac').find(c=>campaignSubtype(c)===subtype);
-  if(!camp){ box.innerHTML=`<div class="empty">Chưa có chiến dịch ${subtype==='hub'?'Hub':'Workshop'} Đối tác trong tháng này.</div>`; return; }
-  let targetMap={}, actualMap={}, notes={};
-  try{
-    const keys = ['partnerTrainingTargets:'+camp.id, partnerTrainingActualKey_(camp), partnerTrainingNoteKey_(camp)];
-    const vals = await dbGetMulti(keys);
-    targetMap = vals[keys[0]] || {};
-    actualMap = vals[keys[1]] || {};
-    notes = vals[keys[2]] || {};
-  }catch(e){ targetMap={}; actualMap={}; notes={}; }
+  const panel=document.getElementById('partnerTrainingRegionProgressBox-'+subtype) || document.getElementById('partnerWorkshopRegionProgressBox');
+  if(!panel)return;
+  const workshop=subtype==='workshop';
+  const choices=campaignsForGroupMonth('doitac').filter(c=>campaignSubtype(c)===subtype);
+  const camp=workshop?partnerWorkshopCampaign_():choices[0];
+  if(!camp){panel.innerHTML=`<div class="empty">Chưa có chiến dịch ${workshop?'Workshop':'Hub'} Đối tác trong tháng này.</div>`;return;}
+  let box=panel;
+  const stillContext=campaignUpdateContext_(camp,'');
+  if(workshop){
+    panel.innerHTML=`${choices.length>1?`<div class="scope-filters" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <label class="scope-label" for="partnerWorkshopCampaignSelect">Chiến dịch</label>
+      <select id="partnerWorkshopCampaignSelect" style="max-width:100%;min-width:0;">${choices.map(c=>`<option value="${escapeHtml(String(c.id))}" ${c.id===camp.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>`:''}
+      <div data-partner-workshop-campaign="${escapeHtml(String(camp.id))}"><div class="empty">Đang tải dữ liệu tiến độ...</div></div>`;
+    box=panel.querySelector('[data-partner-workshop-campaign]');
+    const picker=panel.querySelector('#partnerWorkshopCampaignSelect');
+    if(picker)picker.onchange=()=>{
+      if(!stillContext()||!picker.isConnected||!choices.some(c=>String(c.id)===picker.value))return;
+      partnerWorkshopSelection_.set(camp.month,picker.value);
+      document.getElementById('wsdDetailOverlay')?.remove();
+      void renderPartnerTrainingRegionProgress_(subtype);
+    };
+  }
+  const current=()=>box.isConnected&&stillContext()&&(!workshop||partnerWorkshopCampaign_()?.id===camp.id);
+  const keys=['partnerTrainingTargets:'+camp.id,partnerTrainingActualKey_(camp),partnerTrainingNoteKey_(camp)];
+  if(workshop)keys.push('wsDoitacParticipants:'+camp.id);
+  const vals=await dbGetMulti(keys).catch(()=>null);
+  if(!current())return;
+  if(workshop&&(!vals||!keys.every(key=>Object.hasOwn(vals,key)))){
+    box.innerHTML='<div class="empty" role="status">Chưa tải được tiến độ chiến dịch. <button type="button" class="secondary">Tải lại</button></div>';
+    box.querySelector('button').onclick=()=>renderPartnerTrainingRegionProgress_(subtype);
+    return;
+  }
+  const targetMap=vals?.[keys[0]]||{},actualMap=vals?.[keys[1]]||{},notes=vals?.[keys[2]]||{};
+  const parts=workshop&&Array.isArray(vals?.[keys[3]])?vals[keys[3]]:[];
+  const targetKnown=!workshop||vals?.[keys[0]]!=null;
+  const actualKnown=!workshop||vals?.[keys[1]]!=null;
+  const participantsKnown=!workshop||Array.isArray(vals?.[keys[3]]);
+  const numberOrDash=(known,value)=>known?Math.round(value):'—';
+  const progress=(known,actual,target)=>known?pctSafe(actual,target):null;
+  const bar=(a,t,p)=>progressBarHtml_(`${a} / ${t} · ${p===null?'—':p+'%'}`,p??0);
   const surveyTarget=Math.max(0,Number(camp.partnerSurveyTargetX||0));
   const allowedRegions=isTrainer()?new Set(visibleRegions().map(normalizeRegionLoose_)):null;
   const regionSet=new Set();
@@ -15297,15 +15345,10 @@ async function renderPartnerTrainingRegionProgress_(subtype){
   const pctSafe=(a,t)=>t>0?Math.round((a/t)*1000)/10:0;
   // Số lượng khảo sát (đã làm) theo khu vực — lấy từ danh sách học viên chi tiết (wsDoitacParticipants).
   const surveyDoneByRegion={};
-  if(subtype==='workshop'){
-    let parts=wsDoitacCache_[camp.id];
-    if(!parts){ try{ parts=(await dbGet('wsDoitacParticipants:'+camp.id))||[]; wsDoitacCache_[camp.id]=parts; }catch(e){ parts=[]; } }
-    (parts||[]).forEach(p=>{
-      const reg=configuredRegionFromLoose_(p['Khu vực']||p['Khu Vực']||'')||'';
-      if(!reg) return;
-      if(wsDoitacSurveyDone_(p['Khảo sát']||p['Khao sat']||'')){ surveyDoneByRegion[reg]=(surveyDoneByRegion[reg]||0)+1; }
-    });
-  }
+  parts.forEach(p=>{
+    const reg=configuredRegionFromLoose_(p['Khu vực']||p['Khu Vực']||'')||'';
+    if(reg&&wsDoitacSurveyDone_(p['Khảo sát']||p['Khao sat']||''))surveyDoneByRegion[reg]=(surveyDoneByRegion[reg]||0)+1;
+  });
   const surveyDoneOf=(region)=>{ const k=Object.keys(surveyDoneByRegion).find(x=>normalizeRegionLoose_(x)===normalizeRegionLoose_(region)); return k?surveyDoneByRegion[k]:0; };
   // ===== TỔNG TOÀN MIỀN (cộng tất cả khu vực) cho các thẻ KPI =====
   const tot = rows.reduce((o,r)=>{
@@ -15325,29 +15368,35 @@ async function renderPartnerTrainingRegionProgress_(subtype){
       ${pct!==null?`<div class="frac">${p}%</div>`:''}
     </div>`;
   };
-  let html=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><div class="campaign-context" style="margin:0;">Chiến dịch: <strong>${camp.name}</strong> — ${monthLabel(currentMonth)} · Hiển thị theo Khu vực</div>${isAdmin()||isTrainer()?`<button class="secondary" id="partnerTrainingExport-${subtype}" type="button">⬇ Xuất Excel ${subtype==='hub'?'Hub':'Workshop/Hub'}</button>`:''}</div><p id="partnerTrainingExportMsg-${subtype}" class="section-desc" role="status" aria-live="polite"></p>`;
+  // Keep the existing saved Sheet source attached to the original default campaign.
+  const sheetButtonId='partnerTrainingActualSheetLinkBtn-'+subtype+(workshop&&choices[0]?.id!==camp.id?'-'+encodeURIComponent(camp.id):'');
+  const sheetMsgId=workshop?'partnerTrainingActualSheetMsg-'+encodeURIComponent(camp.id):'partnerTrainingActualImportMsg-'+subtype;
+  const fileDisabled=workshop&&monthLocked?'disabled':'';
+  let html=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><div class="campaign-context" style="margin:0;">Chiến dịch: <strong>${escapeHtml(camp.name)}</strong> — ${monthLabel(currentMonth)} · Hiển thị theo Khu vực</div>${isAdmin()||isTrainer()?`<button class="secondary" id="partnerTrainingExport-${subtype}" type="button">⬇ Xuất Excel ${subtype==='hub'?'Hub':'Workshop/Hub'}</button>`:''}</div><p id="partnerTrainingExportMsg-${subtype}" class="section-desc" role="status" aria-live="polite"></p>`;
+  const missing=[!targetKnown?'target':'',!actualKnown?'kết quả thực tế':''].filter(Boolean);
+  if(missing.length)html+=`<p class="section-desc" role="status">Chưa có dữ liệu ${missing.join(' và ')} của chiến dịch này.</p>`;
   // Thẻ tổng toàn Miền
   html+=`<div class="kpi-row cols-4" style="margin-bottom:14px;">
-    ${kpiCard('SỐ BUỔI TOÀN MIỀN', Math.round(tot.sessions), Math.round(tot.targetSessions), pctSafe(tot.sessions,tot.targetSessions))}
-    ${kpiCard('SỐ HỌC VIÊN TOÀN MIỀN', Math.round(tot.students), Math.round(tot.targetStudents), pctSafe(tot.students,tot.targetStudents))}
-    ${kpiCard('SỐ LƯỢNG KHẢO SÁT', tot.surveyDone, totSurveyTarget, pctSafe(tot.surveyDone,totSurveyTarget))}
+    ${kpiCard('SỐ BUỔI TOÀN MIỀN', numberOrDash(actualKnown,tot.sessions), numberOrDash(targetKnown,tot.targetSessions), progress(actualKnown&&targetKnown,tot.sessions,tot.targetSessions))}
+    ${kpiCard('SỐ HỌC VIÊN TOÀN MIỀN', numberOrDash(actualKnown,tot.students), numberOrDash(targetKnown,tot.targetStudents), progress(actualKnown&&targetKnown,tot.students,tot.targetStudents))}
+    ${kpiCard('SỐ LƯỢNG KHẢO SÁT', numberOrDash(participantsKnown,tot.surveyDone), numberOrDash(actualKnown,totSurveyTarget), progress(participantsKnown&&actualKnown,tot.surveyDone,totSurveyTarget))}
     ${kpiCard('TB KHẢO SÁT', totSvAvg===null?'—':(Math.round(totSvAvg*100)/100).toLocaleString('vi-VN'), (surveyTarget||0), (totSvAvg!==null&&surveyTarget>0)?pctSafe(totSvAvg,surveyTarget):null)}
   </div>`;
   html+=`<div class="table-scroll"><table><thead><tr><th>Khu vực</th><th>Số buổi / Target</th><th>Số học viên / Target</th><th>Số lượng khảo sát / Target</th><th>TB Khảo sát / Target</th><th>Cập nhật</th><th style="min-width:210px;">Note</th></tr></thead><tbody>`;
   if(!rows.length) html+=`<tr><td colspan="7" class="empty">Chưa có dữ liệu Khu vực để hiển thị.</td></tr>`;
   rows.forEach(r=>{
-    const p1=pctSafe(r.sessions,r.targetSessions), p2=pctSafe(r.students,r.targetStudents);
+    const p1=progress(actualKnown&&targetKnown,r.sessions,r.targetSessions), p2=progress(actualKnown&&targetKnown,r.students,r.targetStudents);
     const surveyText=r.surveyAvg===null?'—':(Math.round(r.surveyAvg*100)/100).toLocaleString('vi-VN');
     const p3=(r.surveyAvg!==null&&surveyTarget>0)?pctSafe(r.surveyAvg,surveyTarget):0;
     const upd=r.updated&&!Number.isNaN(r.updated.getTime())?r.updated.toLocaleDateString('vi-VN'):'—';
     // Số lượng khảo sát: đã làm / Target(80% HV thực tế).
     const sDone=surveyDoneOf(r.region);
     const sTarget=Math.round(r.students*0.8);
-    const p4=pctSafe(sDone,sTarget);
+    const p4=progress(participantsKnown&&actualKnown,sDone,sTarget);
     html+=`<tr><td><strong>${r.region}</strong></td>
-      <td style="min-width:190px;">${progressBarHtml_(`${Math.round(r.sessions)} / ${Math.round(r.targetSessions)} · ${p1}%`,p1)}</td>
-      <td style="min-width:190px;">${progressBarHtml_(`${Math.round(r.students)} / ${Math.round(r.targetStudents)} · ${p2}%`,p2)}</td>
-      <td style="min-width:190px;">${progressBarHtml_(`${sDone} / ${sTarget} · ${p4}%`,p4)}</td>
+      <td style="min-width:190px;">${bar(numberOrDash(actualKnown,r.sessions),numberOrDash(targetKnown,r.targetSessions),p1)}</td>
+      <td style="min-width:190px;">${bar(numberOrDash(actualKnown,r.students),numberOrDash(targetKnown,r.targetStudents),p2)}</td>
+      <td style="min-width:190px;">${bar(numberOrDash(participantsKnown,sDone),numberOrDash(actualKnown,sTarget),p4)}</td>
       <td style="min-width:180px;">${progressBarHtml_(`${surveyText} / ${surveyTarget||0}${r.surveyAvg!==null&&surveyTarget>0?` · ${p3}%`:''}`,p3)}</td>
       <td>${upd}</td>
       <td><textarea class="partner-training-note" data-region="${r.region.replace(/"/g,'&quot;')}" rows="2" placeholder="Note khi có vấn đề..." style="width:100%;min-width:190px;resize:vertical;">${String(r.note||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td></tr>`;
@@ -15357,65 +15406,84 @@ async function renderPartnerTrainingRegionProgress_(subtype){
     html+=`<div class="form-card" style="max-width:none;margin-top:14px;">
       ${subtype==='workshop'?`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
         <input type="number" id="otrWsDtCampaignId" placeholder="ID chiến dịch (VD 21)" style="width:180px;${isAdmin()?'':'display:none;'}" value="${escapeHtml(String((camp&&camp.otrId)||''))}">
-        ${isAdmin()?`<button class="secondary otr-save-btn" data-save="wsdoitac" type="button" title="Lưu cố định ID cho tháng này">💾 Lưu</button>`:''}
-        <button class="primary" id="otrWsDtBtn" type="button">↻ Cập nhật Workshop từ hệ thống</button>
+        ${isAdmin()?`<button class="secondary otr-save-btn" data-save="wsdoitac" type="button" title="Lưu ID của chiến dịch đang chọn">💾 Lưu</button>`:''}
+        <button class="primary" id="otrWsDtBtn" type="button" ${fileDisabled}>↻ Cập nhật Workshop từ hệ thống</button>
         <span class="save-msg" id="partnerTrainingActualImportMsg-workshop" style="display:none;"></span>
       </div>
       <div class="section-desc" style="margin-bottom:8px;">Lấy trực tiếp từ otraining. Xem <strong>ID chiến dịch</strong> trong URL báo cáo (<code>doitac_workshop.html?id=<b>&lt;ID&gt;</b></code>), nhập vào ô rồi bấm nút.</div>
       <details><summary style="cursor:pointer;font-size:var(--cap);color:var(--muted);">Nhập thủ công (file / Google Sheet) — chỉ dùng khi cần</summary>`:''}
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;${subtype==='workshop'?'margin-top:10px;':''}">
       <input type="file" id="partnerTrainingActualImportInput-${subtype}" accept=".xlsx,.xls" style="display:none;">
-      <button class="${subtype==='workshop'?'secondary':'primary'}" id="partnerTrainingActualImportBtn-${subtype}" type="button">📥 Import file ${subtype==='hub'?'Hub':'Workshop'}</button><button class="secondary admin-only-gsheet" id="partnerTrainingActualSheetLinkBtn-${subtype}" type="button">🔗 Cập nhật từ Google Sheet</button>
+      <button class="${subtype==='workshop'?'secondary':'primary'}" id="partnerTrainingActualImportBtn-${subtype}" type="button" ${fileDisabled}>📥 Import file ${subtype==='hub'?'Hub':'Workshop'}</button><button class="secondary admin-only-gsheet" id="${escapeHtml(sheetButtonId)}" type="button" ${fileDisabled}>🔗 Cập nhật từ Google Sheet</button>
       <button class="secondary" id="downloadPartnerTrainingActualTemplateBtn-${subtype}" type="button">⬇ Tải data mẫu</button>
-      ${subtype==='workshop'?'':`<span class="save-msg" id="partnerTrainingActualImportMsg-${subtype}" style="display:none;"></span>`}
+      <span class="save-msg" id="${escapeHtml(sheetMsgId)}" style="display:none;"></span>
     </div><div class="section-desc" style="margin-top:9px;">File mẫu dùng cột <strong>oppo_areas</strong> để nhận diện Khu vực; chỉ dòng <strong>status = Done</strong> được tính Số buổi. Số học viên lấy từ <strong>Số lượng thực tế</strong>; khảo sát lấy từ <strong>Điểm Khảo Sát (TB)</strong>.</div>${subtype==='workshop'?'</details>':''}</div>`;
   }
   if(subtype==='workshop'){ html+=`<div id="wsDoitacParticipantsBox" style="margin-top:20px;"></div>`; }
   box.innerHTML=html;
   const exportButton=document.getElementById('partnerTrainingExport-'+subtype),exportMessage=document.getElementById('partnerTrainingExportMsg-'+subtype);
   if(exportButton&&exportMessage)exportButton.onclick=()=>exportPartnerTrainingExcel_(camp,subtype,exportButton,exportMessage);
-  if(subtype==='workshop' && camp){ renderWsDoitacParticipants_(camp).catch(e=>console.error('WS participants:',e)); }
+  if(workshop)renderWsDoitacParticipants_(camp,parts,box.querySelector('#wsDoitacParticipantsBox'));
   box.querySelectorAll('.partner-training-note').forEach(el=>{
     el.addEventListener('change',async()=>{
+      if(!current())return;
       notes[el.dataset.region]=el.value.trim();
-      try{await dbSet(partnerTrainingNoteKey_(camp),notes); el.style.borderColor='var(--green-ok)'; setTimeout(()=>{if(el) el.style.borderColor='';},1000);}catch(e){el.style.borderColor='var(--red)';}
+      try{
+        if(!await dbSet(partnerTrainingNoteKey_(camp),notes))throw Error('Chưa lưu được ghi chú.');
+        el.style.borderColor='var(--green-ok)';
+        setTimeout(()=>{el.style.borderColor='';},1000);
+      }catch(e){el.style.borderColor='var(--red)';}
     });
   });
+  const canImport=()=>current()&&isAdmin()&&(!workshop||!monthLocked);
   const fileInput=document.getElementById('partnerTrainingActualImportInput-'+subtype);
   const importBtn=document.getElementById('partnerTrainingActualImportBtn-'+subtype);
-  if(importBtn&&fileInput) importBtn.onclick=()=>fileInput.click();
-  if(fileInput) fileInput.onchange=async e=>{
-    const f=e.target.files?.[0]; if(!f) return;
+  if(importBtn&&fileInput)importBtn.onclick=()=>{if(canImport())fileInput.click();};
+  if(fileInput)fileInput.onchange=async e=>{
+    const f=e.target.files?.[0];if(!f||!canImport())return;
     const msg=document.getElementById('partnerTrainingActualImportMsg-'+subtype);
-    try{ if(msg){msg.style.display='block';msg.style.color='var(--muted)';msg.textContent='⏳ Đang xử lý dữ liệu...';} const buf=await f.arrayBuffer(); const wb=XLSX.read(buf,{type:'array',cellDates:true}); await processPartnerTrainingActualWorkbook_(wb,camp); }
-    catch(err){if(msg){msg.style.display='block';msg.style.color='var(--red)';msg.textContent='❌ '+(err?.message||err);}} finally{e.target.value='';}
+    try{
+      if(msg){msg.style.display='block';msg.style.color='var(--muted)';msg.textContent='⏳ Đang xử lý dữ liệu...';}
+      const buf=await f.arrayBuffer();
+      if(!canImport())return;
+      await processPartnerTrainingActualWorkbook_(XLSX.read(buf,{type:'array',cellDates:true}),camp,workshop?{active:canImport}:{});
+    }catch(err){
+      if(msg?.isConnected){msg.style.display='block';msg.style.color='var(--red)';msg.textContent='❌ '+(err?.message||err);}
+    }finally{e.target.value='';}
   };
-  const dl=document.getElementById('downloadPartnerTrainingActualTemplateBtn-'+subtype); if(dl) dl.onclick=downloadPartnerTrainingActualSample_;
-  attachGoogleSheetButton_('partnerTrainingActualSheetLinkBtn-'+subtype,'partnerTrainingActualImportMsg-'+subtype,['Sheet1'],async wb=>processPartnerTrainingActualWorkbook_(wb,camp));
-  if(subtype==='workshop'){
-    const otrWsDtBtn=document.getElementById('otrWsDtBtn');
-    if(otrWsDtBtn) otrWsDtBtn.onclick=()=>updateWsDoitacFromOtraining_(camp);
+  const dl=document.getElementById('downloadPartnerTrainingActualTemplateBtn-'+subtype);if(dl)dl.onclick=downloadPartnerTrainingActualSample_;
+  attachGoogleSheetButton_(sheetButtonId,sheetMsgId,['Sheet1'],async wb=>{
+    if(canImport())await processPartnerTrainingActualWorkbook_(wb,camp,workshop?{active:canImport}:{});
+  });
+  if(workshop){
+    const otrWsDtBtn=box.querySelector('#otrWsDtBtn');
+    if(otrWsDtBtn)otrWsDtBtn.onclick=()=>updateWsDoitacFromOtraining_(camp,canImport,otrWsDtBtn);
   }
 }
-async function updateWsDoitacFromOtraining_(camp){
-  const msg=document.getElementById('partnerTrainingActualImportMsg-workshop');
-  const show=(t,c)=>campaignUpdateMessage_('partnerTrainingActualImportMsg-workshop',t,c);
+async function updateWsDoitacFromOtraining_(camp,canImport,button){
+  if(!canImport()||button.disabled)return;
+  const show=(t,c)=>{if(canImport())campaignUpdateMessage_('partnerTrainingActualImportMsg-workshop',t,c);};
   const idInput=document.getElementById('otrWsDtCampaignId');
-  const campaignId=((idInput&&idInput.value||'').trim()) || String((typeof camp!=='undefined'&&camp&&camp.otrId)||'').trim();
-  if(!campaignId){ show('Hãy nhập ID chiến dịch (xem trong URL báo cáo otraining).','var(--red)'); if(idInput) idInput.focus(); return; }
+  const campaignId=workshopSourceId_(idInput?.value||camp.otrId);
+  if(!campaignId){show('Hãy nhập ID chiến dịch hợp lệ trên oTraining.','var(--red)');idInput?.focus();return;}
   const stillCurrent=campaignUpdateContext_(camp,'otrWsDtCampaignId');
-  show('⏳ Đang lấy Workshop Đối tác từ otraining (ID '+campaignId+')...');
+  const active=()=>canImport()&&stillCurrent()&&button.isConnected;
+  button.disabled=true;
+  show('⏳ Đang lấy Workshop Đối tác từ oTraining (ID '+campaignId+')...');
   try{
-    const {data:arr, detail}=await fetchWsDoitacRows_(campaignId, camp&&camp.month);
-    if(!stillCurrent())return;
-    if(!arr.length){ show('otraining trả về 0 dòng Miền Trung. Kiểm tra lại ID chiến dịch.','var(--red)'); return; }
-    const ws=XLSX.utils.json_to_sheet(arr);
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
-    await saveCampaignSourceIfMissing_(camp,campaignId);
-    await processPartnerTrainingActualWorkbook_(wb,camp,{participants:detail||[]});
-    await renderWsDoitacParticipants_(camp);
+    const {data:arr,detail}=await fetchWsDoitacRows_(campaignId,camp.month);
+    if(!active())return;
+    if(!arr.length){show('oTraining chưa có lớp Miền Trung. Vui lòng kiểm tra ID chiến dịch.','var(--red)');return;}
+    if(arr.some(row=>String(row.campaign_id??row.campaignId??campaignId)!==campaignId)){
+      throw Error('Danh sách lớp oTraining thuộc chiến dịch khác với ID đã nhập.');
+    }
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(arr),'Sheet1');
+    await processPartnerTrainingActualWorkbook_(wb,camp,{participants:detail||[],sourceId:campaignId,active});
   }catch(err){
-    show('Lỗi gọi otraining: '+(err&&err.message?err.message:err),'var(--red)');
+    show('Lỗi gọi oTraining: '+(err?.message||err),'var(--red)');
+  }finally{
+    if(button.isConnected)button.disabled=!canImport();
   }
 }
 /* ===== DANH SÁCH ĐỐI TÁC THAM GIA WORKSHOP/HUB =====
@@ -15423,17 +15491,13 @@ async function updateWsDoitacFromOtraining_(camp){
    Bảng gộp theo (Khu vực + Kênh): STT · Khu vực · Kênh · Workshop (số buổi khác nhau) ·
    HR (số học viên — bấm vào mở popup chi tiết) · Khảo sát (% đã làm) · Trainer (theo khu vực).
    Có hàng lọc (Khu vực/Shop/Kênh/Trainer/Khảo sát) + phân trang 10 dòng. */
-const wsDoitacCache_={};
 function wsDoitacTrainerOfRegion_(region){
   const t=(config.trainers||[]).find(t=>normalizeRegionLoose_(t.region)===normalizeRegionLoose_(region));
   return t?t.name:'—';
 }
 function wsDoitacSurveyDone_(v){ const s=String(v||'').trim().toLowerCase(); return s==='đã làm'||s==='da lam'||s==='done'||s==='hoàn thành'; }
-async function renderWsDoitacParticipants_(camp){
-  const box=document.getElementById('wsDoitacParticipantsBox');
-  if(!box || !camp) return;
-  let rows=wsDoitacCache_[camp.id];
-  if(!rows){ rows=(await dbGet('wsDoitacParticipants:'+camp.id))||[]; wsDoitacCache_[camp.id]=rows; }
+function renderWsDoitacParticipants_(camp,rows,box){
+  if(!box||!camp)return;
   // Trainer gán theo Shop: tra shopTrainerMap theo tên shop (chuẩn hoá). 
   const normShop_ = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[Đđ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
   const trainerNameById_ = id => { const t=(config.trainers||[]).find(t=>t.id===id); return t?t.name:''; };
@@ -15463,7 +15527,7 @@ async function renderWsDoitacParticipants_(camp){
   html+=`<div id="wsDoitacListInner"></div>`;
   box.innerHTML=html;
 
-  const inner=document.getElementById('wsDoitacListInner');
+  const inner=box.querySelector('#wsDoitacListInner');
   const regions=[...new Set(parts.map(p=>p.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
   const channels=[...new Set(parts.map(p=>p.channel).filter(Boolean))].sort();
   const shops=[...new Set(parts.map(p=>p.shop).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
@@ -15554,10 +15618,11 @@ async function renderPartnerHubRegionProgress_(){ return renderPartnerTrainingRe
 
 function renderKpiSimpleSubtypeBody_(catKey, subtype){
   const container=document.getElementById('kpiSubBody-'+catKey);
+  if(catKey==='noibo'&&subtype==='workshop')return renderWorkshopNoiboProgress_(container);
   const metrics=metricsOf(catKey, subtype);
   const label = campaignSubtypeLabel(catKey, subtype);
   const campsHere = campaignsForGroupMonth(catKey).filter(c=>campaignSubtype(c)===subtype);
-  const showProgressView = (catKey==='truyenthong' || (catKey==='noibo' && subtype==='workshop'));
+  const showProgressView = catKey==='truyenthong';
 
   let html = `<div class="campaign-context">`;
   html += campsHere.length
@@ -15565,6 +15630,7 @@ function renderKpiSimpleSubtypeBody_(catKey, subtype){
     : `Chưa có chiến dịch nào thuộc loại ${label} trong ${monthLabel(currentMonth)} — tạo ở tag Cài đặt &gt; Chiến dịch.`;
   html += `</div>`;
 
+  if(catKey==='doitac'&&subtype==='workshop')html='';
   const isPartnerTrainingProgress = (catKey==='doitac' && (subtype==='workshop' || subtype==='hub'));
   if(!isPartnerTrainingProgress){
     html += `<div class="kpi-row cols-${metrics.length}">`;
@@ -15589,14 +15655,9 @@ function renderKpiSimpleSubtypeBody_(catKey, subtype){
     html += `<div id="simpleProgressBox-${catKey}-${subtype}"></div>`;
   }
 
-  const isNoiboWorkshop = (catKey==='noibo' && subtype==='workshop');
   const isPartnerWorkshop = (catKey==='doitac' && subtype==='workshop');
   const isPartnerHub = (catKey==='doitac' && subtype==='hub');
-  if(isNoiboWorkshop){
-    html += `<h3 class="kpi-section-title">Cập nhật kết quả Workshop — ${monthLabel(currentMonth)}</h3>`;
-    html += `<div id="workshopActualImportBox"></div>`;
-    html += `<div id="workshopNoiboListBox"><div class="empty">Đang tải danh sách Workshop...</div></div>`;
-  } else if(isPartnerWorkshop || isPartnerHub){
+  if(isPartnerWorkshop || isPartnerHub){
     const partnerLabel = isPartnerHub ? 'Hub' : 'Workshop';
     html += `<h3 class="kpi-section-title">Tiến độ ${partnerLabel} Đối tác theo Khu vực — ${monthLabel(currentMonth)}</h3>`;
     html += `<div id="partnerTrainingRegionProgressBox-${subtype}"><div class="empty">Đang tải dữ liệu tiến độ...</div></div>`;
@@ -15638,10 +15699,6 @@ function renderKpiSimpleSubtypeBody_(catKey, subtype){
     renderProg();
   }
 
-  if(catKey==='noibo' && subtype==='workshop'){
-    renderWorkshopActualImportBox_();
-    renderWorkshopNoiboList_();
-  }
   if(catKey==='doitac' && subtype==='workshop'){
     renderPartnerWorkshopRegionProgress_();
   }
@@ -19320,10 +19377,10 @@ function normalizeRegionLoose_(v){
     .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 }
-function configuredRegionFromLoose_(raw){
+function configuredRegionFromLoose_(raw,regions=config.regions){
   const key=normalizeRegionLoose_(raw);
   if(!key) return '';
-  const found=(config.regions||[]).find(r=>normalizeRegionLoose_(r)===key);
+  const found=(regions||[]).find(r=>normalizeRegionLoose_(r)===key);
   return found || '';
 }
 function partnerRegionCandidates_(raw){
@@ -19340,15 +19397,144 @@ function partnerTrainingNum_(v){
   const s=String(v??'').replace(/\s/g,'').replace(/,/g,'.').replace(/[^0-9.\-]/g,'');
   const n=Number(s); return Number.isFinite(n)?n:0;
 }
-function partnerTrainingRegionOfRow_(row){
+function partnerTrainingRegionOfRow_(row,regions=config.regions){
   const preferred = row['Khu vực'] ?? row['Khu Vực'] ?? row['Tên khu vực'] ?? row['Tên Khu Vực'] ?? '';
   const raws = partnerRegionCandidates_(preferred).length ? partnerRegionCandidates_(preferred) : partnerRegionCandidates_(row['oppo_areas'] ?? row['OPPO Areas'] ?? row['Area'] ?? '');
   for(const raw of raws){
-    const region=configuredRegionFromLoose_(raw);
+    const region=configuredRegionFromLoose_(raw,regions);
     if(region) return region;
   }
   return '';
 }
+const PARTNER_WORKSHOP_CENTRAL_AREAS_=new Set(['HUE','DA NANG','BINH DINH','NHA TRANG','TAY NGUYEN','VUNG TAU']);
+let partnerWorkshopTargetBusy_=false;
+
+function isPartnerWorkshopTarget_(camp){
+  return camp?.group==='doitac'&&campaignSubtype(camp)==='workshop';
+}
+function partnerWorkshopCentralAreas_(regions=config.regions){
+  return (regions||[]).filter(region=>PARTNER_WORKSHOP_CENTRAL_AREAS_.has(normalizeRegionLoose_(region)));
+}
+function partnerWorkshopTargetContext_(camp){
+  const sameContext=campaignUpdateContext_(camp,'');
+  return ()=>sameContext()&&camp.month===currentMonth&&document.getElementById('targetCampaignSelect')?.value===camp.id;
+}
+function partnerWorkshopClassRow_(row,regions){
+  const macroRegions=[row.oppo_vung,row['Vùng'],row.vung,row['Miền']].flatMap(partnerRegionCandidates_);
+  if(macroRegions.some(region=>normalizeRegionLoose_(region).replaceAll(' ','')!=='MIENTRUNG'))return null;
+  const region=partnerTrainingRegionOfRow_(row,regions);
+  if(!region)return null;
+  return {
+    id:String(row.id||row.workshop_id||row.ws_id||row['WS ID']||'').trim(),
+    class_name:String(row.class_name||row.workshop_name||row['Tên Workshop']||row['Tên lớp']||'').trim(),
+    'Khu vực':region,
+    'Vùng':'MIEN TRUNG',
+    training_date:row.training_date||row['Ngày đào tạo']||'',
+    start_time:row.start_time||'',
+    location_name:String(row.location_name||row['Địa điểm']||'').trim(),
+    status:String(row.status||row['Trạng thái']||'').trim(),
+    target_students:row.target_students??row['Số học viên']??row['HV dự kiến'],
+    sourceCampaignId:workshopSourceId_(row.sourceCampaignId)
+  };
+}
+function buildPartnerWorkshopTargets_(sourceRows,regions,sourceId){
+  const totals=Object.fromEntries(regions.map(region=>[region,{sessions:0,students:0}]));
+  const classes=new Map();
+  for(const row of sourceRows){
+    if(!row||typeof row!=='object')throw Error('Dữ liệu danh sách Workshop từ oTraining chưa đúng định dạng.');
+    const workshop=partnerWorkshopClassRow_(row,regions);
+    if(!workshop)continue;
+    const campaign=String(row.campaign_id??row.campaignId??'').trim();
+    if(campaign&&campaign!==sourceId)throw Error('Dữ liệu lớp oTraining thuộc chiến dịch khác với ID đã nhập.');
+    const rawCount=String(workshop.target_students??'').trim();
+    const students=Number(rawCount.replace(',','.'));
+    if(!workshop.id||!rawCount||!Number.isSafeInteger(students)||students<0){
+      throw Error('Có lớp Miền Trung thiếu mã lớp hoặc số học viên dự kiến hợp lệ. Vui lòng kiểm tra trên oTraining.');
+    }
+    workshop.target_students=students;
+    workshop.sourceCampaignId=sourceId;
+    const previous=classes.get(workshop.id);
+    if(previous){
+      if(JSON.stringify(previous)!==JSON.stringify(workshop))throw Error('Mã lớp '+workshop.id+' có thông tin mâu thuẫn trên oTraining.');
+      continue;
+    }
+    classes.set(workshop.id,workshop);
+    const target=totals[workshop['Khu vực']];
+    target.sessions++;
+    target.students+=students;
+  }
+  if(!classes.size)throw Error('Không tìm thấy lớp thuộc các khu vực Miền Trung. Vui lòng kiểm tra ID chiến dịch.');
+  return {rows:[...classes.values()],totals};
+}
+function savePartnerTrainingTargetData_(camp,totals,rows){
+  return saveCampaignData_([['partnerTrainingTargets:'+camp.id,totals],['partnerTrainingTargetRows:'+camp.id,rows]]);
+}
+async function updatePartnerWorkshopTargets_(camp,sourceId,active){
+  if(!active()||!isAdmin()||partnerWorkshopTargetBusy_)return;
+  if(monthLocked||camp.targetLocked)throw Error('Target hoặc tháng đã chốt. Vui lòng mở khóa trước khi cập nhật.');
+  partnerWorkshopTargetBusy_=true;
+  let plan;
+  try{
+    const {data}=await fetchWsDoitacRows_(sourceId,camp.month,{targetOnly:true});
+    if(!active()||!isAdmin())return;
+    const monthKey='monthLock:'+camp.month;
+    const fresh=await readWorkshopTargetData_(['campaigns','config',monthKey]);
+    if(!active()||!isAdmin())return;
+    const stored=Array.isArray(fresh.campaigns)?fresh.campaigns.find(c=>c.id===camp.id&&c.month===camp.month):null;
+    if(!isPartnerWorkshopTarget_(stored))throw Error('Chiến dịch đã thay đổi. Vui lòng tải lại Target.');
+    if(monthLocked||fresh[monthKey]||stored.targetLocked)throw Error('Target hoặc tháng đã chốt. Vui lòng mở khóa trước khi cập nhật.');
+    const regions=partnerWorkshopCentralAreas_(fresh.config?.regions||[]);
+    if(!regions.length)throw Error('Thiếu danh sách khu vực Miền Trung trong cấu hình Dashboard.');
+    plan=buildPartnerWorkshopTargets_(data,regions,sourceId);
+    await savePartnerTrainingTargetData_(camp,plan.totals,plan.rows);
+  }finally{partnerWorkshopTargetBusy_=false;}
+  if(!active())return;
+  const surveyDraft=document.getElementById('partnerSurveyTargetXInput')?.value;
+  await renderTargetTable();
+  if(!active())return;
+  const surveyInput=document.getElementById('partnerSurveyTargetXInput');
+  if(surveyInput&&surveyDraft!=null)surveyInput.value=surveyDraft;
+  const students=plan.rows.reduce((total,row)=>total+row.target_students,0);
+  const areaCount=Object.values(plan.totals).filter(area=>area.sessions>0).length;
+  campaignUpdateMessage_('partnerTrainingTargetImportMsg',
+    `Đã cập nhật ${plan.rows.length} buổi · ${students} học viên tại ${areaCount} khu vực Miền Trung từ oTraining (ID ${sourceId}).`,'var(--green-ok)');
+}
+function partnerWorkshopTargetListHtml_(rows,readError){
+  if(!rows.length)return `<h3 class="kpi-section-title">Danh sách lớp dùng để tính Target</h3>
+    <div class="empty">${readError?'Chưa tải được danh sách lớp.':'Chưa có lớp Target thuộc Miền Trung.'}</div>`;
+  return `<h3 class="kpi-section-title">Danh sách lớp dùng để tính Target</h3>
+    <div class="table-scroll"><table id="partnerWorkshopTargetClassTable"><thead><tr><th>Tên lớp</th><th>Khu vực</th><th>HV dự kiến</th><th>Trạng thái</th></tr></thead><tbody>
+    ${rows.map(row=>{
+      const detail=[row.id?'ID '+row.id:'',row.training_date?workshopNoiboTime_(row.training_date):'',row.start_time,row.location_name].filter(Boolean).join(' · ');
+      return `<tr><td><strong>${escapeHtml(row.class_name||(row.id?'Lớp '+row.id:'—'))}</strong><div class="section-desc">${escapeHtml(detail)}</div></td>
+        <td>${escapeHtml(row['Khu vực'])}</td><td>${Math.max(0,partnerTrainingNum_(row.target_students))}</td><td>${escapeHtml(row.status||'—')}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+function bindPartnerWorkshopTargetOtraining_(box,camp,readError){
+  const active=partnerWorkshopTargetContext_(camp);
+  const show=(message,color)=>{if(active())campaignUpdateMessage_('partnerTrainingTargetImportMsg',message,color);};
+  const table=box.querySelector('#partnerWorkshopTargetClassTable');
+  if(table&&!mobileRecordType_(table))syncMobileAdminTables_();
+  else if(table)syncCompactPgRows_(table);
+  if(readError)show(readError,'var(--red)');
+  else if(isAdmin()&&monthLocked)show('Tháng đã chốt.');
+  else if(isAdmin()&&camp.targetLocked)show('Bấm “Sửa Target” để cập nhật danh sách lớp.');
+  const form=box.querySelector('#partnerWorkshopTargetOtrainingForm');
+  if(!form)return;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const input=form.querySelector('input'),button=form.querySelector('button');
+    if(!active()||button.disabled||!isAdmin()||partnerWorkshopTargetBusy_)return;
+    const id=workshopSourceId_(input.value);
+    if(!id){show('Nhập ID chiến dịch oTraining hợp lệ.','var(--red)');input.focus();return;}
+    input.disabled=button.disabled=true;
+    show('Đang tải lớp Workshop Đối tác từ oTraining…');
+    try{await updatePartnerWorkshopTargets_(camp,id,active);}
+    catch(error){show(error.message||'Chưa cập nhật được Target Workshop.','var(--red)');}
+    finally{if(form.isConnected)input.disabled=button.disabled=false;}
+  };
+}
+
 async function loadPartnerTrainingTargets_(camp){
   if(!camp) return {};
   partnerTrainingTargetsCache=(await dbGet('partnerTrainingTargets:'+camp.id))||{};
@@ -19386,9 +19572,12 @@ async function processPartnerTrainingTargetWorkbook_(wb,camp){
   const full={};
   (config.regions||[]).forEach(r=>{ full[r]={sessions:0,students:0}; });
   Object.entries(totals).forEach(([r,v])=>{ full[r]={sessions:Math.round(v.sessions||0),students:Math.round(v.students||0)}; });
-  partnerTrainingTargetsCache=full;
-  await dbSet('partnerTrainingTargets:'+camp.id, full);
-  await dbSet('partnerTrainingTargetRows:'+camp.id, rows);
+  const workshop=isPartnerWorkshopTarget_(camp);
+  if(workshop&&(!isAdmin()||monthLocked||camp.targetLocked))throw Error('Target hoặc tháng đã chốt. Vui lòng mở khóa trước khi cập nhật.');
+  if(workshop&&partnerWorkshopTargetBusy_)throw Error('Đang cập nhật Target Workshop. Vui lòng đợi.');
+  if(workshop)partnerWorkshopTargetBusy_=true;
+  try{await savePartnerTrainingTargetData_(camp,full,rows);}
+  finally{if(workshop)partnerWorkshopTargetBusy_=false;}
   await renderTargetTable();
   const msgAfter=document.getElementById('partnerTrainingTargetImportMsg');
   if(msgAfter){
@@ -19405,22 +19594,33 @@ function downloadPartnerTrainingTargetSample_(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='TARGET_Hub_Workshop_Doi_Tac.xlsx';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 }
-function renderPartnerTrainingTargetSection_(camp){
+function renderPartnerTrainingTargetSection_(camp,savedRows=[],readError=''){
   const box=document.getElementById('partnerTrainingTargetSectionBox');
   if(!box) return;
   if(!camp || !isPartnerTrainingTargetCampaign_(camp)){ box.style.display='none'; box.innerHTML=''; return; }
-  const canEdit=isAdmin() && !camp.targetLocked;
+  const workshop=isPartnerWorkshopTarget_(camp);
+  const canEdit=isAdmin()&&!camp.targetLocked&&(!workshop||(!monthLocked&&!readError));
+  const regions=workshop?partnerWorkshopCentralAreas_():[];
+  const classes=workshop?savedRows.filter(row=>row&&typeof row==='object').map(row=>partnerWorkshopClassRow_(row,regions)).filter(Boolean):[];
+  const sourceId=classes.find(row=>row.sourceCampaignId)?.sourceCampaignId||workshopSourceId_(camp.otrId);
   box.style.display='';
   box.innerHTML=`<div class="cfg-card" style="margin-top:14px;">
     <h3>Import Target ${campaignSubtype(camp)==='hub'?'Hub':'Workshop'} Đối tác theo Khu vực</h3>
+    ${workshop&&isAdmin()?`<form id="partnerWorkshopTargetOtrainingForm" novalidate style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:12px;">
+      <label for="partnerWorkshopTargetOtrainingId" style="display:grid;gap:4px;">ID chiến dịch oTraining
+        <input id="partnerWorkshopTargetOtrainingId" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="VD 26" value="${escapeHtml(sourceId)}" style="width:126px;max-width:100%;" ${canEdit?'':'disabled'}>
+      </label>
+      <button class="primary" type="submit" id="partnerWorkshopTargetOtrainingBtn" ${canEdit?'':'disabled'}>Cập nhật target từ oTraining</button>
+    </form>`:''}
     <p class="section-desc" style="margin-bottom:10px;">Hệ thống tự nhóm theo <strong>Tên khu vực</strong>, không phân biệt có dấu/không dấu (ví dụ <strong>Đà Nẵng = DA NANG</strong>). Mỗi dòng = 1 buổi; Số học viên lấy từ cột <strong>target_students</strong>.</p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
       <input type="file" id="partnerTrainingTargetImportInput" accept=".xlsx,.xls" ${canEdit?'':'disabled'}>
       ${isAdmin()?`<button class="secondary admin-only-gsheet" id="partnerTrainingTargetSheetLinkBtn" type="button" ${canEdit?'':'disabled'}>🔗 Cập nhật từ Google Sheet</button>`:''}
       <button class="secondary" id="downloadPartnerTrainingTargetTemplateBtn" type="button">⬇ Tải file mẫu</button>
-      <span class="save-msg" id="partnerTrainingTargetImportMsg" style="display:none;"></span>
+      <span class="save-msg" id="partnerTrainingTargetImportMsg" role="status" style="display:none;"></span>
     </div>
-  </div>`;
+  </div>${workshop?partnerWorkshopTargetListHtml_(classes,readError):''}`;
+  if(workshop)bindPartnerWorkshopTargetOtraining_(box,camp,readError);
   const input=document.getElementById('partnerTrainingTargetImportInput');
   if(input) input.addEventListener('change',async e=>{
     const file=e.target.files?.[0]; if(!file) return;
@@ -19433,10 +19633,9 @@ function renderPartnerTrainingTargetSection_(camp){
   });
   const dl=document.getElementById('downloadPartnerTrainingTargetTemplateBtn');
   if(dl) dl.addEventListener('click',downloadPartnerTrainingTargetSample_);
-  attachGoogleSheetButton_('partnerTrainingTargetSheetLinkBtn','partnerTrainingTargetImportMsg',null,async wb=>processPartnerTrainingTargetWorkbook_(wb,camp));
+  if(canEdit||!workshop)attachGoogleSheetButton_('partnerTrainingTargetSheetLinkBtn','partnerTrainingTargetImportMsg',null,async wb=>processPartnerTrainingTargetWorkbook_(wb,camp));
 }
 
-let workshopTargetRows=[];
 function normalizeWorkshopTrainerName_(name){
   return String(name||'')
     .replace(/_x[0-9a-f]{4}_/ig,'')
@@ -19448,118 +19647,246 @@ function workshopNumber_(v){
   const s=String(v??'').trim().replace(/\s/g,'').replace(',','.');
   const n=Number(s); return Number.isFinite(n)?n:0;
 }
-async function processWorkshopTargetWorkbook_(wb, camp){
-  const msg=document.getElementById('workshopTargetImportMsg');
-  const ws=wb.Sheets[wb.SheetNames[0]];
-  if(!ws) throw new Error('Không tìm thấy sheet dữ liệu Workshop.');
-  const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
-  if(!rows.length) throw new Error('Sheet Workshop không có dữ liệu.');
+function isWorkshopNoiboTarget_(camp){
+  return camp?.group==='noibo'&&campaignSubtype(camp)==='workshop';
+}
+const workshopTargetRowsKey_=id=>'workshopTargetRows:'+id;
+const workshopTargetAllocationsKey_=id=>'workshopTargets:'+id;
+const workshopSourceId_=value=>/^[1-9]\d{0,11}$/.test(String(value??'').trim())?String(value).trim():'';
+let workshopTargetSaving_=false;
 
-  const required=['Trainer đứng lớp','HV dự kiến'];
-  const first=rows[0]||{};
-  const missing=required.filter(h=>!(h in first));
-  if(missing.length) throw new Error('Thiếu cột bắt buộc: '+missing.join(', ')+'.');
+function workshopTargetContext_(camp){
+  const owner=frequencyTargetOwner_();
+  const selection=document.getElementById('targetCampaignSelect')?.value;
+  return ()=>owner===frequencyTargetOwner_()&&currentMonth===camp.month
+    &&selection===document.getElementById('targetCampaignSelect')?.value
+    &&campaigns.some(c=>c.id===camp.id&&c.month===camp.month&&isWorkshopNoiboTarget_(c));
+}
+async function readWorkshopTargetData_(keys){
+  const values=await dbGetMulti(keys);
+  if(!keys.every(key=>Object.hasOwn(values,key)))throw Error('Chưa đọc được dữ liệu Target Workshop. Vui lòng thử lại.');
+  return values;
+}
+function workshopAllocationsFromRows_(rows){
+  if(!Array.isArray(rows))return null;
+  const totals=new Map();
+  for(const row of rows){
+    if(!row.trainerId)continue;
+    const count=totals.get(row.trainerId)||{sessions:0,students:0};
+    count.sessions++;
+    count.students+=Math.max(0,workshopNumber_(row.expectedStudents));
+    totals.set(row.trainerId,count);
+  }
+  return Object.fromEntries([...totals].map(([id,count])=>[id,{sessions:count.sessions,students:Math.round(count.students)}]));
+}
+function workshopStoredAllocations_(values,id){
+  return values[workshopTargetAllocationsKey_(id)]??workshopAllocationsFromRows_(values[workshopTargetRowsKey_(id)]);
+}
+function workshopTargetRowsFromSource_(rows,trainers,sourceCampaignId){
+  const seen=new Map(),mapped=[];
+  let blanks=0;
+  for(const [index,row] of rows.entries()){
+    if(!row||typeof row!=='object')throw Error('Dữ liệu lớp Workshop không đúng định dạng.');
+    const trainerRaw=String(row['Trainer đứng lớp']??'').trim();
+    const className=String(row['Tên lớp']??'').trim();
+    const classId=workshopSourceId_(row['ID lớp']);
+    const region=String(row['Khu vực']??'').trim();
+    const expected=workshopNumber_(row['HV dự kiến']);
+    if(sourceCampaignId&&(!className||!classId||!Number.isFinite(row['HV dự kiến'])||expected<0)){
+      throw Error('Dữ liệu oTraining thiếu ID lớp, tên lớp hoặc số học viên dự kiến. Chưa cập nhật Target.');
+    }
+    if(!trainerRaw&&!className){blanks++;continue;}
+    const fullName=workshopNoiboNameKey_(trainerRaw),looseName=workshopNoiboNameKey_(trainerRaw,true);
+    let candidates=fullName?trainers.filter(t=>workshopNoiboNameKey_(t.name)===fullName):[];
+    if(!candidates.length&&looseName)candidates=trainers.filter(t=>workshopNoiboNameKey_(t.name,true)===looseName);
+    if(candidates.length>1&&region)candidates=candidates.filter(t=>normalizeRegionLoose_(t.region)===normalizeRegionLoose_(region));
+    const trainer=candidates.length===1?candidates[0]:null;
+    const item={classId,sourceCampaignId,className,time:row['Thời gian']||'',
+      location:String(row['Địa điểm']??'').trim(),
+      trainerId:trainer?.id||'',trainerName:trainer?.name||trainerRaw,
+      region:configuredRegionFromLoose_(region)||region||trainer?.region||'',
+      expectedStudents:Math.max(0,expected),actualStudents:Math.max(0,workshopNumber_(row['HV thực tế'])),
+      status:String(row['Trạng thái']??'').trim()};
+    if(classId){
+      const signature=JSON.stringify(item);
+      if(seen.has(classId)){
+        if(seen.get(classId)!==signature)throw Error('ID lớp '+classId+' có thông tin mâu thuẫn. Vui lòng kiểm tra nguồn.');
+        continue;
+      }
+      seen.set(classId,signature);
+    }
+    mapped.push({...item,row:index+2});
+  }
+  return {rows:mapped,blanks};
+}
+/* Keep the per-campaign class plan and the existing monthly KPI in the same batch. */
+async function saveWorkshopTarget_(camp,{sourceRows,sourceId='',manualTargets},active){
+  if(!active()||!isAdmin()||!isWorkshopNoiboTarget_(camp))return;
+  if(workshopTargetSaving_)throw Error('Đang lưu Target Workshop. Vui lòng đợi.');
+  if(monthLocked||camp.targetLocked)throw Error('Target hoặc tháng đã chốt. Vui lòng mở khóa trước khi cập nhật.');
+  workshopTargetSaving_=true;
+  try{
+    const {campaigns:known}=await readWorkshopTargetData_(['campaigns']);
+    if(!active())return;
+    const monthCamps=Array.isArray(known)?known.filter(c=>c.month===camp.month&&isWorkshopNoiboTarget_(c)):[];
+    const lockKey='monthLock:'+camp.month,recordKey='records:'+camp.month;
+    const keys=['campaigns','config',lockKey,recordKey,
+      ...monthCamps.flatMap(c=>[workshopTargetRowsKey_(c.id),workshopTargetAllocationsKey_(c.id)])];
+    const fresh=await readWorkshopTargetData_(keys);
+    if(!active()||!isAdmin())return;
+    const latest=Array.isArray(fresh.campaigns)?fresh.campaigns:[];
+    const latestWorkshops=latest.filter(c=>c.month===camp.month&&isWorkshopNoiboTarget_(c));
+    const stored=latestWorkshops.find(c=>c.id===camp.id);
+    if(!stored||latestWorkshops.some(c=>!Object.hasOwn(fresh,workshopTargetRowsKey_(c.id))))throw Error('Danh sách chiến dịch đã thay đổi. Vui lòng tải lại Target.');
+    if(monthLocked||fresh[lockKey]||stored.targetLocked)throw Error('Target hoặc tháng đã chốt. Vui lòng mở khóa trước khi cập nhật.');
+    const trainers=fresh.config?.trainers;
+    if(!Array.isArray(trainers)||!trainers.length)throw Error('Chưa có danh sách Trainer để phân bổ Target.');
 
-  const agg={}; let matchedRows=0, unmatchedRows=0, blankRows=0;
-  workshopTargetRows=rows.map((row,idx)=>{
-    const trainerRaw=String(row['Trainer đứng lớp']||'').trim();
-    const className=String(row['Tên lớp']||'').trim();
-    if(!trainerRaw && !className){ blankRows++; return null; }
-    const norm=normalizeWorkshopTrainerName_(trainerRaw);
-    const tr=config.trainers.find(t=>normalizeWorkshopTrainerName_(t.name)===norm);
-    const hv=Math.max(0,workshopNumber_(row['HV dự kiến']));
-    if(tr){
-      matchedRows++;
-      if(!agg[tr.id]) agg[tr.id]={sessions:0,students:0};
-      agg[tr.id].sessions += 1;
-      agg[tr.id].students += hv;
-    } else unmatchedRows++;
-    return {
-      row:idx+2,
-      className,
-      time:row['Thời gian']||'',
-      location:String(row['Địa điểm']||'').trim(),
-      trainerId:tr?tr.id:'',
-      trainerName:tr?tr.name:trainerRaw,
-      region:String(row['Khu vực']||'').trim(),
-      expectedStudents:hv,
-      actualStudents:Math.max(0,workshopNumber_(row['HV thực tế'])),
-      status:String(row['Trạng thái']||'').trim()
-    };
-  }).filter(Boolean);
+    const mapped=sourceRows?workshopTargetRowsFromSource_(sourceRows,trainers,sourceId):null;
+    const plan=mapped?workshopAllocationsFromRows_(mapped.rows):manualTargets;
+    if(mapped&&!Object.keys(plan).length)throw Error('Không có lớp khớp Trainer. Vui lòng kiểm tra danh sách trên oTraining hoặc file nguồn.');
+    if(!mapped&&trainers.some(t=>!Object.hasOwn(plan,t.id)))throw Error('Danh sách Trainer đã thay đổi. Vui lòng tải lại Target.');
 
-  // Import được hiểu là bộ Target đầy đủ của chiến dịch đang chọn: Trainer không có dòng nào => Target Workshop = 0.
-  config.trainers.forEach(t=>{
-    const a=agg[t.id]||{sessions:0,students:0};
-    const rec=trainerRecord(t.id);
-    rec.wsNbBuoiTarget=Math.round(a.sessions);
-    rec.wsNbHocVienTarget=Math.round(a.students);
-    rec.wsNbKhaoSatTarget=Math.round(a.students); // Khảo sát = học viên
-    rec.updatedAt=new Date().toISOString();
-  });
-  await dbSet('workshopTargetRows:'+camp.id, workshopTargetRows);
-  await dbSet('records:'+currentMonth, records);
-  renderTargetTable();
-  renderKpiAll();
-
-  if(msg){
-    const totalSessions=Object.values(agg).reduce((s,a)=>s+a.sessions,0);
-    const totalStudents=Object.values(agg).reduce((s,a)=>s+a.students,0);
-    msg.style.display='block';
-    msg.style.color=unmatchedRows?'var(--amber)':'var(--green-ok)';
-    msg.textContent=`✅ Đã cập nhật Target Workshop: ${totalSessions} buổi · ${Math.round(totalStudents)} học viên · ${Math.round(totalStudents)} khảo sát. Khớp Trainer: ${matchedRows} dòng${unmatchedRows?` · Không khớp Trainer: ${unmatchedRows} dòng`:''}${blankRows?` · Bỏ qua dòng trống: ${blankRows}`:''}.`;
+    const allPlans=latestWorkshops.map(c=>c.id===camp.id?plan:workshopStoredAllocations_(fresh,c.id));
+    const nextRecords=structuredClone(fresh[recordKey]||{});
+    const updatedAt=new Date().toISOString();
+    for(const tr of trainers){
+      const rec=nextRecords[tr.id]||(nextRecords[tr.id]=emptyRecord());
+      rec.wsNbBuoiTarget=allPlans.reduce((sum,p)=>sum+(Number(p?.[tr.id]?.sessions)||0),0);
+      rec.wsNbHocVienTarget=allPlans.reduce((sum,p)=>sum+(Number(p?.[tr.id]?.students)||0),0);
+      rec.wsNbKhaoSatTarget=rec.wsNbHocVienTarget;
+      rec.updatedAt=updatedAt;
+    }
+    const nextCampaigns=manualTargets?latest.map(c=>c.id===camp.id?{...c,targetLocked:true}:c):latest;
+    const entries=[[workshopTargetAllocationsKey_(camp.id),plan],[recordKey,nextRecords]];
+    if(mapped)entries.push([workshopTargetRowsKey_(camp.id),mapped.rows]);
+    if(manualTargets)entries.push(['campaigns',nextCampaigns]);
+    await saveCampaignData_(entries);
+    if(!active())return;
+    records=nextRecords;
+    campaigns=nextCampaigns;
+    return {mapped,plan};
+  }finally{
+    workshopTargetSaving_=false;
   }
 }
-function renderWorkshopTargetSection_(camp){
+async function updateWorkshopTargetRows_(rows,camp,sourceId,active){
+  if(!rows.length)throw Error('Chưa có lớp Workshop trong nguồn. Vui lòng kiểm tra ID chiến dịch hoặc file.');
+  const result=await saveWorkshopTarget_(camp,{sourceRows:rows,sourceId},active);
+  if(!result)return;
+  const {mapped,plan}=result;
+  const matched=mapped.rows.filter(row=>row.trainerId).length;
+  const unmatched=mapped.rows.length-matched;
+  const students=Object.values(plan).reduce((sum,value)=>sum+value.students,0);
+  if(document.getElementById('targetCampaignSelect')?.value===camp.id){
+    await renderTargetTable();
+    if(active())campaignUpdateMessage_('workshopTargetImportMsg',
+      `Đã cập nhật ${matched} buổi · ${students} học viên${sourceId?' từ oTraining (ID '+sourceId+')':''}.${unmatched?' '+unmatched+' lớp chưa khớp Trainer.':''}${mapped.blanks?' Bỏ qua '+mapped.blanks+' dòng trống.':''}`,
+      unmatched?'var(--amber)':'var(--green-ok)');
+  }
+  if(active())renderKpiAll();
+}
+async function processWorkshopTargetWorkbook_(wb,camp,active=workshopTargetContext_(camp)){
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  if(!ws)throw Error('Không tìm thấy sheet dữ liệu Workshop.');
+  const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+  if(!rows.length)throw Error('Sheet Workshop không có dữ liệu.');
+  const missing=['Trainer đứng lớp','HV dự kiến'].filter(header=>!Object.hasOwn(rows[0],header));
+  if(missing.length)throw Error('Thiếu cột bắt buộc: '+missing.join(', ')+'.');
+  await updateWorkshopTargetRows_(rows,camp,'',active);
+}
+async function saveManualWorkshopTarget_(camp){
+  const active=workshopTargetContext_(camp);
+  const plan=Object.fromEntries(config.trainers.map(t=>[t.id,{sessions:0,students:0}]));
+  const status=document.getElementById('targetSaveMsg');
+  const say=(message,color)=>{status.textContent=message;status.style.display='block';status.style.color=color;};
+  try{
+    for(const input of document.querySelectorAll('#targetTableBody .target-input')){
+      const count=Number(input.value);
+      if(!Number.isSafeInteger(count)||count<0)throw Error('Target Workshop phải là số nguyên không âm.');
+      plan[input.dataset.trainer][input.dataset.metric==='wsNbBuoi'?'sessions':'students']=count;
+    }
+    if(!await saveWorkshopTarget_(camp,{manualTargets:plan},active))return;
+    await renderTargetTable();
+    if(active())say('Đã lưu Target Workshop cho chiến dịch và khóa các ô chỉ tiêu.','var(--green-ok)');
+    if(active())renderKpiAll();
+  }catch(error){if(active())say(error.message,'var(--red)');}
+}
+function renderWorkshopTargetSection_(camp,rows,readError){
   const box=document.getElementById('workshopTargetSectionBox');
-  if(!box) return;
-  const canEdit=isAdmin();
+  if(!box)return;
+  const canEdit=isAdmin()&&!monthLocked&&!camp.targetLocked&&!readError;
+  const sourceId=rows.find(row=>workshopSourceId_(row.sourceCampaignId))?.sourceCampaignId||workshopSourceId_(camp.otrId);
+  const disabled=canEdit?'':'disabled';
   box.innerHTML=`
     <h3 class="kpi-section-title">Import Target Nội bộ — Workshop</h3>
     <div class="form-card" style="max-width:none;margin-bottom:14px;">
-      <p class="section-desc" style="margin-bottom:10px;">Dùng đúng mẫu lịch Workshop: <strong>Tên lớp, Thời gian, Địa điểm, Trainer đứng lớp, Khu vực, HV dự kiến, HV thực tế, Trạng thái</strong>. Hệ thống tự map theo <strong>Trainer đứng lớp</strong>: <strong>Số buổi = số lớp</strong>, <strong>Số học viên = tổng HV dự kiến</strong>, và <strong>Số khảo sát = Số học viên</strong>.</p>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <input type="file" id="workshopTargetImportInput" accept=".xlsx,.xls" ${canEdit?'':'disabled'}>
-        ${isAdmin()?`<button class="secondary admin-only-gsheet" id="workshopTargetSheetLinkBtn" type="button" ${canEdit?'':'disabled'}>🔗 Cập nhật từ Google Sheet</button>`:''}
+      ${isAdmin()?`<form id="workshopTargetOtrainingForm" novalidate style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:12px;">
+        <label for="workshopTargetOtrainingId" style="display:grid;gap:4px;">ID chiến dịch oTraining
+          <input id="workshopTargetOtrainingId" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="VD 26" value="${escapeHtml(sourceId)}" style="width:126px;max-width:100%;" ${disabled}>
+        </label>
+        <button class="primary" id="workshopTargetOtrainingBtn" type="submit" ${disabled}>Cập nhật target từ oTraining</button>
+      </form>`:''}
+      <p class="section-desc" style="margin-bottom:10px;">Target theo <strong>Trainer đứng lớp</strong>. Mỗi lớp tính một buổi, số học viên lấy theo <strong>HV dự kiến</strong>.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="file" id="workshopTargetImportInput" accept=".xlsx,.xls" ${disabled}>
+        ${isAdmin()?`<button class="secondary admin-only-gsheet" id="workshopTargetSheetLinkBtn" type="button" ${disabled}>🔗 Cập nhật từ Google Sheet</button>`:''}
         <button class="secondary" id="downloadWorkshopTargetTemplateBtn" type="button">⬇ Tải data mẫu</button>
-        <span class="save-msg" id="workshopTargetImportMsg" style="display:none;"></span>
       </div>
-    </div>`;
-
-  const input=document.getElementById('workshopTargetImportInput');
-  if(input) input.addEventListener('change',async(e)=>{
-    if(!isAdmin()) return;
-    const file=e.target.files[0]; if(!file) return;
-    const msg=document.getElementById('workshopTargetImportMsg');
-    if(msg){ msg.style.display='block'; msg.style.color='var(--muted)'; msg.textContent='⏳ Đang xử lý file Target Workshop...'; }
+      <p class="save-msg" id="workshopTargetImportMsg" role="status" style="display:none;margin-bottom:0;"></p>
+    </div>
+    <h3 class="kpi-section-title">Danh sách lớp dùng để tính Target</h3>
+    ${rows.length?`<div class="table-scroll"><table id="workshopTargetClassTable"><thead><tr><th>Tên lớp</th><th>Trainer</th><th>Khu vực</th><th>HV dự kiến</th><th>Trạng thái</th></tr></thead>
+      <tbody>${rows.map(row=>`<tr><td><strong>${escapeHtml(row.className||'—')}</strong><div class="section-desc">${escapeHtml([row.classId?'ID '+row.classId:'',row.time?workshopNoiboTime_(row.time):'',row.location].filter(Boolean).join(' · '))}</div></td>
+        <td>${escapeHtml(row.trainerName||'—')}${row.trainerId?'':' <span class="pill pill-warn">Chưa khớp</span>'}</td><td>${escapeHtml(row.region||'—')}</td><td>${Math.max(0,workshopNumber_(row.expectedStudents))}</td><td>${escapeHtml(row.status||'—')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${readError?'Chưa tải được danh sách lớp.':'Chưa có lớp Target cho chiến dịch này.'}</div>`}`;
+  const table=box.querySelector('#workshopTargetClassTable');
+  if(table&&!mobileRecordType_(table))syncMobileAdminTables_();
+  else if(table)syncCompactPgRows_(table);
+  const active=workshopTargetContext_(camp);
+  const status=(message,color)=>{if(active())campaignUpdateMessage_('workshopTargetImportMsg',message,color);};
+  if(readError)status(readError,'var(--red)');
+  else if(isAdmin()&&monthLocked)status('Tháng đã chốt.');
+  else if(isAdmin()&&camp.targetLocked)status('Bấm “Sửa Target” để cập nhật danh sách lớp.');
+  const form=box.querySelector('#workshopTargetOtrainingForm');
+  if(form)form.onsubmit=async event=>{
+    event.preventDefault();
+    const idInput=form.querySelector('#workshopTargetOtrainingId'),button=form.querySelector('button');
+    if(!active()||!canEdit||button.disabled||!isAdmin())return;
+    const id=workshopSourceId_(idInput.value);
+    if(!id){status('Nhập ID chiến dịch oTraining hợp lệ.','var(--red)');idInput.focus();return;}
+    idInput.disabled=button.disabled=true;
+    status('Đang tải lớp từ oTraining…');
     try{
-      const buf=await file.arrayBuffer();
-      const wb=XLSX.read(buf,{type:'array',cellDates:true});
-      await processWorkshopTargetWorkbook_(wb,camp);
-    }catch(err){
-      if(msg){ msg.style.display='block'; msg.style.color='var(--red)'; msg.textContent=formatImportFileError_(err,'mẫu Target Workshop (Trainer đứng lớp, HV dự kiến...)'); }
-    }
-    e.target.value='';
-  });
-
-  attachGoogleSheetButton_('workshopTargetSheetLinkBtn','workshopTargetImportMsg',['Data'],async(wb)=>{
-    await processWorkshopTargetWorkbook_(wb,camp);
-  });
-
-  const downloadBtn=document.getElementById('downloadWorkshopTargetTemplateBtn');
-  if(downloadBtn) downloadBtn.addEventListener('click',()=>{
+      const classes=await fetchWorkshopNoibo_(camp,id);
+      if(active())await updateWorkshopTargetRows_(classes,camp,id,active);
+    }catch(error){status(error.message||'Chưa cập nhật được Target Workshop.','var(--red)');}
+    finally{if(form.isConnected)idInput.disabled=button.disabled=false;}
+  };
+  const fileInput=box.querySelector('#workshopTargetImportInput');
+  if(fileInput)fileInput.onchange=async ()=>{
+    const file=fileInput.files[0];
+    if(!file||!canEdit||!isAdmin()||!active())return;
+    status('Đang xử lý file Target Workshop…');
+    try{
+      const buffer=await file.arrayBuffer();
+      if(active())await processWorkshopTargetWorkbook_(XLSX.read(buffer,{type:'array',cellDates:true}),camp,active);
+    }catch(error){status(formatImportFileError_(error,'mẫu Target Workshop'),'var(--red)');}
+    finally{fileInput.value='';}
+  };
+  if(canEdit)attachGoogleSheetButton_('workshopTargetSheetLinkBtn','workshopTargetImportMsg',['Data'],wb=>processWorkshopTargetWorkbook_(wb,camp,active));
+  box.querySelector('#downloadWorkshopTargetTemplateBtn').onclick=()=>{
     const headers=['Tên lớp','Thời gian','Địa điểm','Trainer đứng lớp','Khu vực','HV dự kiến','HV thực tế','Trạng thái'];
     const sampleRows=[
       ['MT - BÌNH ĐỊNH - PHÚ YÊN - 24/09 - 13H00 - 17H00','24/09/2026 13:00','Offline: BON CF','Đặng Anh Đô','BINH DINH',22,0,'Plan'],
       ['MT - DA NANG - Đà Nẵng - 23/09 - 09:00 - Offline','23/09/2026 09:00','Offline: VP OPPO Đà Nẵng - 685 Ngô Quyền','ÔNG VĂN VINH','DA NANG',20,0,'Plan'],
-      ['MIỀN TRUNG - TÂY NGUYÊN - GIA LAI - 23/09/2026','23/09/2026 08:30','Offline: VP OPPO','NGUYỄN VĂN VIỄN','TAY NGUYEN',12,0,'Plan']
+      ['MIỀN TRUNG - TÂY NGUYÊN - GIA LAI - 23/09/2026','23/09/2026 08:30','Offline: VP OPPO Gia Lai','NGUYỄN VĂN VIỄN','TAY NGUYEN',12,0,'Plan']
     ];
     const ws=XLSX.utils.aoa_to_sheet([headers,...sampleRows]);
     ws['!cols']=[{wch:42},{wch:20},{wch:42},{wch:24},{wch:16},{wch:14},{wch:14},{wch:14}];
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,'Data');
     XLSX.writeFile(wb,'Mau_Import_Target_Workshop_Noi_Bo.xlsx');
-  });
+  };
 }
 
 /* ============ KẾT QUẢ WORKSHOP (Nội bộ) — import tiến độ theo lịch lớp ============
@@ -19635,7 +19962,7 @@ function workshopNoiboSurvey_(person){
 }
 async function exportWorkshopNoiboPeople_(row,button){
   const owner=String(session?.userId||session?.username),month=currentMonth;
-  const allowed=()=>owner===String(session?.userId||session?.username) && currentMonth===month && row?.camp?.month===month && (isAdmin()||isTrainer()) && workshopNoiboVisible_(row);
+  const allowed=()=>owner===String(session?.userId||session?.username) && currentMonth===month && row?.camp?.month===month && workshopNoiboCampaign_()?.id===row?.camp?.id && (isAdmin()||isTrainer()) && workshopNoiboVisible_(row);
   if(!allowed())return;
   if(button?.dataset.busy)return;
   const campaignId=String(row.sourceCampaignId||row.camp.otrId||''),classId=String(row.classId||'');
@@ -19673,16 +20000,120 @@ async function exportWorkshopNoiboPeople_(row,button){
   }catch(e){if(allowed())show(e.message||'Không xuất được Excel. Hãy thử lại.','var(--red)');}
   finally{if(button?.isConnected){delete button.dataset.busy;button.disabled=!(isAdmin()||isTrainer());button.textContent=label;}}
 }
-async function renderWorkshopNoiboList_(){
-  const box=document.getElementById('workshopNoiboListBox'),month=currentMonth;
-  if(!box) return;
-  const camps=campaigns.filter(c=>c.month===month && c.group==='noibo' && campaignSubtype(c)==='workshop');
-  const snapshots=await dbGetMulti(camps.map(c=>'workshopActualRows:'+c.id));
-  if(!box.isConnected || currentMonth!==month) return;
-  const rows=camps.flatMap(c=>(Array.isArray(snapshots['workshopActualRows:'+c.id])?snapshots['workshopActualRows:'+c.id]:[]).map(r=>{
+const workshopNoiboSelection_=new Map();
+const workshopNoiboViewMode_=new Map();
+function workshopNoiboCampaigns_(){
+  return campaignsForGroupMonth('noibo').filter(c=>campaignSubtype(c)==='workshop');
+}
+function workshopNoiboCampaign_(){
+  const list=workshopNoiboCampaigns_();
+  return list.find(c=>c.id===workshopNoiboSelection_.get(currentMonth))||list[0];
+}
+function workshopNoiboSheetKey_(camp){
+  return workshopNoiboCampaigns_()[0]?.id===camp.id?'workshopActualSheetLinkBtn':'workshopActualSheetLinkBtn-'+encodeURIComponent(camp.id);
+}
+function workshopNoiboProgressContext_(camp){
+  const owner=frequencyTargetOwner_();
+  return ()=>currentMonth===camp.month&&owner===frequencyTargetOwner_()&&workshopNoiboCampaign_()?.id===camp.id;
+}
+function workshopNoiboActuals_(rows){
+  const totals=new Map();
+  for(const row of rows){
+    if(!row.trainerId||!(row.done===true||workshopStatusDone_(row.status)))continue;
+    const count=totals.get(row.trainerId)||{sessions:0,students:0};
+    count.sessions++;
+    count.students+=Math.max(0,workshopNumber_(row.actualStudents));
+    totals.set(row.trainerId,count);
+  }
+  return totals;
+}
+async function renderWorkshopNoiboProgress_(container){
+  const list=workshopNoiboCampaigns_();
+  const camp=workshopNoiboCampaign_();
+  if(!camp){
+    container.innerHTML='<div class="empty">Chưa có chiến dịch Workshop Nội bộ trong tháng đang xem.</div>';
+    return;
+  }
+  container.innerHTML=list.length>1?`<div class="scope-filters">
+    <label for="workshopNoiboCampaignSelect" class="scope-label">Chiến dịch Workshop Nội bộ</label>
+    <select id="workshopNoiboCampaignSelect" style="min-width:0;max-width:100%;">
+      ${list.map(c=>`<option value="${escapeHtml(String(c.id))}">${escapeHtml(c.name)}</option>`).join('')}
+    </select>
+  </div><div id="workshopNoiboCampaignProgress"></div>`:
+    `<div class="campaign-context">Chiến dịch Workshop Nội bộ · <strong>${escapeHtml(camp.name)}</strong></div><div id="workshopNoiboCampaignProgress"></div>`;
+  const scope=container.querySelector('#workshopNoiboCampaignProgress');
+  const selector=container.querySelector('#workshopNoiboCampaignSelect');
+  const month=currentMonth;
+  const owner=frequencyTargetOwner_();
+  let viewVersion=0;
+  const renderSelection=async selected=>{
+    const version=++viewVersion;
+    const active=()=>scope.isConnected&&version===viewVersion&&month===currentMonth&&owner===frequencyTargetOwner_()
+      &&workshopNoiboCampaign_()?.id===selected.id;
+    scope.innerHTML='<div class="empty" role="status">Đang tải tiến độ Workshop…</div>';
+    const targetKey=workshopTargetAllocationsKey_(selected.id),classesKey=workshopTargetRowsKey_(selected.id);
+    const actualKey='workshopActualRows:'+selected.id;
+    let snapshot;
+    try{snapshot=await readWorkshopTargetData_([targetKey,classesKey,actualKey]);}
+    catch(error){if(active())scope.textContent=error.message;return;}
+    if(!active())return;
+    const plan=workshopStoredAllocations_(snapshot,selected.id);
+    const actualRows=Array.isArray(snapshot[actualKey])?snapshot[actualKey]:null;
+    const actuals=actualRows?workshopNoiboActuals_(actualRows):null;
+    const single=list.length===1;
+    const metricValue=(trainerId,key,kind)=>{
+      const field=key==='wsNbBuoi'?'sessions':'students';
+      if(kind==='Target'&&plan)return Number(plan[trainerId]?.[field])||0;
+      if(kind==='Actual'&&actuals)return actuals.get(trainerId)?.[field]||0;
+      const legacy=single?records[trainerId]?.[key+kind]:null;
+      return legacy==null?null:Number(legacy)||0;
+    };
+    const metrics=metricsOf('noibo','workshop');
+    const card=(m)=>{
+      const own=topScopeTrainers();
+      const a=sumSimpleProgress_(own,m.key,'Actual',metricValue);
+      const t=sumSimpleProgress_(own,m.key,'Target',metricValue);
+      const p=a===null||t===null?null:pct(a,t),st=statusClass(p);
+      return `<div class="kpi-card"><div class="label">${escapeHtml(m.label)}</div><div class="value ${st.status}">${p===null?'—':p+'%'}</div><div class="frac">${a??'—'} / ${t??'—'}</div></div>`;
+    };
+    scope.innerHTML=`<div id="workshopNoiboSummary" class="kpi-row cols-${metrics.length}">${metrics.map(card).join('')}</div>
+      <h3 class="kpi-section-title">Tiến độ Workshop — ${monthLabel(month)}</h3>
+      <div class="scope-filters"><label for="simpleProgressViewMode-noibo-workshop" class="scope-label">Xem theo</label>
+        <select id="simpleProgressViewMode-noibo-workshop"><option value="trainer">Trainer</option><option value="region">Khu vực</option></select>
+      </div>
+      <div id="simpleProgressBox-noibo-workshop"></div>
+      <div id="workshopActualImportBox"></div><div id="workshopNoiboListBox"></div>`;
+    const mode=scope.querySelector('#simpleProgressViewMode-noibo-workshop');
+    const table=scope.querySelector('#simpleProgressBox-noibo-workshop');
+    mode.value=workshopNoiboViewMode_.get(month)||'trainer';
+    const renderTable=()=>{
+      workshopNoiboViewMode_.set(month,mode.value);
+      table.innerHTML=renderSimpleProgressTable_('noibo','workshop',metrics,mode.value,metricValue);
+    };
+    mode.onchange=renderTable;
+    renderTable();
+    renderWorkshopActualImportBox_(selected);
+    renderWorkshopNoiboList_(selected,actualRows||[]);
+  };
+  if(selector){
+    selector.value=camp.id;
+    selector.onchange=async ()=>{
+      const selected=list.find(c=>c.id===selector.value);
+      if(!selected||month!==currentMonth||owner!==frequencyTargetOwner_())return;
+      workshopNoiboSelection_.set(month,selected.id);
+      await renderSelection(selected);
+    };
+  }
+  await renderSelection(camp);
+}
+
+function renderWorkshopNoiboList_(camp,actualRows){
+  const box=document.getElementById('workshopNoiboListBox');
+  if(!box)return;
+  const rows=actualRows.map(r=>{
     const tr=config.trainers.find(t=>t.id===r.trainerId);
-    return {...r,region:configuredRegionFromLoose_(r.region)||tr?.region||r.region||'',camp:c};
-  })).filter(workshopNoiboVisible_);
+    return {...r,region:configuredRegionFromLoose_(r.region)||tr?.region||r.region||'',camp};
+  }).filter(workshopNoiboVisible_);
   box.innerHTML=`<h3 class="kpi-section-title">Danh sách Workshop Nội bộ</h3><div id="workshopNoiboListInner"></div>`;
   const inner=box.querySelector('#workshopNoiboListInner');
   if(!rows.length){inner.innerHTML='<div class="empty">Chưa có Workshop trong phạm vi đang xem. Cập nhật từ hệ thống hoặc nhập file kết quả ở trên.</div>';return;}
@@ -19733,7 +20164,7 @@ async function openWorkshopNoiboPeople_(row){
   const campaignId=String(row.sourceCampaignId||row.camp.otrId||''),classId=String(row.classId||'');
   const owner=String(session?.userId||session?.username);
   const key=owner+':'+row.camp.id+':'+classId;
-  const active=()=>ov.isConnected && owner===String(session?.userId||session?.username) && currentMonth===row.camp.month && workshopNoiboVisible_(row);
+  const active=()=>ov.isConnected && owner===String(session?.userId||session?.username) && currentMonth===row.camp.month && workshopNoiboCampaign_()?.id===row.camp.id && workshopNoiboVisible_(row);
   const render=payload=>{
     if(!active())return;
     const people=payload.people||[];
@@ -19765,14 +20196,15 @@ async function openWorkshopNoiboPeople_(row){
     else{dataBox.innerHTML='<div class="empty">Chưa có danh sách học viên đã lưu.</div>';msg.textContent=!classId?'Cập nhật Workshop từ hệ thống để bổ sung ID lớp.':monthLocked?'Tháng đã khóa.':'Chưa có quyền/kết nối để cập nhật lớp này.';}
   }
 }
-let workshopActualRows=[];
 function workshopStatusDone_(v){
   const s=String(v||'').trim().toLowerCase();
   return s==='done' || s==='hoàn thành' || s==='hoan thanh' || s==='completed' || s==='complete';
 }
 async function processWorkshopActualWorkbook_(wb, camp, options={}){
-  const msg=document.getElementById('workshopActualImportMsg');
-  const stillCurrent=campaignUpdateContext_(camp,'otrWsCampaignId');
+  const stillCurrent=options.active||workshopNoiboProgressContext_(camp);
+  const allowed=()=>stillCurrent()&&!monthLocked&&(isAdmin()||(isTrainer()&&options.scopeRegion&&
+    normalizeRegionLoose_(options.scopeRegion)===normalizeRegionLoose_(session.region)));
+  if(!allowed())throw Error('Chiến dịch hoặc quyền cập nhật Workshop đã thay đổi.');
   const ws=wb.Sheets[wb.SheetNames[0]];
   if(!ws) throw new Error('Không tìm thấy sheet dữ liệu kết quả Workshop.');
   const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
@@ -19783,20 +20215,15 @@ async function processWorkshopActualWorkbook_(wb, camp, options={}){
   const missing=rows.length?required.filter(h=>!(h in first)):[];
   if(missing.length) throw new Error('Thiếu cột bắt buộc: '+missing.join(', ')+'.');
 
-  let outsideRows=[];
-  if(options.scopeRegion){
-    const key='workshopActualRows:'+camp.id;
-    let previous;
-    if(!SUPABASE_URL)previous=await dbGet(key);
-    else{
-      const res=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?key=eq.${encodeURIComponent(key)}&select=value`,{headers:SUPA_HEADERS_});
-      if(!res.ok)throw Error('Không đọc được danh sách lớp hiện tại; chưa lưu cập nhật.');
-      const stored=await res.json();previous=stored[0]?.value||[];
-    }
-    outsideRows=(Array.isArray(previous)?previous:[]).filter(r=>normalizeRegionLoose_(r.region)!==normalizeRegionLoose_(options.scopeRegion));
-  }
+  const rowKey='workshopActualRows:'+camp.id,recordKey='records:'+camp.month,lockKey='monthLock:'+camp.month;
+  const monthWorkshops=workshopNoiboCampaigns_();
+  const values=await readWorkshopTargetData_([recordKey,lockKey,...monthWorkshops.map(c=>'workshopActualRows:'+c.id)]);
+  if(!allowed()||values[lockKey])throw Error('Chiến dịch hoặc quyền cập nhật Workshop đã thay đổi.');
+  const previous=values[rowKey];
+  if(previous!==null&&!Array.isArray(previous))throw Error('Danh sách lớp đã lưu chưa đúng định dạng.');
+  const scoped=normalizeRegionLoose_(options.scopeRegion);
+  const outsideRows=scoped?(previous||[]).filter(r=>normalizeRegionLoose_(r.region||trainerOf(r.trainerId)?.region)!==scoped):[];
 
-  if(!stillCurrent())throw Error('Đã đổi tháng hoặc tài khoản. Đã dừng cập nhật Workshop.');
   const agg={}; let matchedRows=0, unmatchedRows=0, blankRows=0, doneRows=0, planRows=0;
   const incomingRows=rows.map((row,idx)=>{
     const trainerRaw=String(row['Trainer đứng lớp']||'').trim();
@@ -19835,21 +20262,27 @@ async function processWorkshopActualWorkbook_(wb, camp, options={}){
       updatedAt:new Date().toISOString()
     };
   }).filter(Boolean);
-  const nextRows=[...outsideRows,...incomingRows],nextRecords=JSON.parse(JSON.stringify(records));
-
-  // File import được coi là trạng thái hiện tại đầy đủ của chiến dịch: Trainer không có lớp Done => Actual = 0.
+  const nextRows=[...outsideRows,...incomingRows.filter(row=>!scoped||normalizeRegionLoose_(row.region)===scoped)];
+  const nextRecords=structuredClone(values[recordKey]||{});
+  const allRows=monthWorkshops.flatMap(c=>{
+    const source=c.id===camp.id?nextRows:values['workshopActualRows:'+c.id];
+    return Array.isArray(source)?source:[];
+  });
+  const monthly=workshopNoiboActuals_(allRows);
   config.trainers.forEach(t=>{
-    if(options.scopeRegion && normalizeRegionLoose_(t.region)!==normalizeRegionLoose_(options.scopeRegion))return;
-    const a=agg[t.id]||{sessions:0,students:0};
+    if(scoped&&normalizeRegionLoose_(t.region)!==scoped)return;
+    const total=monthly.get(t.id)||{sessions:0,students:0};
     const rec=nextRecords[t.id]||(nextRecords[t.id]=emptyRecord());
-    rec.wsNbBuoiActual=Math.round(a.sessions);
-    rec.wsNbHocVienActual=Math.round(a.students);
+    rec.wsNbBuoiActual=total.sessions;
+    rec.wsNbHocVienActual=Math.round(total.students);
     rec.updatedAt=new Date().toISOString();
   });
-  await saveCampaignData_([['workshopActualRows:'+camp.id,nextRows],['records:'+camp.month,nextRecords]]);
-  workshopActualRows=nextRows;records=nextRecords;
-
-  renderKpiCategory('noibo');
+  if(!allowed())throw Error('Chiến dịch hoặc quyền cập nhật Workshop đã thay đổi.');
+  await saveCampaignData_([[rowKey,nextRows],[recordKey,nextRecords]]);
+  if(!allowed())return;
+  records=nextRecords;
+  await renderKpiCategory('noibo');
+  if(!allowed())return;
   const liveMsg=document.getElementById('workshopActualImportMsg');
   if(liveMsg){
     const totalStudents=Object.values(agg).reduce((sum,a)=>sum+a.students,0);
@@ -19858,28 +20291,30 @@ async function processWorkshopActualWorkbook_(wb, camp, options={}){
     liveMsg.textContent=`✅ Đã cập nhật kết quả Workshop: ${doneRows} buổi Done · ${Math.round(totalStudents)} học viên thực tế. Plan/chưa Done: ${planRows} dòng · Khớp Trainer: ${matchedRows}${unmatchedRows?` · Không khớp Trainer: ${unmatchedRows}`:''}${blankRows?` · Bỏ qua dòng trống: ${blankRows}`:''}.`;
   }
 }
-function renderWorkshopActualImportBox_(){
+function renderWorkshopActualImportBox_(camp=workshopNoiboCampaign_()){
   const box=document.getElementById('workshopActualImportBox');
   if(!box) return;
   if(!isAdmin() && !isTrainer()){ box.innerHTML=''; return; } // Viewer: ẩn; Trainer: thấy nút (ô ID ẩn)
-  const camp=campaigns.find(c=>c.month===currentMonth && c.group==='noibo' && campaignSubtype(c)==='workshop');
   if(!camp){
     box.innerHTML='<div class="empty">Chưa có chiến dịch Nội bộ - Workshop trong tháng đang xem. Hãy tạo chiến dịch trước.</div>';
     return;
   }
+  const active=workshopNoiboProgressContext_(camp);
+  const sheetKey=workshopNoiboSheetKey_(camp);
+  const writeDisabled=monthLocked?'disabled':'';
   box.innerHTML=`<div class="form-card" style="max-width:none;margin-bottom:16px;">
     <p class="section-desc" style="margin-bottom:10px;">File kết quả dùng cùng cấu trúc với file Target Workshop. <strong>Trạng thái = Done</strong> được tính là hoàn thành 1 buổi Workshop; <strong>HV thực tế</strong> của các dòng Done được cộng vào tiến độ Số học viên. Dòng còn <strong>Plan</strong> chưa tính hoàn thành.</p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
       <input type="number" id="otrWsCampaignId" placeholder="ID chiến dịch (VD 21)" style="width:180px;${isAdmin()?'':'display:none;'}" value="${escapeHtml(String((camp&&camp.otrId)||''))}">
       ${isAdmin()?`<button class="secondary otr-save-btn" data-save="wsnoibo" type="button" title="Lưu cố định ID cho tháng này">💾 Lưu</button>`:''}
-      <button class="primary" id="otrWorkshopBtn" type="button">↻ Cập nhật Workshop từ hệ thống</button>
+      <button class="primary" id="otrWorkshopBtn" type="button" ${writeDisabled}>↻ Cập nhật Workshop từ hệ thống</button>
       <span class="save-msg" id="workshopActualImportMsg" style="display:none;"></span>
     </div>
     <div class="section-desc" style="margin-bottom:8px;">Lấy trực tiếp từ otraining. Xem <strong>ID chiến dịch</strong> trong URL báo cáo (<code>campaigns/<b>&lt;ID&gt;</b>/training-classes</code>), nhập vào ô rồi bấm nút.</div>
     <details><summary style="cursor:pointer;font-size:var(--cap);color:var(--muted);">Nhập thủ công (file / Google Sheet) — chỉ dùng khi cần</summary>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
-      <input type="file" id="workshopActualImportInput" accept=".xlsx,.xls">
-      <button class="secondary admin-only-gsheet" id="workshopActualSheetLinkBtn" type="button">🔗 Cập nhật từ Google Sheet</button>
+      <input type="file" id="workshopActualImportInput" accept=".xlsx,.xls" ${writeDisabled}>
+      <button class="secondary admin-only-gsheet" id="${escapeHtml(sheetKey)}" type="button" ${writeDisabled}>🔗 Cập nhật từ Google Sheet</button>
       <button class="secondary" id="downloadWorkshopActualTemplateBtn" type="button">⬇ Tải data mẫu</button>
     </div></details>
   </div>`;
@@ -19893,16 +20328,15 @@ function renderWorkshopActualImportBox_(){
     try{
       const buf=await file.arrayBuffer();
       const wb=XLSX.read(buf,{type:'array',cellDates:true});
-      await processWorkshopActualWorkbook_(wb,camp);
+      await processWorkshopActualWorkbook_(wb,camp,{active});
     }catch(err){
       if(msg){ msg.style.display='block'; msg.style.color='var(--red)'; msg.textContent=formatImportFileError_(err,'mẫu Kết quả Workshop (Trainer đứng lớp, HV thực tế, Trạng thái...)'); }
     }
     e.target.value='';
   });
 
-  attachGoogleSheetButton_('workshopActualSheetLinkBtn','workshopActualImportMsg',['Data'],async(wb)=>{
-    await processWorkshopActualWorkbook_(wb,camp);
-  });
+  if(isAdmin()&&!monthLocked)attachGoogleSheetButton_(sheetKey,'workshopActualImportMsg',['Data'],
+    wb=>processWorkshopActualWorkbook_(wb,camp,{active}));
   const otrWsBtn=document.getElementById('otrWorkshopBtn');
   if(otrWsBtn) otrWsBtn.onclick=()=>updateWorkshopFromOtraining_(camp);
 
@@ -20362,6 +20796,22 @@ async function renderTargetTable(){
     return;
   }
   const sub = campaignSubtype(camp);
+  const isWorkshop=isWorkshopNoiboTarget_(camp);
+  const partnerWorkshop=isPartnerWorkshopTarget_(camp);
+  let partnerWorkshopRows=[],partnerWorkshopError='';
+  let workshopRows=[],workshopPlan=null,workshopReadError='';
+  if(isWorkshop){
+    const active=workshopTargetContext_(camp);
+    try{
+      const rowsKey=workshopTargetRowsKey_(camp.id),allocationKey=workshopTargetAllocationsKey_(camp.id);
+      const values=await readWorkshopTargetData_([rowsKey,allocationKey]);
+      if(values[rowsKey]!==null&&!Array.isArray(values[rowsKey]))throw Error('Danh sách lớp Target đã lưu chưa đúng định dạng.');
+      workshopRows=values[rowsKey]||[];
+      const multiple=campaigns.filter(c=>c.month===camp.month&&isWorkshopNoiboTarget_(c)).length>1;
+      workshopPlan=values[allocationKey]??(multiple?(workshopAllocationsFromRows_(workshopRows)||{}):null);
+    }catch(error){workshopReadError=error.message;}
+    if(!active())return;
+  }
   if(camp.group==='doitac'&&sub==='ftf'){await renderFtfDemoTarget_(camp);return;}
   if(camp.group==='noibo' && sub==='pgsmaster'){ await renderPgsMasterTarget_(camp); return; }
   if(document.getElementById('pgsMasterTargetBox')) document.getElementById('pgsMasterTargetBox').remove();
@@ -20371,7 +20821,19 @@ async function renderTargetTable(){
   if(sub==='ftf'){
     ftfTargetRows = (await dbGet('ftfTargetRows:'+camp.id)) || [];
   }
-  if(isPartnerTrainingTargetCampaign_(camp)){
+  if(partnerWorkshop){
+    const current=partnerWorkshopTargetContext_(camp);
+    const targetKey='partnerTrainingTargets:'+camp.id,rowsKey='partnerTrainingTargetRows:'+camp.id;
+    let targets={};
+    try{
+      const values=await readWorkshopTargetData_([targetKey,rowsKey]);
+      if(values[rowsKey]!==null&&!Array.isArray(values[rowsKey]))throw Error('Danh sách lớp Target đã lưu chưa đúng định dạng.');
+      targets=values[targetKey]||{};
+      partnerWorkshopRows=values[rowsKey]||[];
+    }catch(error){partnerWorkshopError=error.message;}
+    if(!current())return;
+    partnerTrainingTargetsCache=targets;
+  }else if(isPartnerTrainingTargetCampaign_(camp)){
     await loadPartnerTrainingTargets_(camp);
   }
   if(isFrequencyNoiboCampaign_(camp)){
@@ -20384,8 +20846,8 @@ async function renderTargetTable(){
     }
     if(scopeMonth!==currentMonth||scopeOwner!==frequencyTargetOwner_()||document.getElementById('targetCampaignSelect')?.value!==camp.id)return;
   }
-  const locked = !!camp.targetLocked;
-  document.getElementById('saveTargetBtn').disabled=false;
+  const locked = !!camp.targetLocked || ((isWorkshop||partnerWorkshop)&&monthLocked);
+  document.getElementById('saveTargetBtn').disabled=!!(workshopReadError||partnerWorkshopError);
   ctx.innerHTML = `Đang set Target cho chiến dịch: <strong>${camp.name}</strong> — Nhóm: ${CAMPAIGN_GROUP_LABELS[camp.group]} · ${campaignSubtypeLabel(camp.group, sub)} — Tháng: ${monthLabel(camp.month)}` +
     (isFrequencyNoiboCampaign_(camp) ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding:5px 9px;background:${locked?'var(--bg)':'#fff'};border:1px solid var(--line);border-radius:8px;opacity:${locked?'.55':'1'};"><strong>X lần/PG:</strong><input id="frequencyTargetXInput" type="number" min="1" step="1" value="${escapeHtml(String(frequencyTargetDraft_(camp).x??campaignFrequencyX_(camp)))}" style="width:64px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font-family:inherit;" ${(!isAdmin()||locked)?'disabled':''}><span style="font-size:8pt;color:var(--muted);">${sub==='tuvanai_checkshop'?'Tư vấn AI đạt khi Kết quả Luyện TV ≥ X lần · Target theo phạm vi đã chọn':'Target = số PG trong phạm vi đã chọn · X chỉ là ngưỡng đạt/PG'}</span></span>` : '') +
     (isPartnerTrainingTargetCampaign_(camp) ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding:5px 9px;background:${locked?'var(--bg)':'#fff'};border:1px solid var(--line);border-radius:8px;opacity:${locked?'.55':'1'};"><strong>Điểm TB khảo sát X:</strong><input id="partnerSurveyTargetXInput" type="number" min="0" max="10" step="0.1" value="${Number(camp.partnerSurveyTargetX??0)}" style="width:70px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font-family:inherit;" ${(isAdmin()&&!locked)?'':'disabled'}><span style="font-size:8pt;color:var(--muted);">Áp dụng cho tất cả Khu vực</span></span>` : '');
@@ -20412,12 +20874,15 @@ async function renderTargetTable(){
   }
 
   const autoActivePgTarget = isFrequencyNoiboCampaign_(camp);
-  const inputsEnabled = isAdmin() && !locked && !autoActivePgTarget;
+  const inputsEnabled = isAdmin() && !locked && !autoActivePgTarget && !workshopReadError;
   // Tất cả hạng mục Target đều dùng cùng luồng Lưu → Khoá/mờ → Sửa Target.
   const saveBtn = document.getElementById('saveTargetBtn');
   if(saveBtn) saveBtn.style.display = (isAdmin() && !locked) ? 'inline-block' : 'none';
   const editBtn = document.getElementById('editTargetBtn');
-  if(editBtn) editBtn.style.display = (isAdmin() && locked) ? 'inline-block' : 'none';
+  if(editBtn){
+    editBtn.style.display = (isAdmin() && locked) ? 'inline-block' : 'none';
+    editBtn.disabled=(isWorkshop||partnerWorkshop)&&monthLocked;
+  }
 
   const metricsForGroup = camp.group==='truyenthong' ? metricsOf(camp.group) : metricsOf(camp.group, sub);
   if(sub==='ftf'){
@@ -20437,12 +20902,14 @@ async function renderTargetTable(){
     ).join('') + '</tr>';
   }
 
-  // Hub / Workshop Đối tác: Target hiển thị theo Khu vực, không theo Trainer.
+  // Hub / Workshop Đối tác: Target phân bổ theo Khu vực.
   if(isPartnerTrainingTargetCampaign_(camp)){
-    const regions=visibleRegions();
+    const regions=partnerWorkshop?partnerWorkshopCentralAreas_(visibleRegions()):visibleRegions();
     const surveyX=Number(camp.partnerSurveyTargetX??0);
     const dimStyle=locked?'opacity:.5;background:var(--bg);':'';
-    if(!regions.length){
+    if(partnerWorkshopError){
+      body.innerHTML='<tr><td colspan="4" class="empty">Chưa tải được Target Workshop.</td></tr>';
+    }else if(!regions.length){
       body.innerHTML='<tr><td colspan="4" class="empty">Chưa có Khu vực trong phạm vi đang xem.</td></tr>';
     } else {
       body.innerHTML=regions.map(region=>{
@@ -20453,7 +20920,8 @@ async function renderTargetTable(){
     summaryBox.innerHTML=`Target theo Khu vực · <strong>${regions.reduce((s,r)=>s+Math.round(Number(partnerTrainingTargetsCache[r]?.sessions)||0),0)}</strong> buổi · <strong>${regions.reduce((s,r)=>s+Math.round(Number(partnerTrainingTargetsCache[r]?.students)||0),0)}</strong> học viên · Điểm TB khảo sát: <strong>${surveyX||0}</strong>`;
     const fb=document.getElementById('ftfTargetSectionBox'); if(fb){fb.style.display='none';fb.innerHTML='';}
     const wb=document.getElementById('workshopTargetSectionBox'); if(wb){wb.style.display='none';wb.innerHTML='';}
-    renderPartnerTrainingTargetSection_(camp);
+    if(partnerWorkshopError)summaryBox.textContent='';
+    renderPartnerTrainingTargetSection_(camp,partnerWorkshopRows,partnerWorkshopError);
     return;
   }
 
@@ -20532,6 +21000,8 @@ async function renderTargetTable(){
         let val;
         if(camp.group==='truyenthong' && m.key==='tt'){
           val = (camp.mediaTargetsCache && camp.mediaTargetsCache[t.id]!==undefined) ? camp.mediaTargetsCache[t.id] : (rec.ttTarget||0);
+        } else if(isWorkshop&&workshopPlan){
+          val=Number(workshopPlan[t.id]?.[m.key==='wsNbBuoi'?'sessions':'students'])||0;
         } else {
           val = rec[m.key+'Target']||0;
         }
@@ -20540,7 +21010,7 @@ async function renderTargetTable(){
     }
     return `<tr><td><strong>${t.name}</strong></td><td>${t.region||'—'}</td>${cells}</tr>`;
   }).join('');
-  if(camp.group!=='truyenthong'&&!autoActivePgTarget)await dbSet('records:'+currentMonth, records);
+  if(camp.group!=='truyenthong'&&!autoActivePgTarget&&!isWorkshop)await dbSet('records:'+currentMonth, records);
 
 
   if(sub==='ftf'){
@@ -20554,7 +21024,7 @@ async function renderTargetTable(){
   }
   const workshopBox = document.getElementById('workshopTargetSectionBox');
   if(workshopBox){
-    if(camp.group==='noibo' && sub==='workshop'){ workshopBox.style.display=''; renderWorkshopTargetSection_(camp); }
+    if(isWorkshop){ workshopBox.style.display=''; renderWorkshopTargetSection_(camp,workshopRows,workshopReadError); }
     else { workshopBox.style.display='none'; workshopBox.innerHTML=''; }
   }
   const partnerBox = document.getElementById('partnerTrainingTargetSectionBox');
@@ -20568,6 +21038,8 @@ document.getElementById('editTargetBtn').addEventListener('click', async ()=>{
   const camp = campaigns.find(c=>c.id===document.getElementById('targetCampaignSelect').value);
   if(!camp) return;
   if(camp.group==='doitac'&&campaignSubtype(camp)==='ftf'){await editFtfDemoTarget_(camp);return;}
+  if(isWorkshopNoiboTarget_(camp)&&(monthLocked||workshopTargetSaving_))return;
+  if(isPartnerWorkshopTarget_(camp)&&(monthLocked||partnerWorkshopTargetBusy_))return;
   if(frequencyTargetSaveBusy_)return;
   const beforeLocked=camp.targetLocked;
   camp.targetLocked = false;
@@ -20582,6 +21054,8 @@ document.getElementById('saveTargetBtn').addEventListener('click', async ()=>{
   const camp = campaigns.find(c=>c.id===campId);
   if(!camp) return;
   if(camp.group==='doitac'&&campaignSubtype(camp)==='ftf'){await saveFtfDemoTarget_(camp);return;}
+  if(isWorkshopNoiboTarget_(camp)){await saveManualWorkshopTarget_(camp);return;}
+  if(isPartnerWorkshopTarget_(camp)&&(monthLocked||partnerWorkshopTargetBusy_))return;
   if(isFrequencyNoiboCampaign_(camp)){await saveFrequencyTarget_(camp);return;}
   if(camp.group==='truyenthong'){
     // Chiến dịch Truyền thông: lưu Target RIÊNG theo đúng chiến dịch (mediaTargets:<campaignId>),
@@ -21368,9 +21842,12 @@ const HomeCampaignDetail=(()=>{
     notes.push('Chỉ số Coaching theo kỳ '+monthLabel(month)+', cùng nguồn đang dùng trên Home/KPI.');
    }
   }else if(camp.group==='noibo'&&sub==='workshop'){
-   const target=list('workshopTargetRows:'+id),actual=list('workshopActualRows:'+id),mine=target?.filter(r=>r.trainerId===tid),done=actual?.filter(r=>r.trainerId===tid&&(r.done===true||['DONE','HOANTHANH','COMPLETED','COMPLETE'].includes(normalize(r.status))));
-   metrics.push(cell('Số buổi',done?done.length:null,mine?mine.length:null,'buổi'),cell('Học viên',done?sum(done,'actualStudents'):null,mine?sum(mine,'expectedStudents'):null,'HV'));
-   if(!target||!actual)notes.push('Chưa có đủ Target/kết quả riêng của chiến dịch này. Không dùng số Workshop tổng của tháng để thay thế.');
+   const target=list(workshopTargetRowsKey_(id)),allocation=map(workshopTargetAllocationsKey_(id));
+   const actual=list('workshopActualRows:'+id),mine=target?.filter(r=>r.trainerId===tid),done=actual?.filter(r=>r.trainerId===tid&&(r.done===true||['DONE','HOANTHANH','COMPLETED','COMPLETE'].includes(normalize(r.status))));
+   const plannedSessions=allocation?number(allocation[tid]?.sessions??0):mine?mine.length:null;
+   const plannedStudents=allocation?number(allocation[tid]?.students??0):mine?sum(mine,'expectedStudents'):null;
+   metrics.push(cell('Số buổi',done?done.length:null,plannedSessions,'buổi'),cell('Học viên',done?sum(done,'actualStudents'):null,plannedStudents,'HV'));
+   if((!allocation&&!target)||!actual)notes.push('Chưa có đủ Target/kết quả riêng của chiến dịch này. Không dùng số Workshop tổng của tháng để thay thế.');
   }else if(camp.group==='noibo'&&['testonline','tuvanai_checkshop'].includes(sub)){
    const key=(sub==='testonline'?'frequencyProgress:':'aiCheckProgress:')+id,source=map(key);
    let target=null;
@@ -21433,7 +21910,7 @@ const HomeCampaignDetail=(()=>{
   }else notes.push('Chưa có bộ chỉ số theo chiến dịch cho hạng mục này. Vui lòng đối chiếu tại mục KPI.');
   return {metrics,notes:[...new Set(notes)],...summary(metrics)};
  }
- function keys(c){const sub=campaignSubtype(c),base=['campaigns','records:'+c.month];if(c.group==='noibo'&&sub==='pgsdev')return [...base,'pgs:'+c.month,'onoffRoster','pendingTargetAdjustments','surveyResponses:'+c.month,'surveyResponsesNew:'+c.month];if(c.group==='noibo'&&sub==='workshop')return [...base,'workshopTargetRows:'+c.id,'workshopActualRows:'+c.id];if(c.group==='noibo'&&['testonline','tuvanai_checkshop'].includes(sub))return [...base,'pgs:'+c.month,(sub==='testonline'?'frequencyProgress:':'aiCheckProgress:')+c.id];if(c.group==='doitac'&&sub==='ftf')return [...base,'ftfShopList:'+c.month];if(c.group==='doitac'&&['workshop','hub'].includes(sub))return [...base,'partnerTrainingTargets:'+c.id,'partnerTrainingActuals:'+c.id,'wsDoitacParticipants:'+c.id];if(c.group==='truyenthong')return sub==='doitac'?[...base,'shopTrainerMap','partnerList','mediaTargets:'+c.id,'mediaDoitacEmps:'+c.id]:[...base,'mediaTargets:'+c.id,'mediaResponses:'+c.id];return base;}
+ function keys(c){const sub=campaignSubtype(c),base=['campaigns','records:'+c.month];if(c.group==='noibo'&&sub==='pgsdev')return [...base,'pgs:'+c.month,'onoffRoster','pendingTargetAdjustments','surveyResponses:'+c.month,'surveyResponsesNew:'+c.month];if(c.group==='noibo'&&sub==='workshop')return [...base,workshopTargetRowsKey_(c.id),workshopTargetAllocationsKey_(c.id),'workshopActualRows:'+c.id];if(c.group==='noibo'&&['testonline','tuvanai_checkshop'].includes(sub))return [...base,'pgs:'+c.month,(sub==='testonline'?'frequencyProgress:':'aiCheckProgress:')+c.id];if(c.group==='doitac'&&sub==='ftf')return [...base,'ftfShopList:'+c.month];if(c.group==='doitac'&&['workshop','hub'].includes(sub))return [...base,'partnerTrainingTargets:'+c.id,'partnerTrainingActuals:'+c.id,'wsDoitacParticipants:'+c.id];if(c.group==='truyenthong')return sub==='doitac'?[...base,'shopTrainerMap','partnerList','mediaTargets:'+c.id,'mediaDoitacEmps:'+c.id]:[...base,'mediaTargets:'+c.id,'mediaResponses:'+c.id];return base;}
  function aggregate(results){
   const buckets=new Map();let unknown=false;
   for(const result of results){if(!result.metrics.length)unknown=true;for(const m of result.metrics){if(m.target===null){unknown=true;continue;}if(m.target===0)continue;const key=JSON.stringify([m.label,m.unit]);if(!buckets.has(key))buckets.set(key,{...m,actual:0,target:0});const item=buckets.get(key);item.target+=m.target;if(m.actual===null){unknown=true;item.actual=null;}else if(item.actual!==null)item.actual+=m.actual;}}
