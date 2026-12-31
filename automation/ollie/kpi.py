@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 import requests
 from tracker import VIETNAM
+from campaign_deadlines import format_campaign_deadlines
 
 
 class KpiSourceError(Exception):
@@ -530,6 +531,7 @@ def format_trainer_report(report, dashboard_url):
     else: lines.append('Đã đạt các target được giao.' if any(assigned_metrics(report, k) for k, _ in labels) else 'Chưa có target được giao.')
     if any(m.get('shared_region') for k, _ in labels for m in assigned_metrics(report, k)):
         lines.append('* WS đối tác dùng số liệu khu vực.')
+    lines.extend(format_campaign_deadlines(report))
     lines.extend(['', '🔗 Chi tiết dashboard', dashboard_url])
     return '\n'.join(lines)
 
@@ -565,4 +567,5 @@ def format_team_report(reports, dashboard_url):
         lines.append('ĐT gồm FTF cá nhân và WS khu vực.')
     lines.extend(['', '🔗 Chi tiết dashboard', dashboard_url])
     return '\n'.join(lines)
+
 
