@@ -5765,6 +5765,7 @@ let surveyResponsesNew=[]; // cùng cấu trúc — khảo sát Coaching PGs m�
 let ftfShopList=[]; // [{id, shopCode, shopName, channel, region, province, trainerId, trainerName, status, hrTarget, hrActual, testTotal, testPass, aiTotal, aiDone, surveyTotal, surveyDone}] — danh sách Shop FTF import theo tháng
 let brandShopList=[]; // [{id, storeId, storeName, province, region, channel, shopFocus, saleName, brands:{Samsung:{count,seniorities:[]}, ...}}] — dữ liệu Nhân sự các hãng đối thủ theo Shop, import theo tháng
 let shopTrainerMap=[]; // [{id, shopId, shopName, trainerId, sale}] — dữ liệu Gán Shop-Trainer-Sale, LƯU CỐ ĐỊNH (không tách theo tháng), dùng tham chiếu sau này
+let shopCatalogAliases={};
 let pendingTargetAdjustments=[]; // [{id, trainerId, month, oldTarget, newTarget, reasons:[{pgCode,pgName,newStatus,at}]}] — chờ Admin duyệt khi Target Coaching PGs mới cần đổi do Trainer note trạng thái PG
 let pendingPgStatusRequests=[]; // [{id,month,pgId,pgCode,pgName,trainerId,trainerName,oldStatus,newStatus,requestedAt}] — Trainer đề nghị đổi trạng thái, Admin duyệt mới áp dụng
 /* TRUYỀN THÔNG: dữ liệu được tách theo PHẠM VI (mediaScopeKey) — là 1 campaignId cụ thể nếu tháng
@@ -7607,18 +7608,19 @@ async function bootApp(){
   const sidebarAvatarEl=document.getElementById('sidebarAvatarInitials');
   if(sidebarAvatarEl) sidebarAvatarEl.textContent=initials||'--';
 
-  // Gộp 6 key này thành ĐÚNG 1 LẦN GỌI MẠNG (dbGetMulti) — nhanh hơn nhiều so với gọi riêng từng key
+  // Gộp các key thành ĐÚNG 1 LẦN GỌI MẠNG (dbGetMulti) — nhanh hơn nhiều so với gọi riêng từng key
   // (kể cả khi chạy song song, Apps Script vẫn xử lý nhiều request đồng thời có giới hạn ở phía server).
   // Gộp dữ liệu khởi động và dữ liệu tháng vào một lượt mạng, tránh 2 vòng chờ tuần tự.
   const bootMonth = currentMonth || defaultMonth();
   const bootVals = await dbGetMulti([
-    'config','shopTrainerMap','pendingTargetAdjustments','pendingPgStatusRequests','onoffRoster','campaigns',
+    'config','shopTrainerMap','shopCatalogAliases','pendingTargetAdjustments','pendingPgStatusRequests','onoffRoster','campaigns',
     'records:'+bootMonth,'monthLock:'+bootMonth,'coachingReg:'+bootMonth,
     'surveyResponses:'+bootMonth,'surveyResponsesNew:'+bootMonth,
     'ftfShopList:'+bootMonth,'brandShopList:'+bootMonth,'pgs:'+bootMonth
   ]);
   config = bootVals['config'] || {regions:[],trainers:[]};
   shopTrainerMap = bootVals['shopTrainerMap'] || [];
+  shopCatalogAliases = bootVals['shopCatalogAliases'] || {};
   pendingTargetAdjustments = bootVals['pendingTargetAdjustments'] || [];
   pendingPgStatusRequests = bootVals['pendingPgStatusRequests'] || [];
   onoffRoster = bootVals['onoffRoster'] || [];
@@ -18563,6 +18565,8 @@ function visibleShopTrainerList(){
   if(isTrainer()) list = list.filter(s=> (s.area||'').trim()===String(session.region||'').trim());
 
   const term = (document.getElementById('shopTrainerSearchInput')?.value||'').trim().toLowerCase();
+  const aliasKey = term.toUpperCase();
+  const canonicalId = Object.hasOwn(shopCatalogAliases, aliasKey) ? shopCatalogAliases[aliasKey]?.shopId : '';
   const fRegion = document.getElementById('shopTrainerFilterRegion')?.value||'';
   const fProvince = document.getElementById('shopTrainerFilterProvince')?.value||'';
   const fChannel = document.getElementById('shopTrainerFilterChannel')?.value||'';
@@ -18570,7 +18574,7 @@ function visibleShopTrainerList(){
   const fSale = document.getElementById('shopTrainerFilterSale')?.value||'';
   const fSize = document.getElementById('shopTrainerFilterSize')?.value||'';
 
-  if(term) list = list.filter(s=> (s.shopId||'').toLowerCase().includes(term) || (s.shopName||'').toLowerCase().includes(term));
+  if(term && !canonicalId) list = list.filter(s=> String(s.shopId||'').toLowerCase().includes(term) || (s.shopName||'').toLowerCase().includes(term));
   if(fRegion) list = list.filter(s=> (s.area||'')===fRegion);
   if(fProvince) list = list.filter(s=> (s.province||'')===fProvince);
   if(fChannel) list = list.filter(s=> (s.channel||'')===fChannel);
@@ -18578,6 +18582,10 @@ function visibleShopTrainerList(){
   if(fSale==='__none__') list = list.filter(s=> !(s.sale||'').trim());
   else if(fSale) list = list.filter(s=> (s.sale||'').trim()===fSale);
   if(fSize) list = list.filter(s=> (s.shopSize||'')===fSize);
+  if(canonicalId){
+    const shop = list.find(s=>String(s.shopId??'').trim()===String(canonicalId));
+    return shop ? [shop] : [];
+  }
   return list;
 }
 function populateShopTrainerFilters_(){
