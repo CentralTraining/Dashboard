@@ -64,8 +64,10 @@ async function syncCenterShopCatalog({ tools, mode = 'nightly', apply = false })
     if (response.valueRanges.length !== coordinates.length) throw Error('Incomplete shop rows.');
     return { stamp: response.modified_time, values: response.valueRanges.map(r => r.values || []) };
   }
-  const [sourceSheet, targetSheet] = await Promise.all([
-    metadata(run.source_id, sourceTitle), metadata(run.target_id, targetTitle)
+  const [sourceSheet, targetSheet, aliases] = await Promise.all([
+    metadata(run.source_id, sourceTitle), metadata(run.target_id, targetTitle),
+    query(`select a.key as alias, a.value->>'shopId' as id, a.value->>'shopName' as name, a.value->>'area' as area
+      from public.kv_store k cross join lateral jsonb_each(k.value) a where k.key='shopCatalogAliases'`)
   ]);
   if (String(targetSheet.sheetId) !== run.target_gid || sourceSheet.gridProperties.columnCount < 15 ||
       targetSheet.gridProperties.columnCount < targetHeader.length) throw Error('Shop sheet configuration changed.');
@@ -116,6 +118,24 @@ async function syncCenterShopCatalog({ tools, mode = 'nightly', apply = false })
   if (!source.size || !target.rows.length) throw Error('Empty shop source or catalog.');
   const targetIds = new Set(target.rows.map(entry => shopId(entry.cells[0])));
   const targetNames = new Set(target.rows.map(({ cells }) => shopNameKey(cells[1], cells[3])));
+  let resolvedAliases = 0;
+  for (const mapping of aliases) {
+    const alternate = shopId(mapping.alias), primary = shopId(mapping.id);
+    const alternateRows = source.get(alternate);
+    if (!alternateRows || !identifier(primary) || primary === alternate) continue;
+    const identity = shopNameKey(mapping.name, mapping.area);
+    const matches = row => shopNameKey(row.name, row.shopArea) === identity;
+    if (targetIds.has(alternate)) throw Error('A verified alternate shop code is present as a catalog row.');
+    const sourcePrimary = source.get(primary) || [];
+    const targetPrimary = target.rows.filter(({ cells }) => shopId(cells[0]) === primary);
+    if (!norm(mapping.name) || !area(mapping.area) || !alternateRows.every(matches) ||
+        !sourcePrimary.every(matches) || targetPrimary.length > 1 ||
+        targetPrimary.some(({ cells }) => shopNameKey(cells[1], cells[3]) !== identity) ||
+        (!sourcePrimary.length && !targetPrimary.length)) continue;
+    source.set(primary, [...sourcePrimary, ...alternateRows]);
+    source.delete(alternate);
+    resolvedAliases++;
+  }
   const nameShopIds = new Map();
   for (const [id, entries] of source) {
     for (const row of entries) {
@@ -147,7 +167,7 @@ async function syncCenterShopCatalog({ tools, mode = 'nightly', apply = false })
   add.sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }));
   const numericId = id => /^([1-9]\d{0,13})$/.test(id);
   const report = { sourceShops: source.size, currentSheetRows: target.rows.length,
-    toAppend: add.length, conflicts, includes36997: add.some(row => row[0] === '36997') };
+    toAppend: add.length, conflicts, resolvedAliases, includes36997: add.some(row => row[0] === '36997') };
   if (!apply) return { state: 'preview', ...report };
 
   async function checkReceipt() {
